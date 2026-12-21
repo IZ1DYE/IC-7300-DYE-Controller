@@ -10,7 +10,7 @@ Console autonoma per Icom IC-7300, progettata per il controllo radio via CI-V US
 
 Se apprezzi DYE Controller, puoi sostenere il suo sviluppo con una donazione volontaria. Il software rimane gratuito e open source.
 
-[Donazione volontaria tramite PayPal](https://paypal.me/IZ1DYE)
+[![Donazione volontaria tramite PayPal](https://img.shields.io/badge/PayPal-Donazione%20volontaria-003087?style=for-the-badge&logo=paypal&logoColor=white)](https://paypal.me/IZ1DYE)
 
 73 de IZ1DYE
 
