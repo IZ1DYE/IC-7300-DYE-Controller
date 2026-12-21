@@ -29,10 +29,32 @@ The local release files match the SHA-256 values published with [V1.1.6](https:/
 
 The full decoder build instructions are in `BUILD.md` inside the companion ZIP. Original upstream notices are retained in the recovered trees. The [WSJT-X and JS8Call acknowledgement](../licenses/wsjtx-js8call-acknowledgements.txt) and [CRC++ notice](../licenses/crcpp-BSD-3-Clause.txt) are also available directly in the repository. See [Third-party notices](../THIRD_PARTY_NOTICES.md) for all listed credits and external services.
 
+## ARM rebuild verification / Verifica ricompilazione ARM
+
+Native builds are being checked on Raspberry Pi Zero 2 W running Raspberry Pi OS 13 Trixie, armhf, GCC and GFortran 14.2.0 (Raspbian 14.2.0-19+rpi1). The installed files on the test Pi were independently compared with those in the repository. No radio or transmission is involved.
+
+| Component | Distributed SHA-256 | Rebuild evidence |
+| --- | --- | --- |
+| FT8 preview | `0b63e51e2c09573d3b17cc074274e470ac81c297005b92a055a4746811462006` | Exact byte-for-byte match after applying the corrected LDPC source below. |
+| MSK144 | `da8a16a9b43b074053b0fd35b058137868d778e2c56f30c58160c75a1826a8b8` | Exact byte-for-byte match from the companion source, rebuilt at the original absolute path. |
+| JS8 `js8` | `303ce0479ae8fe8f7a623ace577a7df1b6f9ae0a886024be2d6ee6f5068478d3` | Exact byte-for-byte match with the executable extracted from the official Raspbian `js8call_2.2.0+ds-5+b2_armhf.deb`; source rebuild in progress. |
+| JS8 `pack-tx` | `e2e2aff8318d077868bcdfb4905f1d532f61d492e493adb0a146d04120b5ef1f` | Rebuild in progress. |
+| JS8 `unpack-multi` | `7bd2efac9ad910870d2d5e365dd7fe02b81fb4b3530d1449add0edbe69f1616a` | Rebuild in progress. |
+
+### FT8 corresponding source correction
+
+The original companion ZIP included a later LDPC optimisation that is absent from the V1.1.6 executable. The exact [replacement LDPC source](../sources/v1.1.6-ft8-ldpc.c) is from the [upstream FT8 library revision](https://github.com/kgoba/ft8_lib/commit/cbc656c3757f1c19b5887e6d6008494b53654117), with the original [MIT licence](../sources/v1.1.6-ft8-ldpc-LICENSE.txt). Its SHA-256 is `43160c8b9512d1760347e4f3047f2e6fcac67a83bfe4815fbcf2a0fa76f91104`.
+
+After extracting the original companion ZIP, replace `ft8-lib/ft8/ldpc.c` with this file, then run `make clean && make decode_ft8` in `ft8-lib`. The resulting executable matches the distributed FT8 preview SHA-256 exactly. The later optimisation remains available in the original archive. Both versions produced identical output on the two reference WAV files checked, including the sample that produced 14 decoder candidates.
+
+### MSK144 build path
+
+The original absolute path is `/home/ic7300/kuman-complete-stage/msk144decoder`. Extract the corresponding source tree there in a clean environment and use `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release`, followed by `cmake --build build --target msk144decoder`. A different directory produces a distinct hash because Fortran bounds-check diagnostics embed absolute source paths. Rebuilding at the original path reproduces the release binary exactly.
+
 ## Remaining verification / Verifiche da completare
 
-- GPLv3 section 6 requires corresponding source for covered object code. The recovered FT8, MSK144 and custom JS8 sources and build instructions exist, but a full clean ARM build and comparison of the generated binaries has not been completed. The archive alone does not establish exact source correspondence.
-- The Debian JS8Call source version and packaging are identified in the companion. Validate the installed binary against the corresponding Debian build and document the link dependencies of each executable, including any statically incorporated third-party code.
+- GPLv3 section 6 requires corresponding source for covered object code. FT8 and MSK144 have been reproduced exactly as documented above. Complete the remaining JS8 source builds and compare the results, including the custom helper executables.
+- The Debian JS8Call binary matches the official distribution package. Complete the source rebuild and document link dependencies of each executable, including any statically incorporated third-party code.
 - Preserve the file-specific notices of every bundled third-party source file. The supplementary notices in this repository should be included in the next installer build. The existing V1.1.6 artifact hashes are unchanged.
 - Verify the provenance and permission of `names.json` in the geographic archive, and verify the rights of the exact TFT35A vendor overlay before any future redistribution.
 - External data and trademarks remain subject to the providers' terms. The repository and presentations identify an independent amateur-radio project; the software licence does not grant rights to third-party marks or service data.
