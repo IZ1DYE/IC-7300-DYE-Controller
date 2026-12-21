@@ -1,8 +1,8 @@
 # IC-7300 DYE Controller V1.1.6
 
-[![Installer downloads](https://img.shields.io/github/downloads/IZ1DYE/IC-7300-DYE-Controller/total/IC-7300_DYE_Controller.run?displayAssetName=false&label=Download%20installer&color=blue)](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases) [![GitHub stars](https://img.shields.io/github/stars/IZ1DYE/IC-7300-DYE-Controller?label=Stelle&color=yellow)](https://github.com/IZ1DYE/IC-7300-DYE-Controller/stargazers)
-
 <!-- traffic:start -->
+**Download installer:** 7 · **Stelle:** 0
+
 **Traffico GitHub (ultimi 14 giorni):** 0 visualizzazioni · 0 visitatori unici · aggiornato 21/12/2026 UTC.
 <!-- traffic:end -->
 

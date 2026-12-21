@@ -1,0 +1,33 @@
+name: Update repository statistics
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repository-stats
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read official GitHub counters
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TRAFFIC_READ_TOKEN: ${{ secrets.TRAFFIC_READ_TOKEN }}
+        run: python3 tools/update_repository_stats.py
+      - name: Publish updated counters
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md README.en.md
+          if ! git diff --cached --quiet; then
+            git commit -m 'Update repository statistics'
+            git push
+          fi
