@@ -12,7 +12,7 @@ Se apprezzi DYE Controller, puoi sostenere il suo sviluppo con una donazione vol
 
 <a href="https://paypal.me/IZ1DYE"><img src="docs/paypal-donate-it.svg" alt="Dona ora tramite PayPal" width="200"><br><img src="https://www.paypalobjects.com/webstatic/i/logo/rebrand/ppcom.svg" alt="PayPal" width="250"></a>
 
-73 de IZ1DYE
+73 de IZ1DYE Michele
 
 ## FT8 RX e TX automatico
 

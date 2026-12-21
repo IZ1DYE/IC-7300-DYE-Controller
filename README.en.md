@@ -12,7 +12,7 @@ If you enjoy DYE Controller, you can support its development with a voluntary do
 
 <a href="https://paypal.me/IZ1DYE"><img src="docs/paypal-donate-en.svg" alt="Donate now via PayPal" width="200"><br><img src="https://www.paypalobjects.com/webstatic/i/logo/rebrand/ppcom.svg" alt="PayPal" width="250"></a>
 
-73 de IZ1DYE
+73 de IZ1DYE Michele
 
 ## FT8 RX and automatic TX
 
