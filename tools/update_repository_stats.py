@@ -6,6 +6,7 @@ import json
 import os
 import re
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,7 +39,15 @@ def update():
         page += 1
 
     traffic_token = os.environ.get("TRAFFIC_READ_TOKEN", "")
-    traffic = get_json("/traffic/views", traffic_token) if traffic_token else None
+    traffic = None
+    if traffic_token:
+        try:
+            traffic = get_json("/traffic/views", traffic_token)
+            print("GitHub traffic fetched successfully.")
+        except (HTTPError, URLError) as error:
+            print(f"::warning::GitHub traffic unavailable ({error}); retaining last verified traffic counts.")
+    else:
+        print("::warning::Traffic token not configured; retaining last verified traffic counts.")
     today = datetime.datetime.now(datetime.timezone.utc).date()
     for lang, name in (("IT", "README.md"), ("EN", "README.en.md")):
         path = ROOT / name
