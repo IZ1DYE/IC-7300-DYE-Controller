@@ -6,6 +6,14 @@
 
 Standalone controller for the Icom IC-7300, running on Raspberry Pi with USB CI-V control and digital audio. Use a local touchscreen or the web interface on a PC, tablet or smartphone.
 
+## Support the project
+
+If you enjoy DYE Controller, you can support its development with a voluntary donation. The software remains free and open source.
+
+[Make a voluntary donation via PayPal](https://paypal.me/IZ1DYE)
+
+73 de IZ1DYE
+
 ## FT8 RX and automatic TX
 
 Live waterfall, UTC slot timing, decoded SNR, CQ filtering, country flags, Maidenhead locators and distance. Select a station to prepare a reply using its decoded report and audio tone, or choose a separate TX tone. Automatic QSO sequencing, configurable retries, watchdog and ADIF Mini-log are available.

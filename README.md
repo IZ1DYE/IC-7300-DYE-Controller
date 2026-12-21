@@ -6,6 +6,14 @@
 
 Console autonoma per Icom IC-7300, progettata per il controllo radio via CI-V USB e la gestione dell'audio digitale su Raspberry Pi. Interfaccia touch locale e pannello web per PC, tablet e smartphone.
 
+## Supporta il progetto
+
+Se apprezzi DYE Controller, puoi sostenere il suo sviluppo con una donazione volontaria. Il software rimane gratuito e open source.
+
+[Donazione volontaria tramite PayPal](https://paypal.me/IZ1DYE)
+
+73 de IZ1DYE
+
 ## FT8 RX e TX automatico
 
 Ricezione live con waterfall, sincronismo degli slot UTC, rapporti reali in dB, filtro Solo CQ, bandierine, locator e distanza. Selezione del corrispondente e preparazione della risposta con tono TX, progressione QSO, retry, watchdog e Mini-log ADIF.
