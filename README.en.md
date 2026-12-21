@@ -6,6 +6,8 @@
 
 Standalone controller for the Icom IC-7300, running on Raspberry Pi with USB CI-V control and digital audio. Use a local touchscreen or the web interface on a PC, tablet or smartphone.
 
+[Download the project presentation (PDF, English)](https://github.com/IZ1DYE/IC-7300-DYE-Controller/raw/main/docs/presentations/IC-7300_DYE_Controller_Presentazione_EN.pdf)
+
 ## Support the project
 
 If you enjoy DYE Controller, you can support its development with a voluntary donation. The software remains free and open source.
