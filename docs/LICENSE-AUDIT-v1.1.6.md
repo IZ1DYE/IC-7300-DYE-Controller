@@ -31,15 +31,15 @@ The full decoder build instructions are in `BUILD.md` inside the companion ZIP. 
 
 ## ARM rebuild verification / Verifica ricompilazione ARM
 
-Native builds are being checked on Raspberry Pi Zero 2 W running Raspberry Pi OS 13 Trixie, armhf, GCC and GFortran 14.2.0 (Raspbian 14.2.0-19+rpi1). The installed files on the test Pi were independently compared with those in the repository. No radio or transmission is involved.
+Native builds were completed on Raspberry Pi Zero 2 W running Raspberry Pi OS 13 Trixie, armhf, GCC and GFortran 14.2.0 (Raspbian 14.2.0-19+rpi1). The installed files on the test Pi were independently compared with those in the repository. No radio or transmission was involved.
 
 | Component | Distributed SHA-256 | Rebuild evidence |
 | --- | --- | --- |
 | FT8 preview | `0b63e51e2c09573d3b17cc074274e470ac81c297005b92a055a4746811462006` | Exact byte-for-byte match after applying the corrected LDPC source below. |
 | MSK144 | `da8a16a9b43b074053b0fd35b058137868d778e2c56f30c58160c75a1826a8b8` | Exact byte-for-byte match from the companion source, rebuilt at the original absolute path. |
-| JS8 `js8` | `303ce0479ae8fe8f7a623ace577a7df1b6f9ae0a886024be2d6ee6f5068478d3` | Exact byte-for-byte match with the executable extracted from the official Raspbian `js8call_2.2.0+ds-5+b2_armhf.deb`; source rebuild in progress. |
-| JS8 `pack-tx` | `e2e2aff8318d077868bcdfb4905f1d532f61d492e493adb0a146d04120b5ef1f` | Rebuild in progress. |
-| JS8 `unpack-multi` | `7bd2efac9ad910870d2d5e365dd7fe02b81fb4b3530d1449add0edbe69f1616a` | Rebuild in progress. |
+| JS8 `js8` | `303ce0479ae8fe8f7a623ace577a7df1b6f9ae0a886024be2d6ee6f5068478d3` | Exact match with the official Raspbian `js8call_2.2.0+ds-5+b2_armhf.deb` executable. Both independent source builds completed and their output matched the original on all four reference WAVs; their binary hashes differ. |
+| JS8 `pack-tx` | `e2e2aff8318d077868bcdfb4905f1d532f61d492e493adb0a146d04120b5ef1f` | Exact byte-for-byte match from the companion source; helper linked with `-O0` and original Fortran paths. |
+| JS8 `unpack-multi` | `7bd2efac9ad910870d2d5e365dd7fe02b81fb4b3530d1449add0edbe69f1616a` | Exact byte-for-byte match from the companion source; helper linked with `-O0`. |
 
 ### FT8 corresponding source correction
 
@@ -51,10 +51,48 @@ After extracting the original companion ZIP, replace `ft8-lib/ft8/ldpc.c` with t
 
 The original absolute path is `/home/ic7300/kuman-complete-stage/msk144decoder`. Extract the corresponding source tree there in a clean environment and use `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release`, followed by `cmake --build build --target msk144decoder`. A different directory produces a distinct hash because Fortran bounds-check diagnostics embed absolute source paths. Rebuilding at the original path reproduces the release binary exactly.
 
+### Distribution JS8 decoder rebuild
+
+The executable extracted from the official Raspbian package is identical to the distributed binary. The exact Debian source package from the companion was extracted with `dpkg-source -x js8call_2.2.0+ds-5.dsc`. After applying the package's own Debian patches, the `js8` CMake target built successfully both with the default Debian flags and with `DEB_BUILD_MAINT_OPTIONS="hardening=+all optimize=-lto"` from `debian/rules`. The hardened build used `dh_auto_configure --builddirectory=obj-hardening -- -DBoost_INCLUDE_DIR=/usr/include -Dhamlib_LIBRARY_DIRS=/usr/lib`, `cmake --build obj-hardening --target js8` and `strip --strip-unneeded`.
+
+- Default stripped build SHA-256: `d37a5870135b4a8851e7f17aa86efaab0001704ec4428f4253aaa74aca330ea5`.
+- Hardened stripped build SHA-256: `788501a08e260a685cc246d94225ed09bdfa87e9c719e97b99441a05a67fd9ad`.
+- Both produced identical standard output to the official binary on four saved reference WAVs (Slow, Normal, Fast and Turbo), each yielding one decoded frame. The original distribution build environment has not been reproduced byte-for-byte. This is a distinction between upstream package identity, source build success and reproducible binary output.
+
+### Dynamic link dependencies
+
+`readelf -d` on the files installed from V1.1.6 identified the following directly linked libraries (the normal ARM C runtime and ELF interpreter are omitted from this summary).
+
+| Executable | Direct additional libraries |
+| --- | --- |
+| FT8 preview | `libm` |
+| MSK144 | `libfftw3f`, `libcurl`, `libgfortran`, `libstdc++`, `libm`, `libgcc_s` |
+| JS8 | `libQt5Core`, `libfftw3f_threads`, `libfftw3f`, `libgfortran`, `libstdc++`, `libm`, `libgomp`, `libgcc_s` |
+| `pack-tx` | `libQt6Core`, `libgfortran`, `libstdc++`, `libgcc_s` |
+| `unpack-multi` | `libQt6Core`, `libstdc++`, `libgcc_s` |
+
+These dynamically linked runtime libraries are obtained through APT, with package licence metadata in `/usr/share/doc/<package>/copyright`. The statically linked decoder libraries remain covered by their respective source notices in the companion.
+
+### Custom JS8 helpers: exact reproduction
+
+The companion's `BUILD.md` gives `-O2` for linking the custom helpers. The original build used `-O0` for the two helper source files and `Release` for the static libraries. Build the console source with CMake in release mode as instructed, then use:
+
+```bash
+cd js8-console
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWSJT_SKIP_MANPAGES=ON
+cmake --build build --target js8_message wsjt_fort wsjt_qt -j1
+g++ -std=gnu++20 -O0 -I. -Ibuild $(pkg-config --cflags Qt6Core Qt6Network) \
+  ../js8-helpers/unpack.cpp -o unpack-multi \
+  -Wl,--start-group build/libjs8_message.a build/libwsjt_fort.a build/libwsjt_qt.a -Wl,--end-group \
+  $(pkg-config --libs Qt6Core Qt6Network fftw3f libcurl) -lfftw3f_threads -lopus -lzstd -latomic -lgfortran -pthread
+```
+
+The `unpack-multi` result is byte-identical. For `pack-tx`, the original Fortran diagnostics also embed `/home/ic7300/js8-rx-build/engine/lib/js8/genjs8.f90` and `/home/ic7300/js8-rx-build/engine/lib/ft8/encode174.f90`. The following tested procedure reproduced the original hash without rebuilding the other static objects: expose the console source at `/home/ic7300/js8-rx-build/engine` (a symlink to the extracted source tree is sufficient); recompile these two Fortran source files using the `Fortran_DEFINES`, `Fortran_INCLUDES` and `Fortran_FLAGS` from `build/CMakeFiles/wsjt_fort.dir/flags.make` in the build directory, passing the original absolute source paths to `gfortran`; replace the same-named objects in a copy of `libwsjt_fort.a` with `ar r`. Link `pack-tx.cpp` using `-O0`, the command above and the corrected `libwsjt_fort.a` copy. Both custom helper hashes then matched exactly.
+
 ## Remaining verification / Verifiche da completare
 
-- GPLv3 section 6 requires corresponding source for covered object code. FT8 and MSK144 have been reproduced exactly as documented above. Complete the remaining JS8 source builds and compare the results, including the custom helper executables.
-- The Debian JS8Call binary matches the official distribution package. Complete the source rebuild and document link dependencies of each executable, including any statically incorporated third-party code.
+- GPLv3 section 6 requires corresponding source for covered object code. All four custom ARM executables (FT8 preview, MSK144, `pack-tx`, `unpack-multi`) have been reproduced exactly as documented above.
+- The Debian JS8Call binary matches the official distribution package, with successful source rebuilds and matching reference decodes. Exact byte reproducibility of the distribution package itself remains unconfirmed. Verify all remaining file-specific static-library notices.
 - Preserve the file-specific notices of every bundled third-party source file. The supplementary notices in this repository should be included in the next installer build. The existing V1.1.6 artifact hashes are unchanged.
 - Verify the provenance and permission of `names.json` in the geographic archive, and verify the rights of the exact TFT35A vendor overlay before any future redistribution.
 - External data and trademarks remain subject to the providers' terms. The repository and presentations identify an independent amateur-radio project; the software licence does not grant rights to third-party marks or service data.

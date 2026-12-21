@@ -20,6 +20,10 @@
 
 Standalone controller for the Icom IC-7300, running on Raspberry Pi with USB CI-V control and digital audio. Use a local touchscreen or the web interface on a PC, tablet or smartphone.
 
+<a href="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg"><img src="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg" alt="Real photograph of the DYE Controller prototype with IC-7300, CW decoder and RBN" width="520"></a>
+
+*Photograph by IZ1DYE Michele showing the V1.0 prototype with a 10-inch touchscreen and IC-7300, CW on 80 metres with AFC and RBN Spotter (20 December 2026). Cropped from the original photograph.*
+
 [Download the project presentation (PDF, English)](https://github.com/IZ1DYE/IC-7300-DYE-Controller/raw/main/docs/presentations/IC-7300_DYE_Controller_Presentazione_EN.pdf)
 
 ## Support the project

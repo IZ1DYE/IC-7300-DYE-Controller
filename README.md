@@ -20,6 +20,10 @@
 
 Console autonoma per Icom IC-7300, progettata per il controllo radio via CI-V USB e la gestione dell'audio digitale su Raspberry Pi. Interfaccia touch locale e pannello web per PC, tablet e smartphone.
 
+<a href="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg"><img src="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg" alt="Foto reale del prototipo DYE Controller con IC-7300, decoder CW e RBN" width="520"></a>
+
+*Foto di IZ1DYE Michele del prototipo V1.0 con pannello touch da 10 pollici e IC-7300, in CW sugli 80 metri con AFC e RBN Spotter (20/12/2026). Ritaglio fotografico dell'originale.*
+
 [Scarica la presentazione del progetto (PDF, italiano)](https://github.com/IZ1DYE/IC-7300-DYE-Controller/raw/main/docs/presentations/IC-7300_DYE_Controller_Presentazione_IT.pdf)
 
 ## Supporta il progetto
