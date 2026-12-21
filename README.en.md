@@ -14,11 +14,11 @@
 
 [🇮🇹 Italiano](README.md) | **🇬🇧 English** · [English installation guide](docs/INSTALLATION.md) · [Screenshots](docs/SCREENSHOTS.md)
 
-[Download the latest release](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) · [Updates and rollback](docs/UPDATES.md)
+[Official project website](https://iz1dye.github.io/IC-7300-DYE-Controller/en/) · [Download the latest release](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) · [Updates and rollback](docs/UPDATES.md)
 
 [V1.1.6 decoder source companion](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.6/IC-7300_DYE_Controller_decoder_sources.zip) · [Licences, credits and source audit](docs/LICENSE-AUDIT-v1.1.6.md) · [WSJT-X and JS8Call acknowledgements](licenses/wsjtx-js8call-acknowledgements.txt)
 
-Standalone controller for the Icom IC-7300, running on Raspberry Pi with USB CI-V control and digital audio. Use a local touchscreen or the web interface on a PC, tablet or smartphone.
+Open-source Icom IC-7300 radio controller for Raspberry Pi Zero 2 W and Raspberry Pi 3, with USB CI-V control, digital audio, FT8 RX/TX, CW, RBN, SSTV, FT4, WSPR, MSK144 and transverter support. Use a local touchscreen or the web interface on a PC, tablet or smartphone.
 
 <a href="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg"><img src="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg" alt="Real photograph of the DYE Controller prototype with IC-7300, CW decoder and RBN" width="520"></a>
 
