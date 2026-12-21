@@ -1,0 +1,37 @@
+#!/bin/sh
+set -eu
+
+profile=kuman
+spotpear_edid=6050675aca4d4486343ec63f7bf4339ddb51f865064504184af6176d6c4eda72
+i=0
+while [ "$i" -lt 12 ]; do
+    for connector in /sys/class/drm/card*-HDMI-A-*; do
+        [ -r "$connector/status" ] || continue
+        [ "$(cat "$connector/status")" = connected ] || continue
+        profile=hdmi
+        if [ -r "$connector/edid" ]; then
+            hash=$(sha256sum "$connector/edid")
+            if [ "${hash%% *}" = "$spotpear_edid" ]; then
+                profile=spotpear
+            fi
+        fi
+        break
+    done
+    [ "$profile" = spotpear ] && break
+    i=$((i + 1))
+    sleep .5
+done
+
+case "$profile" in
+    spotpear)
+        /usr/bin/dtoverlay ads7846 cs=1 penirq=25 penirq_pull=2 speed=100000 swapxy=0 pmax=512 xohms=60 xmin=200 xmax=3900 ymin=200 ymax=3900
+        ;;
+    kuman)
+        if ! grep -Fxq fb_ili9486 /sys/class/graphics/fb*/name 2>/dev/null; then
+            /usr/bin/dtoverlay tft35a rotate=90
+        fi
+        ;;
+esac
+install -d -m 755 /run/ic7300-display
+printf '%s\n' "$profile" > /run/ic7300-display/profile
+printf 'IC-7300 display: %s\n' "$profile"

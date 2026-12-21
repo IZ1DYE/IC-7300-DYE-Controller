@@ -1,0 +1,1434 @@
+"""Native 1024×600 interface for the Spotpear display."""
+import base64
+import io
+import json
+import threading
+import time
+import urllib.error
+import urllib.request
+from urllib.parse import urlencode
+from pathlib import Path
+from textwrap import wrap
+
+from PIL import Image, ImageDraw, ImageFont, ImageOps
+from ic7300_i18n import tr, current_language, flag_image, LANGUAGES
+from ic7300_dx_cluster import RBN_BANDS, RBN_SPEEDS, RBN_REGIONS, BANDS
+import ic7300_js8
+from ic7300_updates import VERSION
+from ic7300_bands import SLOT_SECONDS, display_mhz
+from ic7300_rtty import MARK_HZ, RTTY_MODES
+
+
+SIZE = (1024, 600)
+BACKGROUND = "#08111b"
+SURFACE = "#101f2d"
+INSET = "#0b1722"
+LINE = "#30485a"
+TEXT = "#eef5fc"
+MUTED = "#9fb6c8"
+MINT = "#9cf1d5"
+BLUE = "#287edc"
+RED = "#ff7580"
+CYAN = "#5cd8ff"
+AMBER = "#ffd077"
+TRACE = "#ff9575"
+FONTS = Path("/usr/share/fonts/truetype/dejavu")
+LABEL = ImageFont.truetype(str(FONTS / "DejaVuSans.ttf"), 14)
+SMALL = ImageFont.truetype(str(FONTS / "DejaVuSans.ttf"), 12)
+TITLE = ImageFont.truetype(str(FONTS / "DejaVuSans-Bold.ttf"), 19)
+MONO = ImageFont.truetype(str(FONTS / "DejaVuSansMono.ttf"), 15)
+DIGITS = ImageFont.truetype(str(FONTS / "DejaVuSansMono-Bold.ttf"), 74)
+
+
+def bounded(text, font, max_width):
+    text = str(text)
+    if font.getlength(text) <= max_width:
+        return text
+    while text and font.getlength(text + "…") > max_width:
+        text = text[:-1]
+    return text + "…"
+
+
+class RbnScreen:
+    OPEN = (575, 14, 625, 45)
+    CLOSE = (869, 80, 987, 118)
+    BAND = (37, 135, 223, 175)
+    SPEED = (234, 135, 424, 175)
+    SORT = (435, 135, 628, 175)
+    REGION = (709, 135, 860, 175)
+    DIRECTION = (639, 135, 700, 175)
+    PREVIOUS = (37, 533, 170, 573)
+    NEXT = (853, 533, 987, 573)
+    ROWS = 7
+    MEMBER_FILTERS = (((37,180,145,207),"only_mc","Solo MC"),((153,180,275,207),"only_eqsl","Solo eQSL"))
+    SPLIT_MEMBER_FILTERS = (((667,340,826,369),"only_mc","Solo MC"),((832,340,991,369),"only_eqsl","Solo eQSL"))
+    SPLIT_CLOSE = (937, 263, 991, 295)
+    SPLIT_FIELDS = (
+        ((667, 303, 742, 336), "band"),
+        ((747, 303, 824, 336), "speed"),
+        ((829, 303, 895, 336), "region"),
+        ((900, 303, 958, 336), "sort"),
+    )
+    SPLIT_DIRECTION = (964, 303, 991, 336)
+    SPLIT_PREVIOUS = (667, 548, 741, 573)
+    SPLIT_NEXT = (917, 548, 991, 573)
+    SPLIT_ROWS = 5
+
+    def split_choices(self):
+        for index, (_, value, label) in enumerate(self.choices()):
+            x, y = 667 + index % 3 * 109, 346 + index // 3 * 39
+            yield (x, y, x + 104, y + 34), value, label
+
+    def tap_split(self, x, y, state):
+        if self.contains(self.SPLIT_CLOSE, x, y):
+            if self.chooser:
+                self.chooser = ""
+                return True
+            return False
+        for rect, field in self.SPLIT_FIELDS:
+            if self.contains(rect, x, y):
+                self.chooser = "" if self.chooser == field else field
+                return True
+        if self.chooser:
+            for rect, value, _ in self.split_choices():
+                if self.contains(rect, x, y):
+                    setattr(self, self.chooser, value)
+                    self.chooser = ""
+                    self.reset_list()
+                    break
+            return True
+        for rect, field, _ in self.SPLIT_MEMBER_FILTERS:
+            if self.contains(rect,x,y):
+                setattr(self,field,not getattr(self,field)); self.reset_list(); return True
+        if self.contains(self.SPLIT_DIRECTION, x, y):
+            self.descending = not self.descending
+            self.reset_list()
+        elif self.contains(self.SPLIT_PREVIOUS, x, y):
+            self.page = max(0, self.page - 1)
+        elif self.contains(self.SPLIT_NEXT, x, y):
+            if (self.page + 1) * self.SPLIT_ROWS < len(self.spots):
+                self.page += 1
+        elif 667 <= x < 991 and 396 <= y < 536:
+            i = self.page * self.SPLIT_ROWS + int((y-396)//28)
+            if i < len(self.spots):
+                self.tune(self.spots[i], state)
+        return True
+
+    @staticmethod
+    def draw_badges(out, spot, x, y):
+        for active, label, width, bg, edge in ((spot.get("eqsl"), "eQSL", 38, "#174d3c", "#65d798"), (spot.get("mc"), "MC", 24, "#523b20", "#e8ba6a")):
+            if active:
+                out.rounded_rectangle((x,y-8,x+width,y+8),4,fill=bg,outline=edge)
+                out.text((x+width/2,y),label,font=SMALL,fill=edge,anchor="mm")
+            x+=width+3
+
+    def draw_split(self, presenter, out, state):
+        presenter.card(out, (654, 255, 1004, 584))
+        out.text((667,279), "RBN ufficiale", fill=CYAN,font=TITLE,anchor="lm")
+        noop = (-1,-1,-1,-1)
+        presenter.control(out,self.SPLIT_CLOSE,"X",noop)
+        titles = (self.band + " m" if self.band else "Banda", self.speed or "WPM", self.region,
+                  {"freq":"MHz","utc":"UTC","wpm":"WPM"}[self.sort])
+        for (area, _), title in zip(self.SPLIT_FIELDS, titles):
+            presenter.control(out,area,title,noop)
+        presenter.control(out,self.SPLIT_DIRECTION,"↓" if self.descending else "↑",noop)
+        if self.chooser:
+            for rect,value,label in self.split_choices():
+                presenter.control(out,rect,label,noop,accent=value == getattr(self,self.chooser))
+            return
+        for rect, field, label in self.SPLIT_MEMBER_FILTERS:
+            presenter.control(out,rect,label,noop,accent=getattr(self,field))
+        columns=(673,716,795,865)
+        for x,label in zip(columns,("UTC","Call","MHz","WPM")):
+            out.text((x,383),label,fill=MUTED,font=SMALL,anchor="lm")
+        self.page=min(self.page,max(0,(len(self.spots)-1)//self.SPLIT_ROWS))
+        start=self.page*self.SPLIT_ROWS
+        for i, spot in enumerate(self.spots[start:start+self.SPLIT_ROWS]):
+            y=396+i*28
+            selected = self.selection == (spot["call"], spot["hz"])
+            out.rounded_rectangle((667,y,991,y+26),5,
+                                  fill="#184b7b" if selected else INSET,
+                                  outline="#65aaff" if selected else LINE)
+            values=(spot["utc"],spot["call"],f"{spot['hz']/1e6:.6f}",spot["wpm"] or "—")
+            for x,width,value,color in zip(columns,(41,77,68,46),values,(MUTED,TEXT,MINT,TEXT)):
+                out.text((x,y+13),bounded(value,SMALL,width),fill=color,font=SMALL,anchor="lm")
+            self.draw_badges(out,spot,916,y+13)
+        if self.page:
+            presenter.control(out,self.SPLIT_PREVIOUS,"‹",noop)
+        if start+self.SPLIT_ROWS<len(self.spots):
+            presenter.control(out,self.SPLIT_NEXT,"›",noop)
+        status=self.tune_feedback or (self.status if not self.spots else
+               f"{start+1}–{min(start+self.SPLIT_ROWS,len(self.spots))} / {len(self.spots)}")
+        out.text((829,550),bounded(status,SMALL,215),fill={"ok":MINT,"wait":AMBER,"error":RED}.get(self.tune_state,MUTED),font=SMALL,anchor="mm")
+
+        out.text((829,570),bounded(("AFC ON · "+str(state.get("cwAfcStatus",""))) if state.get("cwAfc") else "AFC OFF",SMALL,215),fill=CYAN,font=SMALL,anchor="mm")
+
+    def __init__(self, base):
+        self.base = base
+        self.source = 'official'
+        self.band = self.speed = ""
+        self.region = "Global"
+        self.only_mc = self.only_eqsl = self.only_cwqrs = False
+        self.sort = "utc"
+        self.descending = True
+        self.chooser = ""
+        self.spots = []
+        self.page = 0
+        self.status = "Caricamento spot RBN…"
+        self.selection = None
+        self.tune_feedback = ""
+        self.tune_state = ""
+        self.tune_busy=False
+        self.selection=None
+        self.next_fetch = 0
+        self.result = None
+        self.worker = None
+
+    @staticmethod
+    def contains(rect, x, y):
+        return rect[0] <= x < rect[2] and rect[1] <= y < rect[3]
+
+    def query(self):
+        return urlencode(dict(source=self.source, band=self.band, speed=self.speed, region=self.region, sort=self.sort,
+                              mc=int(self.only_mc), eqsl=int(self.only_eqsl), cwqrs=int(self.only_cwqrs),
+                              dir="desc" if self.descending else "asc"))
+
+    def fetch(self, query):
+        try:
+            with urllib.request.urlopen(self.base + "/rbn-spots?" + query, timeout=9) as response:
+                data = json.load(response)
+            self.result = (query, data, None)
+        except (OSError, ValueError):
+            self.result = (query, None, "Spot RBN non disponibili")
+
+    def refresh(self):
+        if self.result is not None:
+            query, data, error = self.result
+            self.result = None
+            if query == self.query():
+                if data is not None:
+                    self.spots = data["spots"]
+                    self.page = min(self.page, max(0, (len(self.spots)-1)//self.SPLIT_ROWS))
+                    self.status = data["status"] or ("" if self.spots else "Nessuno spot con questi filtri")
+                else:
+                    self.status = error
+        now = time.monotonic()
+        if now >= self.next_fetch and (self.worker is None or not self.worker.is_alive()):
+            self.next_fetch = now + 30
+            self.worker = threading.Thread(target=self.fetch, args=(self.query(),), daemon=True)
+            self.worker.start()
+
+    def choices(self):
+        if self.chooser == "band":
+            options = [("", "Tutte"), *((band, band + " m") for band in RBN_BANDS)]
+        elif self.chooser == "region":
+            options = [(region, region) for region in RBN_REGIONS]
+        elif self.chooser == "speed":
+            options = [("", "Tutte"), *((speed, speed + " WPM") for speed in RBN_SPEEDS)]
+        else:
+            options = [("freq", "Frequenza"), ("utc", "UTC"), ("wpm", "WPM")]
+        for i, (value, label) in enumerate(options):
+            x, y = 38 + i % 4 * 238, 195 + i // 4 * 58
+            yield (x, y, x + 224, y + 46), value, label
+
+    def tune(self, spot, state):
+        if self.tune_busy:return
+        self.tune_busy=True
+        self.tune_state="wait"
+        self.tune_feedback=f"Sintonia · {spot['call']}"
+        threading.Thread(target=self.tune_worker,args=(spot,state.copy()),daemon=True).start()
+
+    def tune_worker(self,spot,state):
+        try:self._tune(spot,state)
+        finally:self.tune_busy=False
+
+    def _tune(self, spot, state):
+        self.tune_state="error"
+        if any(state.get(key) for key in ("transmitting", "ft8TxBusy", "mskTxBusy", "rfHz")):
+            self.status = "Sintonia RBN disponibile in RX e fuori TRV"
+            self.tune_feedback = "Sintonia non disponibile"
+            return
+        data = json.dumps(dict(source=spot.get("source","rbn"), hz=spot["hz"], call=spot["call"])).encode()
+        request = urllib.request.Request(self.base + "/dx-tune", data,
+                                         {"Content-Type": "application/json", "Origin": self.base})
+        try:
+            with urllib.request.urlopen(request, timeout=8) as response:
+                result = json.load(response)
+            self.status = result["message"]
+            if result.get("spotHz", result.get("hz")) == spot["hz"] and result.get("mode") in ("CW", "CWR"):
+                self.selection = (spot["call"], spot["hz"])
+                self.tune_state="ok"
+                self.tune_feedback = f"VFO OK · {spot['call']} · {result['hz']/1e6:.6f}"
+            else:
+                self.tune_feedback = "Sintonia non confermata"
+        except urllib.error.HTTPError as error:
+            try:
+                self.status = json.load(error).get("message", "Sintonia RBN non disponibile")
+            except ValueError:
+                self.status = "Sintonia RBN non disponibile"
+        except (OSError, ValueError):
+            self.status = "Sintonia RBN non disponibile"
+        if not self.status.startswith("VFO confermato"):
+            self.tune_feedback = self.status
+
+    def reset_list(self):
+        self.spots = []
+        self.page = 0
+        self.next_fetch = 0
+        self.status = "Caricamento spot RBN…"
+
+    def tap(self, x, y, state):
+        if self.contains(self.CLOSE, x, y):
+            if self.chooser:
+                self.chooser = ""
+                return True
+            return False
+        for rect, field in ((self.BAND, "band"), (self.SPEED, "speed"), (self.SORT, "sort"), (self.REGION, "region")):
+            if self.contains(rect, x, y):
+                self.chooser = "" if self.chooser == field else field
+                return True
+        if self.chooser:
+            for rect, value, _ in self.choices():
+                if self.contains(rect, x, y):
+                    setattr(self, self.chooser, value)
+                    self.chooser = ""
+                    self.reset_list()
+                    break
+            return True
+        for rect, field, _ in self.MEMBER_FILTERS:
+            if self.contains(rect,x,y):
+                setattr(self,field,not getattr(self,field)); self.reset_list(); return True
+        if self.contains(self.DIRECTION, x, y):
+            self.descending = not self.descending
+            self.reset_list()
+        elif self.contains(self.PREVIOUS, x, y):
+            self.page = max(0, self.page - 1)
+        elif self.contains(self.NEXT, x, y) and (self.page + 1) * self.ROWS < len(self.spots):
+            self.page += 1
+        elif 37 <= x < 987 and 243 <= y < 502:
+            index = self.page * self.ROWS + int((y - 243) // 37)
+            if index < len(self.spots):
+                self.tune(self.spots[index], state)
+        return True
+
+    def draw(self, presenter, out, state):
+        presenter.card(out, (20, 68, 1004, 584))
+        out.text((37, 101), "RBN ufficiale", fill=CYAN, font=TITLE, anchor="lm")
+        out.text((850, 101), f"VFO {((state.get('hz') or 0) / 1e6):.6f} MHz",
+                 fill=MINT, font=LABEL, anchor="rm")
+        noop = (-1,-1,-1,-1)
+        presenter.control(out, self.CLOSE, "Indietro" if self.chooser else "Chiudi", noop)
+        presenter.control(out, self.BAND, "Banda · " + (self.band + " m" if self.band else "Tutte"), noop)
+        presenter.control(out, self.SPEED, "WPM · " + (self.speed or "Tutte"), noop)
+        presenter.control(out, self.SORT, "Ordina · " + {"freq":"Frequenza","utc":"UTC","wpm":"WPM"}[self.sort], noop)
+        presenter.control(out, self.REGION, "Call · " + self.region, noop)
+        presenter.control(out, self.DIRECTION, "↓" if self.descending else "↑", noop)
+        if self.chooser:
+            for rect, value, label in self.choices():
+                presenter.control(out, rect, label, noop, accent=value == getattr(self,self.chooser))
+            return
+        for rect, field, label in self.MEMBER_FILTERS:
+            presenter.control(out,rect,label,noop,accent=getattr(self,field))
+        for x, label in ((53,"UTC"),(236,"Nominativo"),(553,"MHz"),(780,"WPM"),(897,"eQSL / MC")):
+            out.text((x, 225), label, fill=MUTED, font=LABEL, anchor="lm")
+        self.page = min(self.page, max(0, (len(self.spots)-1)//self.ROWS))
+        start = self.page * self.ROWS
+        for i, spot in enumerate(self.spots[start:start + self.ROWS]):
+            y = 243 + i * 37
+            selected = self.selection == (spot["call"], spot["hz"])
+            out.rounded_rectangle((37,y,987,y+33),6,
+                                  fill="#184b7b" if selected else INSET,
+                                  outline="#65aaff" if selected else LINE)
+            values = ((53,spot["utc"],MUTED),(236,spot["call"],TEXT),
+                      (553,f"{spot['hz']/1e6:.6f}",MINT),(780,spot["wpm"] or "—",TEXT))
+            for x, label, color in values:
+                out.text((x,y+16), label, fill=color, font=MONO, anchor="lm")
+            self.draw_badges(out,spot,902,y+16)
+        if self.page:
+            presenter.control(out, self.PREVIOUS, "Precedenti", noop)
+        if start + self.ROWS < len(self.spots):
+            presenter.control(out, self.NEXT, "Successivi", noop)
+        out.text((512,553), bounded(self.tune_feedback or self.status, LABEL, 654),
+                 fill={"ok":MINT,"wait":AMBER,"error":RED}.get(self.tune_state,MUTED), font=LABEL, anchor="mm")
+
+
+class LiveDxCluster:
+    OPEN=(480,14,569,45)
+    CLOSE=(950,398,991,428)
+    HISTORY=(827,398,944,428)
+    OPTIONS=(925,430,991,448)
+    PREVIOUS=(667,549,747,575)
+    NEXT=(911,549,991,575)
+    PERIODS=(5,10,15,30,60,180,360)
+    ROWS=3
+
+    def __init__(self, base):
+        self.base=base
+        self.band=""
+        self.mode=""
+        self.minutes=15
+        self.page=0
+        self.data={}
+        self.result=None
+        self.worker=None
+        self.next_fetch=0
+        self.selected=None
+        self.notice=""
+        self.tuning=False
+
+    def reset(self):
+        self.data={}
+        self.page=0
+        self.next_fetch=0
+        self.selected=None
+        self.notice=""
+
+    @staticmethod
+    def mode_for(state):
+        if state.get("sstv"): return "SSTV"
+        mode = state.get("digitalMode") or state.get("mode") or ""
+        return {"CWR":"CW","CW-R":"CW","RTTYR":"RTTY","RTTY-R":"RTTY","JS8":"JS8Call","USB":"SSB","LSB":"SSB","PKTUSB":"SSB","PKTLSB":"SSB"}.get(mode,mode)
+
+    def refresh(self,state):
+        hz=state.get("rfHz") or state.get("hz") or 0
+        band=next((name for name,lo,hi in BANDS if lo<=hz<=hi),"")
+        mode=self.mode_for(state)
+        if (band,mode)!=(self.band,self.mode):
+            self.band,self.mode=band,mode
+            self.reset()
+        if self.result is not None:
+            query,data=self.result
+            self.result=None
+            if query==(self.band,self.mode,self.minutes):
+                self.data=data
+                self.page=min(self.page,max(0,(len(data.get("spots",[]))-1)//self.ROWS))
+        if self.band and time.monotonic()>=self.next_fetch and (self.worker is None or not self.worker.is_alive()):
+            self.next_fetch=time.monotonic()+5
+            self.worker=threading.Thread(target=self.fetch,args=((self.band,self.mode,self.minutes),),daemon=True)
+            self.worker.start()
+
+    def fetch(self,query):
+        band,mode,minutes=query
+        try:
+            url=self.base+"/dx-cluster?"+urlencode(dict(band=band,mode=mode,minutes=minutes))
+            with urllib.request.urlopen(url,timeout=8) as response:
+                data=json.load(response)
+            data["spots"]=[row for row in data.get("spots",[]) if row.get("mode")==mode]
+        except (OSError,ValueError):
+            data={"status":"DX Cluster non disponibile","spots":[]}
+        self.result=query,data
+
+    def tune(self,spot):
+        try:
+            payload={key:spot[key] for key in ("hz","call","spotter","utc")}
+            req=urllib.request.Request(self.base+"/dx-tune",json.dumps(payload).encode(),{"Content-Type":"application/json","Origin":self.base})
+            with urllib.request.urlopen(req,timeout=8) as response:
+                result=json.load(response)
+            self.selected=spot
+            self.notice=result.get("message","VFO confermato")
+        except (OSError,ValueError,KeyError):
+            self.notice="Sintonia DX non disponibile"
+        finally:
+            self.tuning=False
+
+    def tap(self,x,y,state):
+        if RbnScreen.contains(self.CLOSE,x,y): return False
+        if RbnScreen.contains(self.HISTORY,x,y):
+            self.minutes=self.PERIODS[(self.PERIODS.index(self.minutes)+1)%len(self.PERIODS)]
+            self.reset()
+        elif RbnScreen.contains(self.PREVIOUS,x,y): self.page=max(0,self.page-1)
+        elif RbnScreen.contains(self.NEXT,x,y): self.page=min(self.page+1,max(0,(len(self.data.get("spots",[]))-1)//self.ROWS))
+        elif 667<=x<991 and 460<=y<544:
+            index=self.page*self.ROWS+int((y-460)//28)
+            rows=self.data.get("spots",[])
+            if index<len(rows) and not self.tuning:
+                if any(state.get(key) for key in ("transmitting","ft8TxBusy","mskTxBusy","js8TxBusy","rfHz")):
+                    self.notice="Sintonia disponibile in RX e fuori TRV"
+                else:
+                    self.tuning=True
+                    self.notice="Sintonia in corso"
+                    threading.Thread(target=self.tune,args=(rows[index],),daemon=True).start()
+        return True
+
+    def draw(self,presenter,out):
+        presenter.card(out,(654,392,1004,584))
+        out.text((667,413),bounded("DX "+(self.mode or "—")+" · "+(self.band or "—"),LABEL,155),fill=CYAN,font=LABEL,anchor="lm")
+        noop=(-1,-1,-1,-1)
+        presenter.control(out,self.HISTORY,f"{self.minutes} min" if self.minutes<60 else f"{self.minutes//60} h",noop)
+        presenter.control(out,self.CLOSE,"X",noop)
+        rows=self.data.get("spots",[])
+        status=self.notice or ("Caricamento storico…" if self.data.get("historyPending") else "Storico non disponibile" if self.data.get("historyError") else ("Nessuno spot "+self.mode) if not rows else f"{self.data.get('node','')} · {len(rows)} spot")
+        out.text((667,438),bounded(status,SMALL,252),font=SMALL,fill=MUTED,anchor="lm")
+        presenter.control(out,self.OPTIONS,"Opzioni",presenter.native["DX_BUTTON"])
+        for x,label in ((673,"UTC"),(727,"Call"),(827,"MHz"),(916,"Spotter")):
+            out.text((x,451),label,font=SMALL,fill=MUTED,anchor="lm")
+        for i,row in enumerate(rows[self.page*self.ROWS:(self.page+1)*self.ROWS]):
+            y=460+i*28
+            chosen=row==self.selected
+            out.rounded_rectangle((667,y,991,y+26),5,fill="#184b7b" if chosen else INSET,outline="#65aaff" if chosen else LINE)
+            for x,width,value in ((673,52,row.get("utc","")),(727,98,row["call"]),(827,87,f"{row['hz']/1e6:.6f}"),(916,72,row.get("spotter",""))):
+                out.text((x,y+13),bounded(value,SMALL,width),font=SMALL,fill=MINT if x==827 else TEXT,anchor="lm")
+        if self.page: presenter.control(out,self.PREVIOUS,"‹",noop)
+        if (self.page+1)*self.ROWS<len(rows): presenter.control(out,self.NEXT,"›",noop)
+        out.text((829,562),f"{min(self.page*self.ROWS+1,len(rows))}–{min((self.page+1)*self.ROWS,len(rows))} / {len(rows)}",font=SMALL,fill=MUTED,anchor="mm")
+
+
+class RfScreen:
+    OPEN = (36, 315, 226, 346)
+    CLOSE = (0,0,0,0)
+    PLOT = (36, 354, 625, 414)
+    FALL = (36, 416, 625, 553)
+
+    def __init__(self, base):
+        self.base = base
+        self.sample = None
+        self.waterfall = None
+        self.history_bounds = None
+        self.sequence = None
+        self.poll_at = 0
+        self.polling = self.tuning = False
+        self.status = "Tocca un picco per sintonizzare il VFO."
+
+    def refresh(self):
+        if not self.polling and time.monotonic() >= self.poll_at:
+            self.polling = True
+            self.poll_at = time.monotonic() + .85
+            threading.Thread(target=self.poll, daemon=True).start()
+
+    def poll(self):
+        try:
+            with urllib.request.urlopen(self.base + "/rf-scope", timeout=2) as response:
+                data = json.load(response)
+            frame = data.get("frame")
+            if not frame or not frame["levels"] or frame["high"] <= frame["low"]:
+                self.sample = None
+                return
+            bounds = frame["low"], frame["high"]
+            changed = not self.sample or self.sample[0] != bounds
+            if changed or data["sequence"] != self.sequence:
+                palette = [(v//3,v//2,min(255, v*2)) for v in
+                           (max(0,min(160,int(v))) for v in frame["levels"])]
+                row = Image.new("RGB", (len(palette), 1))
+                row.putdata(palette)
+                width = self.FALL[2] - self.FALL[0]
+                height = self.FALL[3] - self.FALL[1]
+                waterfall = Image.new("RGB", (width,height), INSET)
+                if self.waterfall is not None and self.history_bounds:
+                    old_low,old_high=self.history_bounds
+                    low,high=bounds
+                    if old_high>low and old_low<high and abs((old_high-old_low)-(high-low))<1:
+                        shift=round((old_low-low)*width/(high-low))
+                        waterfall.paste(self.waterfall.crop((0,0,width,height-3)),(shift,3))
+                        self.history_bounds=(old_low+shift*(high-low)/width,old_high+shift*(high-low)/width)
+                    else:self.history_bounds=bounds
+                else:self.history_bounds=bounds
+                waterfall.paste(row.resize((width,3),Image.Resampling.NEAREST), (0,0))
+                self.waterfall = waterfall
+                self.sequence = data["sequence"]
+            self.sample = bounds, frame["levels"], time.monotonic()
+        except (OSError, ValueError, KeyError):
+            self.sample = None
+        finally:
+            self.polling = False
+
+    def tap(self, x, y, state):
+        if RbnScreen.contains(self.CLOSE, x, y):
+            return False
+        if self.tuning or not any(RbnScreen.contains(area,x,y) for area in (self.PLOT,self.FALL)):
+            return True
+        sample = self.sample
+        if not sample or time.monotonic() - sample[2] > 2.5:
+            self.status = "Attendi un frame RF aggiornato."
+            return True
+        if state.get("transmitting") or state.get("rfHz"):
+            self.status = "Sintonia disponibile in RX e fuori da TRV."
+            return True
+        low, high = sample[0]
+        left, _, right, _ = self.PLOT
+        hz = round(low + (high-low) * (x-left) / (right-left))
+        self.tuning = True
+        threading.Thread(target=self.tune, args=(hz,low,high), daemon=True).start()
+        return True
+
+    def tune(self, hz, low, high):
+        request = urllib.request.Request(self.base + "/rf-tune",
+            json.dumps(dict(hz=hz,low=low,high=high)).encode(),
+            {"Content-Type":"application/json"})
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:
+                actual = json.load(response)["hz"]
+            self.status = f"VFO confermato a {actual/1e6:.6f} MHz"
+            print(f"Spotpear RF: richiesti {hz} Hz, confermati {actual} Hz", flush=True)
+        except urllib.error.HTTPError as error:
+            try:
+                reply = json.load(error)
+                self.status = reply.get("error") or reply.get("message") or "Sintonia RF non disponibile."
+            except ValueError:
+                self.status = "Sintonia RF non disponibile."
+        except (OSError, ValueError, KeyError):
+            self.status = "Sintonia RF non disponibile."
+        finally:
+            self.tuning = False
+
+    def draw(self, presenter, image, out, state):
+        presenter.card(out,(20,305,640,580))
+        presenter.control(out,self.OPEN,"Panorama RF ↔",(-1,-1,-1,-1),accent=True)
+        out.text((625,330),"AFC ON" if state.get("cwAfc") else "AFC OFF",fill=MINT if state.get("cwAfc") else MUTED,font=SMALL,anchor="rm")
+        out.rectangle(self.PLOT,fill=INSET)
+        out.rectangle(self.FALL,fill=INSET)
+        sample = self.sample
+        if sample:
+            (low,high), levels, _ = sample
+            left,top,right,bottom = self.PLOT
+            if self.waterfall is not None:
+                image.paste(self.waterfall,self.FALL[:2])
+            points = [(left+i*(right-left)/max(1,len(levels)-1),
+                       bottom-max(0,min(160,v))*(bottom-top)/160) for i,v in enumerate(levels)]
+            if len(points)>1:
+                out.line(points,fill=TRACE,width=2)
+            hz = state.get("hz")
+            if hz is not None and low <= hz <= high:
+                x = left+(right-left)*(hz-low)/(high-low)
+                out.line((x,top,x,bottom),fill=AMBER)
+            for x,hz,anchor in ((left,low,"lm"),((left+right)//2,(low+high)/2,"mm"),(right,high,"rm")):
+                out.text((x,566),f"{hz/1e6:.4f}",fill=MUTED,font=SMALL,anchor=anchor)
+        else:
+            out.text((330,407),"Attesa dati CI-V",fill=MUTED,font=LABEL,anchor="mm")
+        out.text((235,331),bounded(self.status,SMALL,329),fill=MINT,font=SMALL,anchor="lm")
+
+
+class SpotpearPanel:
+    TUNE = (441, 83, 563, 118)
+    TUNER = (413, 358, 607, 405)
+    TUNE_CLOSE = (200, 358, 392, 405)
+    TUNE_CONFIRM = (630, 358, 822, 405)
+
+    def start_tuner(self, toggle=False, baseline=False, compare=False):
+        request = urllib.request.Request(self.native["BASE"] + "/antenna-tune",
+            (b'{"action":"baseline","confirmed":true}' if baseline else
+             b'{"action":"disable"}' if toggle else b'{"action":"compare"}' if compare else b'{"confirmed":true}'),
+            {"Content-Type":"application/json"})
+        try:
+            with urllib.request.urlopen(request,timeout=19) as response:
+                self.tuner_notice = json.load(response)["message"]
+        except urllib.error.HTTPError as error:
+            try:
+                reply = json.load(error)
+                self.tuner_notice = reply.get("message") or reply.get("error")
+            except ValueError:
+                self.tuner_notice = "Esito accordatura non disponibile."
+        except (OSError,ValueError,KeyError):
+            self.tuner_notice = "Esito accordatura non disponibile."
+        finally:
+            self.tuner_busy = False
+
+    def __init__(self, native):
+        self.native = native
+        self.regions = []
+        self.js8_peers = []
+        self.rbn = None
+        self.ft8_cluster = None
+        self.ft8_history = []
+        self.ft8_history_key = None
+        self.sstv_saved = None
+        self.sstv_saved_hz = None
+        self.sstv_saved_at = 0
+        self.rf = None
+        self.rf_history = None
+        self.main_active = False
+        self.tuner_open = self.tuner_busy = False
+        self.tuner_notice = None
+        self.tuner_baseline_confirm = False
+
+    def handle_overlay(self, x, y, state):
+        if self.tuner_open:
+            if not self.tuner_busy and RbnScreen.contains(self.TUNE_CLOSE,x,y):
+                if self.tuner_baseline_confirm:
+                    self.tuner_baseline_confirm = False
+                else:
+                    self.tuner_open = False
+            elif not self.tuner_busy and self.tuner_baseline_confirm and RbnScreen.contains(self.TUNER,x,y):
+                self.tuner_baseline_confirm = False
+                self.tuner_busy = True
+                self.tuner_notice = None
+                threading.Thread(target=self.start_tuner,kwargs={"compare":True},daemon=True).start()
+            elif not self.tuner_busy and self.tuner_baseline_confirm and RbnScreen.contains(self.TUNE_CONFIRM,x,y):
+                self.tuner_baseline_confirm = False
+                self.tuner_busy = True
+                self.tuner_notice = "Misura SWR in corso…"
+                threading.Thread(target=self.start_tuner,kwargs={"baseline":True},daemon=True).start()
+            elif (not self.tuner_busy and state.get("antennaOn") is False
+                  and not state.get("antennaMeasuring") and RbnScreen.contains(self.TUNER,x,y)):
+                self.tuner_baseline_confirm = True
+            elif not self.tuner_busy and state.get("antennaOn") is True and RbnScreen.contains(self.TUNER,x,y):
+                self.tuner_busy = True
+                self.tuner_notice = "Lettura accordatore…"
+                threading.Thread(target=self.start_tuner,args=(True,),daemon=True).start()
+            elif not self.tuner_busy and RbnScreen.contains(self.TUNE_CONFIRM,x,y):
+                self.tuner_busy = True
+                self.tuner_notice = "Accordatura in corso…"
+                threading.Thread(target=self.start_tuner,daemon=True).start()
+            return True
+        if self.main_active:
+            if RbnScreen.contains(LiveDxCluster.OPEN,x,y):
+                self.ft8_cluster = None if self.ft8_cluster else LiveDxCluster(self.native["BASE"])
+                self.rbn = None
+                return True
+            if self.ft8_cluster and x >= 654 and y >= 392:
+                if RbnScreen.contains(LiveDxCluster.OPTIONS,x,y): return False
+                if not self.ft8_cluster.tap(x,y,state): self.ft8_cluster = None
+                return True
+        if self.main_active and RbnScreen.contains(self.TUNE,x,y):
+            self.tuner_notice = None
+            self.tuner_open = True
+            return True
+        if self.main_active and RbnScreen.contains(RfScreen.OPEN,x,y):
+            if self.rf is not None:
+                self.rf=None
+            else:
+                if self.rf_history is None:self.rf_history=RfScreen(self.native["BASE"])
+                self.rf=self.rf_history
+            return True
+        if self.main_active and RbnScreen.contains(RbnScreen.OPEN,x,y):
+            self.ft8_cluster = None
+            self.rbn=None if self.rbn is not None else RbnScreen(self.native["BASE"])
+            return True
+        if self.main_active and self.rf is not None and 20<=x<=640 and 305<=y<=580:
+            self.rf.tap(x,y,state)
+            return True
+        if self.rbn is not None:
+            if not self.main_active:
+                return False
+            if state.get("mode") in ("CW", "CWR"):
+                if RbnScreen.contains(self.TUNE,x,y):
+                    self.tuner_notice = None
+                    self.tuner_open = True
+                    return True
+                if RbnScreen.contains(RfScreen.OPEN,x,y):
+                    self.rf = RfScreen(self.native["BASE"])
+                    return True
+                if RbnScreen.contains(RbnScreen.OPEN,x,y):
+                    self.rbn = None
+                    return True
+                if x >= 654 and y >= 255:
+                    if not self.rbn.tap_split(x,y,state):
+                        self.rbn = None
+                    return True
+                return False
+            if not self.rbn.tap(x, y, state):
+                self.rbn = None
+            return True
+        if self.main_active and RbnScreen.contains(RbnScreen.OPEN, x, y):
+            self.rbn = RbnScreen(self.native["BASE"])
+            return True
+        return False
+
+    def js8_peer_at(self, x, y):
+        return next((call for area, call in self.js8_peers if RbnScreen.contains(area,x,y)), None)
+
+    def point(self, x, y):
+        for area, target in reversed(self.regions):
+            left, top, right, bottom = area
+            if left <= x < right and top <= y < bottom:
+                tx, ty, tr, tb = target
+                return tx + (x-left)*(tr-tx)/(right-left), ty + (y-top)*(tb-ty)/(bottom-top)
+        return -1, -1
+
+    def control(self, out, area, title, action, *, accent=False, detail=None, tone=None):
+        self.regions.append((area, action))
+        fill, edge = {
+            "mode": ("#234565", "#65b9ff"),
+            "filter": ("#213d55", "#63b0d1"),
+            "band": ("#2c3c63", "#8ea6ee"),
+            "wifi": ("#163d46", "#5baab0"),
+            "off": ("#a3273d", "#ff7b8c"),
+            "tuner-good": ("#175739", "#65d798"),
+            "tuner-high": ("#862e3d", "#ff8c9a"),
+        }.get(tone, ("#184b7b", "#65aaff") if accent else ("#182e40", LINE))
+        out.rounded_rectangle(area, 8, fill=fill, outline=edge)
+        left, top, right, bottom = area
+        x, y = (left+right)/2, (top+bottom)/2
+        out.text((x, y-8 if detail else y), bounded(tr(title), LABEL, right-left-12),
+                 fill=TEXT, font=LABEL, anchor="mm")
+        if detail:
+            out.text((x, y+13), detail, fill=MINT, font=SMALL, anchor="mm")
+
+    @staticmethod
+    def card(out, area):
+        out.rounded_rectangle(area, 13, fill=SURFACE, outline=LINE)
+
+    def header(self, image, out, state, title):
+        out.rounded_rectangle((20, 10, 1004, 49), 9, fill="#194577", outline="#397db1")
+        out.rectangle((20, 46, 1004, 49), fill=CYAN)
+        out.text((32,29), "IC-7300 DYE-Controller V"+VERSION, fill=TEXT, font=LABEL, anchor="lm")
+        language=current_language()
+        image.paste(flag_image(language,22,15),(252,21))
+        out.text((282,29),LANGUAGES.get(language,""),fill=TEXT,font=SMALL,anchor="lm")
+        if not title:
+            self.control(out,(350,14,474,45),"VFO/MEM/SWR",self.native["RADIO_TOOLS_OPEN"])
+            self.control(out,(480,14,569,45),"DX Cluster",self.native["DX_BUTTON"],accent=bool(self.ft8_cluster))
+            self.control(out,RbnScreen.OPEN,"RBN",(-1,-1,-1,-1),accent=self.rbn is not None)
+            self.control(out,(630,14,708,45),"Mini-log",self.native["MINILOG_GLOBAL"])
+            self.control(out,(713,14,767,45),"Wi-Fi",self.native["WIFI_BUTTON"])
+            self.control(out,(772,14,812,45),"↑",self.native["UPDATES_OPEN"],accent=bool(state.get("updateAvailable")))
+        else:
+            out.text((350,29),bounded(tr(title),LABEL,370),fill="#c6eaff",font=LABEL,anchor="lm")
+        stamp=state.get("utc") or ""
+        if stamp:
+            out.text((929,21),stamp[8:10]+"/"+stamp[5:7]+"/"+stamp[:4],fill=TEXT,font=SMALL,anchor="rm")
+            out.text((929,37),stamp[11:19]+" UTC",fill=TEXT,font=SMALL,anchor="rm")
+        self.control(out,(936,14,996,45),"OFF",self.native["DISPLAY_OFF"],tone="off")
+
+    def signal_meter(self, out, state, x, y, width):
+        value = state.get("strength")
+        amount = 0 if value is None else min(1, max(0, (value+54)/114))
+        badge = "—" if value is None else f"S9 +{value} dB" if value > 0 else f"S{max(0, round(9+value/6))}"
+        level_color = RED if value is not None and value >= 40 else AMBER if value is not None and value > 0 else CYAN
+        out.text((x, y), badge, font=MONO, fill=level_color, anchor="lm")
+        start, span = x+105, width-105
+        for fraction, label in ((0,"S"),(1/19,"1"),(3/19,"3"),(5/19,"5"),(7/19,"7"),
+                                (9/19,"9"),(12.33/19,"+20"),(15.67/19,"+40"),(1,"+60 dB")):
+            out.text((start+span*fraction,y+11),label,font=SMALL,fill=MUTED,
+                     anchor="rm" if fraction == 1 else "mm")
+        for tick in range(24):
+            left = start + tick*span/24
+            lit = CYAN if tick < 7 else MINT if tick < 12 else AMBER if tick < 20 else RED
+            color = lit if tick < amount*24 else "#263b4b"
+            out.rectangle((left, y-4, left+span/24-3, y+4), fill=color)
+
+    def telemetry(self, out, state, area):
+        self.card(out, area)
+        x, y, right, _ = area
+        out.text((x+18,y+28), tr("Stato radio"), fill=CYAN, font=TITLE, anchor="lm")
+        ft8 = bool(state.get("ft8"))
+        trv = state.get("rfHz") is not None
+        mode = "FT8 · USB-D" if ft8 else (state.get("mode") or "—")
+        info = [
+            ("Modo", mode),
+            ("Filtro", f"FIL{state.get('filter') or '—'}  ·  {state.get('filterHz') or '—'} Hz"),
+            ("Potenza impostata", f"{state['rfPower']}%" if state.get("rfPower") is not None else "—"),
+            ("CI-V", f"{state.get('baud') or '—'} baud"),
+            ("Orologio controller", "NTP sincronizzato" if state.get("ntp") else "NTP in attesa"),
+        ]
+        if trv:
+            info.append(("IF transverter", f"{state['hz']/1e6:.6f} MHz"))
+        for index, (key, value) in enumerate(info):
+            line = y+65+index*42
+            out.text((x+18,line), tr(key), fill=MUTED, font=LABEL, anchor="lm")
+            out.text((right-18,line), tr(value), fill=TEXT, font=LABEL, anchor="rm")
+            out.line((x+18,line+18,right-18,line+18), fill=LINE)
+
+    def vfo(self, out, state):
+        n = self.native
+        self.card(out, (20, 68, 640, 292))
+        out.rounded_rectangle((29,77,631,285),radius=10,fill="#070e16",outline=LINE)
+        mode = "SSTV" if state.get("sstv") else state.get("digitalMode") or state.get("mode") or "—"
+        filter_num, width = state.get("filter"), state.get("filterHz")
+        self.control(out, (35, 83, 133, 118), "RTTY-R" if mode == "RTTYR" else mode, n["MODE_BUTTON"], tone="mode")
+        self.control(out, (145, 83, 309, 118), f"FIL{filter_num or '—'} · {width or '—'} Hz", n["FILTER_BUTTON"], tone="filter")
+        self.control(out, (321, 83, 429, 118), "Banda", n["BAND_BUTTON"], tone="band")
+        swr = state.get("antennaSwr")
+        same_dial = swr and swr["hz"] == state.get("hz") and not state.get("rfHz")
+        on = state.get("antennaOn") is True
+        tone = "tuner-high" if same_dial and swr["high"] else "tuner-good" if same_dial and on else None
+        self.control(out, self.TUNE, "TUNER", (-1, -1, -1, -1), accent=on, tone=tone)
+        baseline = state.get("antennaBaseline") or {}
+        before = baseline.get("value") if baseline.get("hz") == state.get("hz") else None
+        before = before or (swr.get("before") if same_dial else None)
+        reading = f"SWR · Prima {before or '—'} · Dopo {swr['last'] if same_dial else '—'}" if swr or before else "SWR —"
+        out.text((225,257),bounded(reading,SMALL,312),fill=MUTED,font=SMALL,anchor="lm")
+        out.text((621, 136), "TX" if state.get("transmitting") else "RX", fill=RED if state.get("transmitting") else MINT,
+                 font=TITLE, anchor="rm")
+        freq = state.get("rfHz") or state.get("hz")
+        out.text((620, 257), "RF · MHz" if state.get("rfHz") else "VFO · MHz", fill=MUTED, font=SMALL, anchor="rm")
+        if freq:
+            cells = list(n["digit_cells"](freq))
+            advance = min(53, 545 / len(cells))
+            for index, (left, right, glyph, place) in enumerate(cells):
+                x = 35+index*advance
+                out.text((x+advance/2, 188), glyph, fill=RED if state.get("transmitting") else "#e3faff",
+                         font=DIGITS, anchor="mm")
+                if place:
+                    logical_left, logical_right = left, right
+                    if place >= 1000000:
+                        self.regions.append(((x,154,x+advance,222), (left,65,right,106)))
+                    for y1, y2, logical, mark in ((132,154,n["VFO_UP"],"▲"), (222,245,n["VFO_DOWN"],"▼")):
+                        self.control(out, (x+2,y1,x+advance-2,y2), mark,
+                                     (logical_left,logical[0],logical_right,logical[1]), accent=place == 100)
+        else:
+            out.text((43,188), "—", fill=MINT, font=DIGITS, anchor="lm")
+        self.signal_meter(out,state,37,271,582)
+
+    def audio(self, image, out, state, waterfall, signal, visible):
+        sstv = bool(state.get("sstv"))
+        js8 = state.get("digitalMode") == "JS8"
+        aprs = state.get("digitalMode") == "APRS"
+        compact_audio = js8 or aprs
+        self.card(out, (20, 305, 640, 464 if sstv else 580))
+        self.control(out,RfScreen.OPEN,"Spettro audio CW ↔" if state.get("mode") in ("CW","CWR") else "Spettro audio RX ↔",(-1,-1,-1,-1),tone="mode")
+        if state.get("digitalMode"):
+            self.control(out, (429, 315, 624, 346), "Nascondi waterfall" if visible else "Mostra waterfall",
+                         self.native["WATERFALL_TOGGLE"])
+        gain = state.get("plotLevel", -20)
+        minimum, maximum = self.native["PLOT_LEVEL_MIN"], self.native["PLOT_LEVEL_MAX"]
+        track_left, track_right, track_y = 229, 523, 363
+        self.regions.append(((track_left, 348, track_right+1, 378), self.native["HDMI_PLOT_LEVEL_TARGET"]))
+        knob = track_left + round((track_right-track_left) * (gain-minimum) / (maximum-minimum))
+        out.text((36, track_y), tr("Livello grafico"), fill=TEXT, font=LABEL, anchor="lm")
+        out.line((track_left, track_y, track_right, track_y), fill=LINE, width=6)
+        out.line((track_left, track_y, knob, track_y), fill=CYAN, width=6)
+        out.ellipse((knob-7, track_y-7, knob+7, track_y+7), fill=CYAN)
+        out.text((614, track_y), f"{gain:+d} dB", fill=TEXT, font=LABEL, anchor="rm")
+        left, right, top, bottom = 36, 624, 382, 409 if sstv else 419 if compact_audio else 427 if visible else 555
+        out.rectangle((left,top,right,bottom), fill=INSET)
+        for index in range(5):
+            x = left+(right-left)*index/4
+            out.line((x,top,x,bottom), fill=LINE)
+            out.text((x,458 if sstv else (481 if visible else 429) if compact_audio else 565), str(index*750)+(" Hz" if index == 4 else ""), fill=MUTED, font=SMALL,
+                     anchor="lm" if index == 0 else "rm" if index == 4 else "mm")
+        if signal is not None:
+            points = [(left+(right-left)*i/(len(signal)-1), bottom-4-(bottom-top-9)*v)
+                      for i,v in enumerate(signal)]
+            out.line(points, fill=TRACE, width=2)
+        if visible:
+            intensity = waterfall.getchannel("B")
+            colorized = ImageOps.colorize(intensity, "#09102f", "#fff1bd", "#203cf1",
+                                           blackpoint=22, whitepoint=174, midpoint=95)
+            if state.get("mode") in ("CW", "CWR"):
+                red, _, _ = waterfall.split()
+                # Ordinary palette pixels never have a red value of 255.
+                colorized.paste(AMBER, (0, 0, *colorized.size), red.point(lambda value: 255 if value == 255 else 0))
+            image.paste(colorized.resize((right-left,40 if sstv else 50 if compact_audio else 125), Image.Resampling.BILINEAR), (left,bottom+1))
+        if aprs:
+            y = 491 if visible else 442
+            out.text((36,y),"APRS RX · 300 baud",font=TITLE,fill=MINT)
+            rows = state.get("aprsRows", [])
+            if not rows:
+                out.text((36,y+27),bounded(state.get("aprsStatus") or "Attesa pacchetti",SMALL,580),
+                         font=SMALL,fill=MUTED)
+            for index, row in enumerate(reversed(rows[-(3 if visible else 6):])):
+                label = f"{row['utc']}  {row['call']}  {row['message']}"
+                out.text((36,y+26+index*16),bounded(label,SMALL,580),font=SMALL,fill=TEXT)
+        if js8:
+            y = 491 if visible else 442
+            out.text((36,y),"JS8Call RX",font=TITLE,fill=MINT)
+            self.js8_table(out,state,36,y+25,588,3 if visible else 6)
+            l,t,r,b = self.native["JS8_CHAT_BUTTON"]
+            offset = 0 if visible else self.native["WATERFALL_SPACE"]
+            self.control(out,(530,y-5,619,y+23),"Chat",(l,t-offset,r,b-offset),accent=True)
+            l,t,r,b = self.native["JS8_CQ_BUTTON"]
+            self.control(out,(416,y-5,520,y+23),"Solo CQ",(l,t-offset,r,b-offset),
+                         accent=bool(state.get("js8CqOnly")))
+        if sstv:
+            self.card(out,(20,474,640,580))
+            out.text((36,490),"SSTV RX",font=TITLE,fill=MINT)
+            self.eqsl_calls(out,state.get("eqslSstvCalls",[]),36,511,285)
+            immediate = state.get("sstvImmediate", False) and not state.get("sstvFinished")
+            self.control(out, (337, 480, 461, 508), "Rullino", self.native["SSTV_GALLERY"])
+            self.control(out, (337, 512, 461, 540), "Wait Sync", self.native["SSTV_SYNC"], accent=not immediate)
+            self.control(out, (337, 544, 461, 572), "Parti subito", self.native["SSTV_START"], accent=immediate)
+            status = self.native["sstv_status"](state)
+            phase, _, detail = status.partition(" · ")
+            out.text((36,532),phase,font=LABEL,fill=MUTED)
+            out.text((36,555),bounded(detail,SMALL,287),font=SMALL,fill=MUTED)
+        if state.get("mode") in ("CW", "CWR"):
+            pitch = state.get("cwPitchHz", 600)
+            decoder_pitch = (state.get("cwAfcDecodeHz") if state.get("cwAfc") else None) or pitch
+            marker = left+(right-left)*decoder_pitch/3000
+            out.line((marker, top-7, marker, top-1), fill=AMBER, width=2)
+            scale_edge = 553 if visible else bottom+1
+            out.line((marker, scale_edge, marker, scale_edge+6), fill=AMBER, width=2)
+            hint = (state.get("cwAfcStatus") if state.get("cwAfc") else state.get("cwCenterNotice")) or f"Tocca il picco → {pitch} Hz"
+            out.text((233,331), bounded(hint,LABEL,190), fill=AMBER, font=LABEL, anchor="lm")
+            self.regions.append(((left,top,right,553 if visible else bottom),self.native["CW_SPECTRUM"]))
+            self.control(out, (426,315,546,346), "AFC ON" if state.get("cwAfc") else "AFC OFF", self.native["CW_AUTO_BUTTON"],accent=bool(state.get("cwAfc")))
+            self.control(out, (554,315,624,346), state.get("cwSide","LSB"), self.native["CW_SIDE_BUTTON"])
+        elif state.get("ft8"):
+            auto=state.get("ft8Automation") or {}
+            for name,hz,color in (("RX",auto.get("rxTone") or auto.get("lastRxTone") or state.get("ft8RxTone"),"#4cf19a"),("TX",state.get("ft8TxTone") or (auto.get("settings") or {}).get("tone"),"#ff4d5e")):
+                if hz and 0<hz<=3000:
+                    marker=left+(right-left)*hz/3000
+                    out.line((marker,top,marker,552 if visible else bottom),fill=color,width=2)
+                    out.text((marker+3,top+5),name,fill=color,font=SMALL)
+        elif state.get("mode") in RTTY_MODES:
+            if state.get("rfHz") is None:
+                hint = state.get("rttyCenterNotice") or tr("Tocca tra le due tracce RTTY")
+                out.text((300,331), bounded(hint,LABEL,320), fill=AMBER, font=LABEL, anchor="lm")
+                self.regions.append(((left,top,right,553 if visible else bottom),self.native["RTTY_PLOT"]))
+            upper = MARK_HZ + state.get("rttyShift", 170)
+            reversed_tones = (state["mode"] == "RTTYR") != (state.get("rttyShift") == 450)
+            tones = (upper, MARK_HZ) if reversed_tones else (MARK_HZ, upper)
+            afc_offset = state.get("rttyOffsetHz", 0) if state.get("rttyAfc") else 0
+            for name, hz, color in zip(("M", "S"), tones, (AMBER, CYAN)):
+                if hz+afc_offset > 3000:
+                    continue
+                marker = left+(right-left)*(hz+afc_offset)/3000
+                out.line((marker,top,marker,552), fill=color, width=2)
+                out.text((marker+4,top+5),name,fill=color,font=SMALL)
+
+    def js8_table(self,out,state,left,top,width,count):
+        offsets = (0, 62, 155, 190, 235)
+        for x,label in zip(offsets,("UTC","Nominativo","dB","Hz","Messaggio")):
+            out.text((left+x,top),label,font=SMALL,fill=MUTED)
+        rows = ic7300_js8.visible_rows(state)
+        if not rows:
+            out.text((left,top+19),bounded(state.get("js8Status") or "In attesa di un segnale JS8",
+                                           SMALL,width),fill=TEXT,font=SMALL)
+            return
+        widths = (61,92,34,44,width-235)
+        for i,row in enumerate(reversed(rows[-count:])):
+            y = top + 19 + i*16
+            if row["call"] != "—":
+                self.js8_peers.append(((left,y-2,left+width,y+14),row["call"]))
+            for x,limit,key in zip(offsets,widths,("utc","call","db","tone","message")):
+                value = row[key]
+                if key == "message" and state.get("js8Speed") == "MULTI":
+                    value = f"{row['speed']} · {value}"
+                out.text((left+x,top+19+i*16),bounded(value,SMALL,limit),fill=TEXT,font=SMALL)
+
+    @staticmethod
+    def eqsl_badge(out,x,y):
+        out.rounded_rectangle((x,y,x+48,y+18),radius=4,fill="#174d3c",outline="#65d798")
+        out.text((x+24,y+9),"eQSL",font=SMALL,fill=MINT,anchor="mm")
+
+    def eqsl_calls(self,out,calls,x,y,max_width):
+        if not calls:return False
+        label=bounded(" · ".join(calls),SMALL,max_width-54)
+        out.text((x,y+9),label,font=SMALL,fill=MINT,anchor="lm")
+        self.eqsl_badge(out,x+max_width-48,y)
+        return True
+
+    def decoder(self, image, out, state, elapsed, cq_only, visible):
+        n = self.native
+        digital = state.get("digitalMode")
+        split_dx = self.ft8_cluster is not None and self.main_active
+        panel_bottom = 386 if split_dx else 580
+        if state.get("sstv"):
+            self.card(out,(654,68,1004,panel_bottom))
+            out.text((672,97),"SSTV RX",fill=MINT,font=TITLE,anchor="lm")
+            status = n["sstv_status"](state)
+            out.text((672,122),bounded(status,SMALL,314),fill=MUTED,font=SMALL,anchor="lm")
+            top,bottom = 138,panel_bottom-12
+            out.rounded_rectangle((670,top,988,bottom),8,fill=INSET)
+            photo=state.get("sstvImage")
+            if photo is None:
+                hz=state.get("hz")
+                if hz!=self.sstv_saved_hz or time.monotonic()>=self.sstv_saved_at:
+                    self.sstv_saved_hz=hz
+                    self.sstv_saved_at=time.monotonic()+10
+                    self.sstv_saved=None
+                    try:
+                        path=max((Path(__file__).parent/"sstv-images").glob(f"*-{hz}-*.png"),default=None)
+                        if path:
+                            with Image.open(path) as previous:
+                                self.sstv_saved=previous.convert("RGB")
+                    except (OSError,ValueError):
+                        pass
+                photo=self.sstv_saved
+                if photo is not None:
+                    out.text((829,bottom-10),"Ultima immagine ricevuta",fill=AMBER,font=SMALL,anchor="mm")
+                    bottom-=23
+            if photo is not None:
+                picture=photo.copy()
+                picture.thumbnail((310,bottom-top-8),Image.Resampling.LANCZOS)
+                image.paste(picture,(int(829-picture.width/2),int((top+bottom-picture.height)/2)))
+            else:
+                out.text((829,(top+bottom)//2),"In attesa di immagine SSTV",font=LABEL,fill=MUTED,anchor="mm")
+            return
+        if digital == "RPR":
+            self.card(out,(654,68,1004,panel_bottom))
+            out.text((672,97),"RPR RX",fill=MINT,font=TITLE,anchor="lm")
+            out.text((672,125),"Ascolto USB",fill=MUTED,font=LABEL)
+            out.text((672,150),"Modem RPR necessario per decodificare",fill=TEXT,font=SMALL)
+            return
+        if digital == "APRS":
+            self.card(out,(654,68,1004,580))
+            out.text((672,97),"Pacchetti APRS",fill=MINT,font=TITLE,anchor="lm")
+            out.text((672,121),bounded(state.get("aprsStatus") or "Attesa pacchetti",SMALL,312),
+                     font=SMALL,fill=MUTED)
+            for index, row in enumerate(reversed(state.get("aprsRows", [])[-5 if split_dx else -9:])):
+                y = 146+index*46
+                out.text((672,y),bounded(f"{row['utc']}  {row['call']}  {row['route']}",SMALL,312),
+                         font=SMALL,fill=MINT)
+                if str(row.get("call","")).split("-")[0].upper() in state.get("eqslAprsCalls",[]):self.eqsl_badge(out,938,y)
+                detail = row["position"] if row["position"] != "—" else row["message"]
+                out.text((672,y+16),bounded(detail,SMALL,312),font=SMALL,fill=TEXT)
+            return
+        if digital == "JS8":
+            self.card(out,(654,68,1004,580))
+            out.text((672,97),"Messaggi JS8Call",fill=MINT,font=TITLE,anchor="lm")
+            speed = state.get("js8Speed", "Normal")
+            offset = 0 if visible else n["WATERFALL_SPACE"]
+            l,t,r,b = n["JS8_SPEED_BUTTON"]
+            self.control(out,(886,82,992,114),speed,(l,t-offset,r,b-offset),accent=True)
+            out.text((672,121),bounded(state.get("js8Status") or "Attesa segnale",SMALL,310),font=SMALL,fill=MUTED)
+            for i,row in enumerate(reversed(ic7300_js8.visible_rows(state)[-5 if split_dx else -10:])):
+                top = 143+i*41
+                if row["call"] != "—":
+                    self.js8_peers.append(((665,top-3,994,top+36),row["call"]))
+                caption = f"{row['utc']}  {row['call']}  {row['db']:+d} dB  {row['tone']} Hz"
+                certified=str(row.get("call","")).upper() in state.get("eqslJs8Calls",[])
+                out.text((672,top),bounded(caption,SMALL,260 if certified else 314),font=SMALL,fill=MINT)
+                if certified:self.eqsl_badge(out,938,top)
+                message = row["message"]
+                if speed == "MULTI":
+                    message = f"{row['speed']} · {message}"
+                out.text((672,top+16),bounded(message,SMALL,314),font=SMALL,fill=TEXT)
+            return
+        if state.get("mode") in RTTY_MODES:
+            self.card(out,(654,68,1004,580))
+            out.text((672,97),"RTTY RX",fill=MINT,font=TITLE,anchor="lm")
+            baud = state.get("rttyBaud")
+            status = f"{baud:g} baud · {state['rttyShift']} Hz" if baud else tr("Auto baud · ricerca")
+            out.text((672,127),status,fill=CYAN,font=LABEL,anchor="lm")
+            if state.get("rttyPresetHz"):
+                self.control(out,(832,82,988,113),display_mhz(state["rttyPresetHz"])+" MHz",n["RTTY_PRESET_BUTTON"],tone="band")
+            afc = state.get("rttyAfc", False)
+            caption = f"AFC {state.get('rttyOffsetHz', 0):+d} Hz" if afc else "AFC"
+            self.control(out,(826,117,905,145),state.get("rttyProfile","AUTO"),n["RTTY_PROFILE_BUTTON"])
+            self.control(out,(910,117,988,145),caption,n["RTTY_AFC_BUTTON"],accent=afc)
+            out.rounded_rectangle((670,152,988,376 if split_dx else 562),8,fill=INSET)
+            message = state.get("rttyText", "").strip() or tr("In attesa di un segnale RTTY")
+            certified=self.eqsl_calls(out,state.get("eqslTextCalls",[]),680,158,296)
+            for i,line in enumerate(wrap(message,33)[-((10 if certified else 11) if split_dx else (18 if certified else 19)):]):
+                out.text((680,(183 if certified else 164)+i*19),line,fill=TEXT,font=MONO)
+            return
+        if state.get("mode") in ("CW", "CWR"):
+            split = self.rbn is not None and self.main_active
+            self.card(out,(654,68,1004,245 if split else panel_bottom))
+            speed = state.get("cwWpm")
+            out.text((672,97), "CW RX" + (f"  ·  {speed} WPM" if speed else ""), fill=MINT, font=TITLE, anchor="lm")
+            pitch = state.get("cwPitchHz", 600)
+            self.control(out, (865,79,988,115), f"Tono {pitch} Hz", n["CW_PITCH_BUTTON"])
+            out.rounded_rectangle((670,123,988,236 if split else 376 if split_dx else 562),8,fill=INSET)
+            message = (state.get("cwText") or "").strip() or tr("In attesa di un segnale CW")
+            certified=self.eqsl_calls(out,state.get("eqslTextCalls",[]),680,128,296)
+            for i,line in enumerate(wrap(message,33)[-((4 if split else 11 if split_dx else 21) if certified else (5 if split else 12 if split_dx else 22)):]):
+                out.text((680,(153 if certified else 136)+i*19),line,fill=TEXT,font=MONO)
+            return
+        if not digital:
+            self.telemetry(out, state, (654,68,1004,377))
+            return
+        split = split_dx
+        self.card(out,(654,68,1004,386 if split else 580))
+        out.text((672,92), f"{digital} RX", fill=MINT, font=TITLE, anchor="lm")
+        rows = n["ft8_rows"](state,cq_only)
+        slot = state.get("slot") or "—"
+        display_rows = [(slot,row) for row in rows]
+        if digital == "FT8":
+            key = state.get("rfHz") or state.get("hz")
+            if key != self.ft8_history_key:
+                self.ft8_history = []
+                self.ft8_history_key = key
+            if slot != "—":
+                self.ft8_history = [(slot,list(state.get("messages",[])))] + [(stamp,old) for stamp,old in self.ft8_history if stamp != slot][:7]
+            for stamp,old in self.ft8_history:
+                if stamp != slot:
+                    display_rows.extend((stamp,row) for row in n["ft8_rows"](dict(state,messages=old),cq_only))
+        wspr = digital == "WSPR"
+        detail = f"{min(120,int(elapsed))}/120 s" if wspr else f"{len(rows)} {tr('messaggi')}"
+        out.text((672,122), f"{slot} UTC   ·   {detail}", fill=MUTED, font=LABEL, anchor="lm")
+        out.rounded_rectangle((672,139,986,147), 4, fill=INSET)
+        if elapsed > 0:
+            period = SLOT_SECONDS[digital]
+            out.rounded_rectangle((672,139,672+314*min(elapsed,period)/period,147), 4, fill=BLUE)
+        if digital == "FT8":
+            out.text((672,153), bounded(n["ft8_clock_text"](state), SMALL, 314),
+                     fill=MINT if state.get("ntp") else MUTED, font=SMALL)
+        preview = n["ft8_preview_messages"](state, cq_only)
+        if split: preview = []
+        if preview:
+            out.text((672,174),bounded("FT8 rapido · "+preview[0],SMALL,314),fill=MINT,font=SMALL)
+            if len(preview) > 1:
+                out.text((672,191),bounded(preview[1],SMALL,314),fill=MINT,font=SMALL)
+        for index, (row_slot,row) in enumerate(display_rows[:(4 if digital=="FT8" else 4) if split else 7 if preview else 8]):
+            historical = digital == "FT8" and row_slot != slot
+            db, dt, audio_hz, message, country, _, flag, distance = row
+            y = (216 if preview else 174 if digital == "FT8" else 160)+index*44
+            out.line((672,y,986,y), fill=LINE)
+            color = MUTED if historical else MINT if n["is_cq"](row) else TEXT
+            call = n["ft8_worked_call"](message, state.get("ft8WorkedToday")) if state.get("ft8") else ""
+            ag=bool(message.split()[0].upper() in (state.get("ft8AG") or [])) if wspr else bool(digital in ("FT8","FT4","MSK144") and n["ft8_worked_call"](message,state.get("ft8AG")))
+            if wspr and ag:message=message.replace(" dBm · "," dBm / ")
+            n["draw_worked_message"](out, (672,y+5), bounded(message,MONO,260 if ag else 312), call, MONO, color)
+            if ag:
+                out.rounded_rectangle((938,y+3,986,y+21),radius=4,fill="#174d3c",outline="#65d798")
+                out.text((962,y+12),"eQSL",font=SMALL,fill=MINT,anchor="mm")
+            place = bounded(country or "—", SMALL, 86)
+            km = f"{distance} km" if distance is not None else "—"
+            unit = "MHz" if wspr else "Hz"
+            detail = f"{db} dB · {audio_hz} {unit}" + (f" · {dt} s" if dt != "—" else "")
+            if digital == "FT8":
+                detail = f"{row_slot} · {db} dB · {audio_hz} Hz"
+            out.text((672,y+25), bounded(detail,SMALL,145), fill=MUTED, font=SMALL)
+            if flag:
+                image.paste(n["globe_flag"](flag,(18,12)),(820,y+25))
+            out.text((987,y+25), bounded(f"{place} · {km}",SMALL,145), fill=MUTED,font=SMALL,anchor="ra")
+        offset = 0 if visible else n["WATERFALL_SPACE"]
+        def relocated(rect):
+            left, top, right, bottom = rect
+            return left, top-offset, right, bottom-offset
+        if digital == "FT8":
+            self.control(out,(823,79,905,106),"Auto FT8",relocated(n["FT8_AUTO_OPEN"]))
+            self.control(out, (910,79,987,106), "Mini-log", relocated(n["MINILOG_OPEN"]))
+        self.regions.append(((669,174,990,348 if split else 514), relocated((18,265,448,309))))
+        if state.get("ft8"):
+            top,bottom = (351,379) if split else (532,566)
+            self.control(out,(671,top,748,bottom),"Solo CQ",relocated(n["FT8_PREVIEW_CQ"]),accent=cq_only)
+            self.control(out,(752,top,829,bottom),"Lista ›",relocated((290,264,340,307)))
+            self.control(out,(833,top,908,bottom),"Globo",relocated(n["FT8_PREVIEW_GLOBE"]))
+            self.control(out,(912,top,987,bottom),"Locator",relocated(n["LOCATOR_PREVIEW"]))
+            return
+        if wspr:
+            self.control(out,(671,351 if split else 532,762,379 if split else 566),state.get("wsprProfile","Fast"),relocated(n["WSPR_PROFILE_BUTTON"]))
+        else:
+            self.control(out,(671,351 if split else 532,762,379 if split else 566),"Solo CQ",relocated(n["FT8_PREVIEW_CQ"]),accent=cq_only)
+        self.control(out,(773,351 if split else 532,873,379 if split else 566),"Lista ›",relocated((290,264,340,307)))
+        self.control(out,(884,351 if split else 532,987,379 if split else 566),"Locator",relocated(n["LOCATOR_PREVIEW"]))
+
+    def expanded(self, image, out, state, cq_only, slot_state, page, notice):
+        n = self.native
+        self.card(out,(20,68,1004,580))
+        data = slot_state or state
+        wspr = data.get("digitalMode") == "WSPR"
+        rows = n["ft8_rows"](data,cq_only)
+        page = page or 0
+        count = n["FT8_PAGE_ROWS"]
+        first = page*count
+        out.text((38,91), notice or f"{data.get('slot') or '—'} UTC · {len(rows)} {tr('messaggi')}",
+                 fill=TEXT,font=LABEL,anchor="lm")
+        for x,r,label,key in ((632,751,"Nominativo","CALLSIGN_BUTTON"),(763,864,"Locator","LOCATOR_BUTTON"),
+                              (876,987,"Chiudi","MENU_CLOSE")):
+            if wspr and key == "CALLSIGN_BUTTON":
+                continue
+            self.control(out,(x,76,r,108),label,n[key])
+        cols = (41,170,235,323,405,727,926)
+        for x,label in zip(cols,("UTC","dB","DT","MHz" if wspr else "Hz","Beacon · Locator · Potenza" if wspr else "Messaggio","Paese","km")):
+            out.text((x,131),tr(label),fill=MUTED,font=LABEL)
+        for i,row in enumerate(rows[first:first+count]):
+            y=169+i*69
+            db, dt, audio_hz, message, country, _, flag, distance=row
+            out.rounded_rectangle((33,y-8,991,y+43),8,fill=INSET if i%2==0 else SURFACE,outline=LINE)
+            color=MINT if n["is_cq"](row) else TEXT
+            for x,value in zip(cols,(data.get("slot") or "—",db,dt,audio_hz,message.strip(),country or "—",distance if distance is not None else "—")):
+                if x == 727 and flag:
+                    with Image.open(io.BytesIO(base64.b64decode(flag))) as icon:
+                        image.paste(icon.convert("RGB").resize((20,12)),(x,y+11))
+                    x += 25
+                limit = 293 if x == 405 else 156 if x >= 727 and x < 926 else 99
+                call = n["ft8_worked_call"](message, data.get("ft8WorkedToday")) if x == 405 and data.get("ft8") else ""
+                if call:
+                    out.text((405,y+37), "Già collegato oggi", fill=n["FT8_WORKED_RED"], font=SMALL, anchor="lm")
+                n["draw_worked_message"](out,(x,y+17),bounded(value,MONO,limit),call,MONO,color,anchor="lm")
+        self.regions.append(((33,161,990,506),(12,n["FT8_LIST_FIRST_ROW"],468,n["FT8_LIST_FIRST_ROW"]+5*44)))
+        if not wspr:
+            self.control(out,(293,525,421,565),"Solo CQ",n["FT8_CQ_ONLY"],accent=cq_only)
+        if data.get("ft8"):
+            self.control(out,(590,525,744,565),"Globo FT8",n["FT8_GLOBE"])
+        total=max(1,(len(rows)+count-1)//count)
+        out.text((509,546),f"{page+1} / {total}",fill=TEXT,font=MONO,anchor="mm")
+        if page>0:
+            self.control(out,(38,525,198,565),"▲ Indietro",n["FT8_PREVIOUS"])
+        if page+1<total:
+            self.control(out,(826,525,985,565),"▼ Avanti",n["FT8_NEXT"])
+
+    def reply_page(self, out, state, data):
+        n = self.native
+        reply = data["reply"]
+        selected = data["reply_message"]
+        confirm = data["reply_confirm"]
+        self.control(out,(490,82,620,120),"Indietro",n["MENU_CLOSE"])
+        self.control(out,(344,82,478,120),"Avanza auto",n["FT8_TX_AUTO"],accent=data["reply_auto"])
+        out.text((39,102),f"{tr('Rispondi a')} {reply['call']}",fill=TEXT,font=TITLE,anchor="lm")
+        out.text((39,143),f"CQ {reply['slot']} UTC  ·  {reply['tone']} Hz  ·  {reply['db']:+03d} dB",
+                 fill=MUTED,font=LABEL)
+        parity = "15 / 45" if reply["parity"] == "odd" else "00 / 30"
+        out.text((39,167),f"Slot TX UTC {parity}",fill=MUTED,font=LABEL)
+        self.control(out,(435,132,620,170),"Tono / Slot / Log",n["FT8_TX_SETUP"])
+        for index,message in enumerate(reply["messages"]):
+            y=197+index*45
+            start=n["FT8_TX_MESSAGE_TOP"]+index*n["FT8_TX_MESSAGE_STEP"]
+            self.control(out,(39,y,620,y+37),message,(16,start,465,start+n["FT8_TX_MESSAGE_STEP"]),
+                         accent=index==selected)
+        text = ("Conferma di prova · TX RF disattivato" if confirm == "check-send" else
+                "Confermi la trasmissione di un solo slot?" if confirm else
+                data["reply_status"] or state.get("ft8Tx") or
+                ("TX RF disattivato" if not state.get("ft8TxEnabled") else ""))
+        out.text((39,478),bounded(text,LABEL,580),fill=MINT,font=LABEL)
+        self.control(out,(39,517,202,556),"Salva WAV",n["FT8_TX_SIMULATE"])
+        if not state.get("ft8TxBusy"):
+            label=("Conferma prova" if confirm == "check-send" else "Conferma TX" if confirm else
+                   "Trasmetti" if state.get("ft8TxEnabled") else "Prova Trasmetti")
+            self.control(out,(218,517,414,556),label,n["FT8_TX_SEND"],accent=bool(confirm))
+        if confirm or state.get("ft8TxBusy"):
+            self.control(out,(430,517,620,556),"Annulla TX",n["FT8_TX_STOP"])
+
+    def keyboard(self, out, caption, keys, actions, status):
+        out.rounded_rectangle((38,91,622,145),8,fill=INSET,outline=LINE)
+        out.text((53,118),bounded(caption,MONO,550),fill=TEXT,font=MONO,anchor="lm")
+        def place_key(rect):
+            a,b,c,d=rect
+            return (38+a*1.22,150+(b-76)*1.46,38+c*1.22,150+(d-76)*1.46)
+        for target,label in keys:
+            self.control(out,place_key(target),label,target)
+        for label,target in actions.items():
+            self.control(out,place_key(target),label,target,accent=label in ("Salva","Connetti","OK"))
+        if status:
+            out.text((38,530),bounded(status,LABEL,583),fill=MINT,font=LABEL)
+
+    def wifi_page(self, out, wifi):
+        n = self.native
+        if wifi.selected is not None:
+            caption = (f"SSID  {wifi.selected['ssid']}" if wifi.edit_name else
+                       f"{wifi.selected['ssid']}   Password  " + "•"*min(24,len(wifi.password)))
+            self.keyboard(out,caption,wifi.grid(),wifi.wifi_controls(),wifi.status)
+            self.control(out,(669,419,799,461),"Chiudi",n["MENU_CLOSE"])
+            if wifi.hotspot:
+                self.control(out,(816,419,988,461),"Password" if wifi.edit_name else "Nome",wifi.hotspot_button)
+            return
+        self.control(out,(498,83,619,120),"Chiudi",n["MENU_CLOSE"])
+        self.control(out,(364,83,483,120),"Hotspot",wifi.hotspot_button)
+        ssid, ip, url = wifi.client
+        out.text((38,109),bounded(ssid or "Wi-Fi scollegato",LABEL,306),fill=MINT,font=LABEL,anchor="lm")
+        if ip or url:
+            out.text((38,133),bounded(url or ip,MONO,570),fill=MUTED,font=MONO)
+        for index,(target,row) in enumerate(wifi.network_rows()):
+            y=170+index*63
+            self.control(out,(38,y,620,y+49),row["ssid"]+(" · attiva" if row["active"] else ""),target,accent=row["active"])
+        if wifi.status:
+            out.text((38,485),bounded(wifi.status,LABEL,581),fill=MUTED,font=LABEL)
+        if wifi.page:
+            self.control(out,(38,525,198,566),"Indietro",wifi.previous)
+        self.control(out,(221,525,433,566),"Aggiorna reti",wifi.scan)
+        if (wifi.page+1)*wifi.networks_per_page<len(wifi.rows):
+            self.control(out,(455,525,620,566),"Avanti",wifi.next)
+
+    def render(self, page, compact, state, waterfall, signal, elapsed, visible, cq_only,
+               snapshot, ft8_page, notice, status, **context):
+        self.regions = []
+        self.js8_peers = []
+        image=Image.new("RGB",SIZE,BACKGROUND)
+        out=ImageDraw.Draw(image)
+        labels={"radio-tools":"VFO / Memorie / SWR","ft8":"Decodifiche FT8","reply":"Risposta FT8","wifi":"Wi-Fi",
+                "callsign":"Nominativo","locator":"Locator","calibration":"Calibrazione touch"}
+        digital = self.native["band_mode"](state)
+        if digital and digital != "FT8":
+            self.ft8_history = []
+            self.ft8_history_key = None
+        if digital:
+            labels["Banda"] = f"Selezione banda {'RTTY' if digital in RTTY_MODES else digital}"
+        if digital in ("WSPR", "MSK144"):
+            labels["ft8"] = f"{digital} RX"
+        self.header(image,out,state,"" if page in ("main","sstv-gallery") else labels.get(page,page))
+        self.main_active = page == "main"
+        if self.tuner_open:
+            self.card(out,(168,175,856,438))
+            out.text((512,221),"Accordatore antenna",fill=CYAN,font=TITLE,anchor="mm")
+            if self.tuner_baseline_confirm:
+                out.text((512,273),"Portante RTTY di circa 3 s alla potenza RF impostata.",fill=TEXT,font=LABEL,anchor="mm")
+                out.text((512,298),"Verifica antenna collegata e frequenza libera.",fill=MUTED,font=LABEL,anchor="mm")
+                self.control(out,self.TUNE_CLOSE,"Annulla",(-1,-1,-1,-1))
+                self.control(out,self.TUNER,"Confronta con radio",(-1,-1,-1,-1),accent=True)
+                self.control(out,self.TUNE_CONFIRM,"Conferma misura",(-1,-1,-1,-1),accent=True)
+                return image
+            if self.tuner_notice is None:
+                out.text((512,273),"La radio emetterà una portante.",fill=TEXT,font=LABEL,anchor="mm")
+                out.text((512,298),"Verifica antenna collegata e frequenza libera.",fill=MUTED,font=LABEL,anchor="mm")
+            if not self.tuner_busy:
+                out.rounded_rectangle(self.TUNE_CONFIRM,radius=8,fill="#744a15",outline=AMBER)
+                out.text((726,381),"Inserisci e accorda" if state.get("antennaOn") is False else "Avvia accordatura",fill=TEXT,font=LABEL,anchor="mm")
+                if state.get("antennaOn") is True:
+                    self.control(out,self.TUNER,"Disinserisci",(-1,-1,-1,-1),accent=True)
+                elif state.get("antennaOn") is False:
+                    self.control(out,self.TUNER,"Misura in corso…" if state.get("antennaMeasuring") else "Misura Prima",
+                                 (-1,-1,-1,-1),accent=True)
+            if state.get("antennaMeasuring") and state.get("antennaBaseline"):
+                sample = state["antennaBaseline"]
+                out.text((512,299),f"SWR CI-V {sample['value']} · {sample.get('raw','')}",
+                         fill=MINT,font=LABEL,anchor="mm")
+            if self.tuner_notice or state.get("antennaResult"):
+                out.text((512,328),bounded((self.tuner_notice if self.tuner_busy else state.get("antennaResult")) or self.tuner_notice,LABEL,640),fill=TEXT,font=LABEL,anchor="mm")
+            if not self.tuner_busy:
+                self.control(out,self.TUNE_CLOSE,"Chiudi" if self.tuner_notice else "Annulla",(-1,-1,-1,-1))
+            return image
+        if self.rf_history is not None:self.rf_history.refresh()
+        if self.ft8_cluster and page=="main":
+            self.rbn = None
+            self.vfo(out,state)
+            if self.rf is not None: self.rf.draw(self,image,out,state)
+            else: self.audio(image,out,state,waterfall,signal,True)
+            self.decoder(image,out,state,elapsed,cq_only,True)
+            self.ft8_cluster.refresh(state)
+            self.ft8_cluster.draw(self,out)
+            return image
+        if self.rf is not None and page=="main":
+            self.vfo(out,state)
+            self.rf.draw(self,image,out,state)
+            self.decoder(image,out,state,elapsed,cq_only,visible)
+            if self.rbn is not None:
+                self.rbn.refresh()
+                if state.get("mode") in ("CW","CWR"):self.rbn.draw_split(self,out,state)
+            return image
+        if self.rbn is not None and page=="main":
+            self.rbn.refresh()
+            if state.get("mode") in ("CW", "CWR"):
+                self.vfo(out,state)
+                self.audio(image,out,state,waterfall,signal,True)
+                self.decoder(image,out,state,elapsed,cq_only,visible)
+                self.rbn.draw_split(self,out,state)
+                return image
+            self.rbn.draw(self,out,state)
+            return image
+        if page=="main":
+            self.vfo(out,state)
+            self.audio(image,out,state,waterfall,signal,visible or not state.get("digitalMode"))
+            self.decoder(image,out,state,elapsed,cq_only,visible)
+        elif page=="ft8":
+            self.expanded(image,out,state,cq_only,snapshot,ft8_page,notice)
+        elif page in ("sstv-gallery", "globe", "dx-cluster", "reply-setup", "mini-log", "aggiornamenti", "js8-chat", "ft8-auto", "radio-tools"):
+            view = (128, 72, 896, 584)
+            resampling = Image.Resampling.BILINEAR if page == "globe" else Image.Resampling.LANCZOS
+            image.paste(compact.resize((768, 512), resampling), view[:2])
+            self.regions.append((view,(0,0,480,320)))
+        elif page in ("Modo","Filtro","Banda","TRV","Wait Sync","Parti subito","Tono CW","Profilo WSPR","Velocità JS8Call"):
+            self.card(out,(20,68,640,580))
+            self.telemetry(out,state,(654,68,1004,377))
+            self.control(out,(498,83,619,120),"Chiudi",self.native["MENU_CLOSE"])
+            mode_groups = self.native["MODE_GROUPS"]
+            if page == "Modo":
+                for row,(title,_) in enumerate(mode_groups):
+                    out.text((39,137+row*112),tr(title),fill=CYAN,font=LABEL)
+            for index,(target,(label,path,payload)) in enumerate(self.native["menu_grid"](page,digital)):
+                if page == "Modo":
+                    row = (target[1]-71)//75
+                    step = 582//len(mode_groups[row][1])
+                    col = (target[0]-14)//(452//len(mode_groups[row][1]))
+                    x,y = 39+col*step,160+row*112
+                    self.control(out,(x,y,x+step-9,y+62),label,target,tone="mode" if row==2 else None)
+                    continue
+                x,y=39+index%4*146,150+index//4*82
+                detail=f"{display_mhz(payload['hz'])} MHz" if page=="Banda" and digital and path=="/tune" else None
+                self.control(out,(x,y,x+132,y+67),label,target,detail=detail)
+            if status:
+                out.text((39,526),bounded(status,LABEL,570),fill=RED,font=LABEL)
+        elif page in ("reply", "callsign", "locator", "F-INP", "GENE", "wifi"):
+            self.card(out,(20,68,640,580))
+            self.telemetry(out,state,(654,68,1004,377))
+            n = self.native
+            if page == "reply":
+                self.reply_page(out,state,context)
+            elif page in ("callsign","locator"):
+                self.keyboard(out,context["editor"] or "—",n["locator_keys"](page == "callsign"),
+                              n["LOCATOR_ACTIONS"],context["editor_status"])
+            elif page in ("GENE","F-INP"):
+                self.keyboard(out,f"{context['frequency'] or '—'} MHz",n["frequency_keys"](),{},status)
+                self.control(out,(669,419,799,461),"Indietro",n["MENU_CLOSE"])
+            else:
+                self.wifi_page(out,context["wifi"])
+        else:
+            self.card(out,(20,68,640,580))
+            self.telemetry(out,state,(654,68,1004,377))
+            view=(41,126,619,512)
+            image.paste(compact.resize((view[2]-view[0],view[3]-view[1]),Image.Resampling.BILINEAR),view[:2])
+            self.regions.append((view,(0,0,480,320)))
+        return image

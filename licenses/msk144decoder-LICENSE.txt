@@ -1,0 +1,6 @@
+(GPLv3 OR MIT) License
+
+MIT - For individual files in this repository.  
+GPLv3 - For produced binaries as they depend on GPLv3 project https://sourceforge.net/projects/wsjt/
+
+Copyright (c) 2023, Alexander Sholokhov

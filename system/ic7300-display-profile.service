@@ -1,0 +1,12 @@
+[Unit]
+Description=Select the IC-7300 display and touch driver
+After=systemd-udev-trigger.service
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/ic7300-display-boot
+RemainAfterExit=yes
+
+[Install]
+WantedBy=graphical.target

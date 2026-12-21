@@ -1,0 +1,109 @@
+#!/usr/bin/python3 -I
+"""NetworkManager activation limited to a Wi-Fi client on wlan0."""
+import fcntl
+import json
+import re
+import sys
+import time
+import uuid
+
+import dbus
+
+
+NM = "org.freedesktop.NetworkManager"
+
+
+def connect(request):
+    ssid, security, password = (request[key] for key in ("ssid", "security", "password"))
+    if not all(isinstance(value, str) for value in (ssid, security, password)):
+        raise ValueError
+    name = ssid.encode("utf-8")
+    if not 1 <= len(name) <= 32 or b"\0" in name:
+        raise ValueError
+    if security == "open":
+        if password:
+            raise ValueError
+    elif security == "wpa-psk":
+        if not (re.fullmatch(r"[a-fA-F0-9]{64}", password) or re.fullmatch(r"[ -~]{8,63}", password)):
+            raise ValueError
+    elif security != "sae" or not 1 <= len(password.encode("utf-8")) <= 63 or any(ord(c) < 32 for c in password):
+        raise ValueError
+
+    bus = dbus.SystemBus()
+    manager = dbus.Interface(bus.get_object(NM, "/org/freedesktop/NetworkManager"), NM)
+
+    def properties(path):
+        return dbus.Interface(bus.get_object(NM, path), "org.freedesktop.DBus.Properties")
+
+    client = manager.GetDeviceByIpIface("wlan0")
+    wireless = NM + ".Device.Wireless"
+    bssid = None
+    try:
+        ap = manager.GetDeviceByIpIface("ap0")
+    except dbus.DBusException as error:
+        if error.get_dbus_name() != NM + ".UnknownDevice":
+            raise
+    else:
+        if properties(ap).Get(NM + ".Device", "State") == 100:
+            # Concurrent AP and client on this Pi use one channel.
+            access_point = NM + ".AccessPoint"
+            active_ap = properties(client).Get(wireless, "ActiveAccessPoint")
+            if active_ap == "/":
+                raise ValueError("Il canale dell’hotspot non è verificabile.")
+            frequency = properties(active_ap).Get(access_point, "Frequency")
+            candidates = dbus.Interface(bus.get_object(NM, client), wireless).GetAllAccessPoints()
+            candidate = next((path for path in candidates
+                              if bytes(properties(path).Get(access_point, "Ssid")) == name
+                              and properties(path).Get(access_point, "Frequency") == frequency), None)
+            if candidate is None:
+                raise ValueError("Con l’hotspot attivo, scegli una rete sullo stesso canale.")
+            bssid = dbus.Array(bytes.fromhex(properties(candidate).Get(access_point, "HwAddress").replace(":", "")),
+                               signature="y")
+    profile = str(uuid.uuid4())
+    settings = {
+        "connection": {"id": "IC7300 Wi-Fi " + profile[:8], "uuid": profile,
+                       "type": "802-11-wireless", "interface-name": "wlan0", "autoconnect": False},
+        "802-11-wireless": {"ssid": dbus.ByteArray(name), "mode": "infrastructure"},
+        "ipv4": {"method": "auto", "may-fail": False},
+        "ipv6": {"method": "auto"},
+    }
+    if security != "open":
+        settings["802-11-wireless-security"] = {"key-mgmt": security, "psk": password}
+    if bssid is not None:
+        settings["802-11-wireless"]["bssid"] = bssid
+    config = dbus.Dictionary(
+        {key: dbus.Dictionary(value, signature="sv") for key, value in settings.items()}, signature="sa{sv}")
+    checkpoint = manager.CheckpointCreate([client], dbus.UInt32(35), dbus.UInt32(0))
+    try:
+        _, active, _ = manager.AddAndActivateConnection2(
+            config, client, dbus.ObjectPath("/"), {"persist": dbus.String("volatile")}, timeout=8)
+        deadline = time.monotonic() + 20
+        while time.monotonic() < deadline:
+            state = properties(active).Get(NM + ".Connection.Active", "State")
+            if state == 2:
+                manager.CheckpointDestroy(checkpoint)
+                return
+            if state == 4:
+                break
+            time.sleep(0.5)
+        raise ValueError("Connessione non riuscita. NetworkManager ripristina la rete precedente.")
+    except Exception:
+        manager.CheckpointRollback(checkpoint)
+        raise
+
+
+if __name__ == "__main__":
+    try:
+        data = sys.stdin.buffer.read(4097)
+        if len(sys.argv) != 1 or len(data) > 4096:
+            raise ValueError
+        request = json.loads(data)
+        with open("/run/ic7300-connect-client.lock", "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            connect(request)
+    except BlockingIOError:
+        sys.exit("Un altro cambio rete è in corso.")
+    except (dbus.DBusException, OSError):
+        sys.exit("NetworkManager non ha completato la connessione.")
+    except (ValueError, KeyError, TypeError) as error:
+        sys.exit(str(error) if type(error) is ValueError and error.args else "Dati Wi-Fi non validi.")

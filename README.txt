@@ -1,0 +1,27 @@
+IC-7300 DYE Controller – installer V1.1.5
+Raspberry Pi OS 13 Trixie 32-bit/armhf, testato il pacchetto sul Raspberry Pi 3.
+Installazione: sudo bash IC-7300_DYE_Controller.run
+Solo verifica: bash IC-7300_DYE_Controller.run --verify
+Installazione senza display: sudo bash IC-7300_DYE_Controller.run --headless
+
+Richiede accesso Internet ai repository APT durante l'installazione.
+Il file contiene applicazione web/touch, decoder compilati JS8/MSK144/FT8 rapido,
+geografia e configurazione dei servizi. Il driver TFT35A, quando necessario,
+viene scaricato dalla revisione verificata del fornitore; un overlay già
+installato viene conservato.
+Non contiene log, cartoline, password, chiavi API, locator o nominativo di altri
+utenti. I dati esistenti su un'installazione precedente vengono conservati.
+La configurazione del display si applica al riavvio (sudo reboot).
+Al primo avvio: selezionare la lingua, calibrare se richiesto, impostare
+nominativo/locator e verificare CI-V USB a 115200 baud o cambiare baud.
+Indirizzo web: http://<IP-Raspberry>:8080/.
+HTTPS Wi-Fi: https://<IP-Raspberry>:8443/ (certificato locale generato).
+Hotspot IC-7300 inattivo per default, attivabile dopo verifica delle
+capacità Wi-Fi del dispositivo. Per password generata: sudo cat
+/etc/ic7300/hotspot-password. Quando attivo: http://10.42.0.1:8080/.
+L'installazione non attiva la trasmissione RF.
+Compatibilità binari: armhf su Raspberry Pi OS 13. Il pacchetto non è
+un'immagine SD e non è destinato a Raspberry Pi OS 64 bit.
+
+Licenza del codice originale: GNU GPLv3. Vedere LICENSE e THIRD_PARTY_NOTICES.md.
+Sorgenti dei decoder: https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases

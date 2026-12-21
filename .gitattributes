@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.run binary
+*.zip binary
+*.png binary
+*.jpg binary
+*.dtbo binary
+lib/ic7300-js8/* binary
+bin/ic7300-ft8-preview binary
+bin/msk144decoder binary

@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""Administrator-only transactional application update (no RF operations)."""
+import datetime
+import fcntl
+import json
+import os
+from pathlib import Path
+import pwd
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+
+HOME = Path("/home/ic7300")
+BACKUPS = Path("/var/backups/IC-7300_DYE_Controller/updates")
+SERVICE = "ic7300-panel.service"
+WIFI = "ic7300-wifi.service"
+AUTH_HELPER = Path("/usr/local/sbin/ic7300-authorize-update")
+BUSY = ("ft8TxBusy", "mskTxBusy", "js8TxBusy", "antennaMeasuring", "antennaComparing")
+
+
+def run(*args):
+    subprocess.run(args, check=True, timeout=30)
+
+
+def state():
+    addresses = ["127.0.0.1"]
+    addresses.extend(subprocess.check_output(["hostname", "-I"], text=True).split())
+    for address in addresses:
+        if ":" in address:
+            continue
+        try:
+            with urllib.request.urlopen(f"http://{address}:8080/state", timeout=3) as response:
+                result = json.load(response)
+            if isinstance(result, dict) and "transmitting" in result:
+                return result
+        except (OSError, ValueError):
+            continue
+    raise RuntimeError("Radio state unavailable")
+
+
+def require_rx():
+    s = state()
+    if s.get("transmitting") is not False or any(s.get(k) for k in BUSY) or (s.get("swrScan") or {}).get("running"):
+        raise RuntimeError("Stop TX, tuner and SWR operations before updating")
+    # An armed transmitter can schedule a slot during the update. Disarm it explicitly first.
+    if any(s.get(k) for k in ("ft8TxEnabled", "mskTxArmed", "js8TxArmed")):
+        raise RuntimeError("Disarm digital RF TX before updating")
+
+
+def paths(payload):
+    for directory, target, mode in (("app", HOME, 0o644), ("bin", HOME / ".local/bin", 0o755),
+                                    ("lib/ic7300-js8", HOME / ".local/lib/ic7300-js8", 0o755)):
+        for source in sorted((payload / directory).iterdir()):
+            if source.is_file() and not source.is_symlink():
+                yield source, target / source.name, mode
+    helper = payload / "system/ic7300-authorize-update"
+    if helper.is_file() and not helper.is_symlink():
+        yield helper, AUTH_HELPER, 0o755
+
+
+def validate_target(target):
+    if (not target.is_relative_to(HOME) and target != AUTH_HELPER) or any(p.is_symlink() for p in (target, *target.parents)):
+        raise RuntimeError(f"Invalid update path: {target}")
+    if target.exists() and not target.is_file():
+        raise RuntimeError(f"Update target is not a regular file: {target}")
+
+
+def replace(source, target, mode, uid, gid):
+    validate_target(target)
+    if not target.parent.is_dir():
+        raise RuntimeError(f"Missing installed directory: {target.parent}")
+    fd, filename = tempfile.mkstemp(prefix=".dye-update-", dir=target.parent)
+    try:
+        with os.fdopen(fd, "wb") as stream, source.open("rb") as original:
+            shutil.copyfileobj(original, stream)
+            os.fchmod(stream.fileno(), mode)
+            os.fchown(stream.fileno(), uid, gid)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(filename, target)
+    finally:
+        Path(filename).unlink(missing_ok=True)
+
+
+def snapshot(entries):
+    folder = BACKUPS / datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S-%fZ")
+    folder.mkdir(mode=0o700)
+    manifest = []
+    for index, (_, target, _) in enumerate(entries):
+        validate_target(target)
+        item = {"target": str(target), "file": str(index), "exists": target.exists()}
+        if item["exists"]:
+            stat = target.stat()
+            item.update(mode=stat.st_mode & 0o777, uid=stat.st_uid, gid=stat.st_gid)
+            shutil.copyfile(target, folder / item["file"])
+        manifest.append(item)
+    (folder / "manifest.json").write_text(json.dumps(manifest))
+    return folder
+
+
+def restore(folder):
+    if folder.parent != BACKUPS or not folder.is_dir():
+        raise RuntimeError("Invalid backup folder")
+    for item in json.loads((folder / "manifest.json").read_text()):
+        target = Path(item["target"])
+        validate_target(target)
+        if item["exists"]:
+            replace(folder / item["file"], target, item["mode"], item["uid"], item["gid"])
+        else:
+            target.unlink(missing_ok=True)
+
+
+def active_services():
+    result = [SERVICE]
+    if subprocess.run(["systemctl", "is-active", "--quiet", WIFI], timeout=10).returncode == 0:
+        result.append(WIFI)
+    return result
+
+
+def health(services):
+    deadline = time.monotonic() + 50
+    while time.monotonic() < deadline:
+        try:
+            require_rx()
+            for service in services:
+                run("systemctl", "is-active", "--quiet", service)
+            return
+        except (RuntimeError, subprocess.SubprocessError):
+            time.sleep(2)
+    raise RuntimeError("Controller did not recover in RX")
+
+
+def restart(services):
+    run("systemctl", "start", *services)
+    health(services)
+
+
+def update(payload):
+    user = pwd.getpwnam("ic7300")
+    entries = list(paths(payload))
+    if not any(target.name == "ic7300-web.py" for _, target, _ in entries):
+        raise RuntimeError("Invalid application payload")
+    require_rx()
+    backup = snapshot(entries)
+    services = active_services()
+    run("systemctl", "stop", *services)
+    try:
+        for source, target, mode in entries:
+            uid, gid = (0, 0) if target == AUTH_HELPER else (user.pw_uid, user.pw_gid)
+            replace(source, target, mode, uid, gid)
+        restart(services)
+    except Exception:
+        run("systemctl", "stop", *services)
+        restore(backup)
+        restart(services)
+        raise
+    (BACKUPS / "previous").write_text(backup.name + "\n")
+    print(f"Update successful. Backup: {backup}. Reboot to reload the touchscreen.")
+
+
+def rollback():
+    pointer = BACKUPS / "previous"
+    name = pointer.read_text().strip()
+    if Path(name).name != name or not name:
+        raise RuntimeError("Invalid backup reference")
+    require_rx()
+    folder = BACKUPS / name
+    manifest = json.loads((folder / "manifest.json").read_text())
+    current = snapshot([(None, Path(item["target"]), 0) for item in manifest])
+    services = active_services()
+    run("systemctl", "stop", *services)
+    try:
+        restore(folder)
+        restart(services)
+    except Exception:
+        run("systemctl", "stop", *services)
+        restore(current)
+        restart(services)
+        raise
+    pointer.write_text(current.name + "\n")
+    print("Previous application restored. Reboot to reload the touchscreen.")
+
+
+def main():
+    if os.geteuid() != 0:
+        raise SystemExit("Run this command as a local administrator")
+    BACKUPS.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (BACKUPS / "lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if sys.argv[1:] == ["--rollback"]:
+            rollback()
+        elif len(sys.argv) == 3 and sys.argv[1] == "--update":
+            update(Path(sys.argv[2]))
+        else:
+            raise SystemExit("Invalid update action")
+
+
+if __name__ == "__main__":
+    main()

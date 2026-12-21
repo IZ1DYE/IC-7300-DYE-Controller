@@ -1,0 +1,164 @@
+# IC-7300 DYE Controller V1.1.5
+
+**🇮🇹 Italiano** | [🇬🇧 English](README.en.md) · [Install in English](docs/INSTALLATION.md) · [Installazione in italiano](docs/INSTALLAZIONE.md)
+
+[Scarica l'ultima Release](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) · [Aggiornamenti e ripristino](docs/AGGIORNAMENTI.md)
+
+Console autonoma per Icom IC-7300, progettata per il controllo radio via CI-V USB e la gestione dell'audio digitale su Raspberry Pi. Interfaccia touch locale e pannello web per PC, tablet e smartphone.
+
+## FT8 RX e TX automatico
+
+Ricezione live con waterfall, sincronismo degli slot UTC, rapporti reali in dB, filtro Solo CQ, bandierine, locator e distanza. Selezione del corrispondente e preparazione della risposta con tono TX, progressione QSO, retry, watchdog e Mini-log ADIF.
+
+![FT8 RX live sul touch da 10 pollici](docs/screenshots/ft8-rx-live-touch.png)
+
+![FT8 TX, selezione del messaggio e tono del corrispondente sul touch](docs/screenshots/ft8-tx-touch.png)
+
+[Schermata TX web](docs/screenshots/ft8-tx-web.jpg) · [FT8 e DX Cluster sugli 8 metri](docs/screenshots/ft8-touch-8m.png)
+
+## Mappamondo FT8 live
+
+Globo interattivo ruotabile con mouse o touch, spot aggiornati dalle decodifiche FT8, bandierine, locator, distanza e rapporto in dB. Il filtro Solo CQ è disponibile anche nel globo. Le linee verdi opzionali collegano il locator della propria stazione alle stazioni ricevute.
+
+![Globo FT8 con bandierine, linee e filtro Solo CQ, schermate di esempio](docs/screenshots/ft8-globe-flags-links-example.png)
+
+## TRV e nuove bande
+
+Preset digitali per gli 8 m (40 MHz) e i 4 m (70 MHz), oltre alla modalità transverter con visualizzazione della frequenza RF e della IF. Profili TRV per 144, 432, 1296, 2320, 5760, 10368 e 24048 MHz con hardware esterno compatibile.
+
+![Selezione bande FT8 e TRV, esempio](docs/screenshots/ft8-band-trv-example.png)
+
+![Profili TRV VHF e UHF, schermate di esempio](docs/screenshots/trv-vhf-uhf-example.png)
+
+![Profili TRV microonde, schermate di esempio](docs/screenshots/trv-microwave-example.png)
+
+## SSTV RX e Rullino
+
+Decodifica delle immagini in ricezione, sincronizzazione automatica VIS o di riga, anteprima accanto al waterfall e archivio delle immagini salvate.
+
+![Cartolina IZ1DYE con panorama delle Langhe e Rullino SSTV, esempio simulato](docs/screenshots/sstv-gallery-photo-example.png)
+
+*Esempio simulato Martin M1. Foto ritagliata di Helge Høifødt, [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:View_of_Langhe_from_La_Morra.JPG), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). L'adattamento fotografico mantiene la stessa licenza.*
+
+
+## Decoder CW con AFC software
+
+Decodifica Morse in tempo reale con stima della velocità WPM, selezione del tono da 500 a 900 Hz, CW/CW-R, centratura dal waterfall e AFC software attivo all'avvio. L'AFC segue la nota audio lasciando stabile il VFO fisico. I nominativi riconosciuti possono mostrare il badge eQSL e, sul web, un collegamento diretto a QRZ.
+
+![CW live: F6ARC decodificato sui 40 m con FIL2 e AFC software a 602 Hz](docs/screenshots/cw-afc-fil2-touch.png)
+
+## Decoder RTTY
+
+Ricezione RTTY e RTTY-R, riconoscimento automatico del baud rate, marker Mark/Space, AFC e centratura del segnale tramite clic o tocco sul waterfall. Preset di frequenza per le bande radioamatoriali.
+
+![RTTY live a 45,45 baud e shift 170 Hz sul touch](docs/screenshots/rtty-auto-touch.jpg)
+
+## DX Cluster
+
+Spot in diretta da DX Summit, nodi G6NHU-2 / EA4RCH-5 e cluster configurabile manualmente. Filtri per banda e modo, storico da 5 minuti a 6 ore e sintonia del VFO dalla frequenza selezionata. Sul touch il cluster può seguire automaticamente banda e modo della radio.
+
+![DX Cluster web con filtro FT8, 20 m e storico 6 ore](docs/screenshots/dx-cluster-web.jpg)
+
+![DX Cluster sul touch con spot e sintonia per frequenza](docs/screenshots/dx-cluster-touch.jpg)
+
+## RBN ufficiale per il CW
+
+Reverse Beacon Network in diretta con filtri banda, velocità WPM e area geografica, ordinamento per frequenza, UTC o WPM. Selezione dello spot per sintonizzare il VFO in CW, stato AFC e badge eQSL/Marconi Club con filtri Solo eQSL e Solo MC.
+
+![RBN ufficiale sul touch insieme a decoder CW e waterfall](docs/screenshots/rbn-official-touch-live.png)
+
+[RBN ufficiale sul web con filtri e stato AFC](docs/screenshots/rbn-official-web-live.jpg)
+
+## Mini-log, eQSL e QRZ Logbook
+
+Il Mini-log integrato legge ed esporta il file ADIF, permette la ricerca per nominativo e mostra banda, locator, distanza, rapporti e stato eQSL. Nei decoder e negli spot RBN il badge verde eQSL identifica i nominativi presenti nell'elenco Authenticity Guaranteed.
+
+![Badge eQSL verdi nelle decodifiche FT4 live](docs/screenshots/eqsl-ft4-live.png)
+
+**eQSL:** configurare username e password in Mini-log, verificare l'account, attivare Auto eQSL per i QSO FT8 completati e sincronizzare le cartoline ricevute. Il Rullino permette di filtrare per anno, banda e modo e aprire le QSL salvate.
+
+![Configurazione eQSL, schermata della versione precedente](docs/screenshots/eqsl-account-config.png)
+
+**QRZ:** il Mini-log dispone di configurazione della chiave API, verifica dell'accesso e caricamento del log tramite l'account QRZ Logbook. L'upload richiede l'accesso API previsto dal servizio. Sul decoder CW web il nominativo riconosciuto è collegato alla relativa pagina QRZ.
+
+![Configurazione QRZ Logbook con chiave nascosta](docs/screenshots/qrz-logbook-config.png)
+
+## WSPR RX
+
+Monitoraggio dei beacon e della propagazione, slot UTC di 120 secondi e scelta tra profilo Fast e Standard. La lista mostra nominativo, locator, frequenza, SNR, potenza del beacon in mW o W, distanza, bandierina e badge eQSL quando disponibile.
+
+![WSPR live sui 40 m con potenza, distanza e badge eQSL](docs/screenshots/wspr-rx-live.png)
+
+[Profilo WSPR Standard con beacon ricevuti](docs/screenshots/wspr-standard-live.png)
+
+## FT4 RX
+
+Decodifica dei messaggi FT4 con slot di 7,5 secondi, preset di frequenza per banda, waterfall, SNR, tono audio, paese, distanza, filtro CQ e indicazione eQSL.
+
+![FT4 live sui 20 m con bandiere e badge eQSL](docs/screenshots/eqsl-ft4-live.png)
+
+## MSK144 RX e TX
+
+Preset meteor scatter per 10, 8, 6 e 4 m. Ricezione dei ping MSK144 e preparazione delle sequenze QSO con selezione del periodo T/R, Call First, retry, watchdog, Log auto e annullamento TX.
+
+![MSK144 in ascolto sui 6 m, cattura senza messaggi decodificati](docs/screenshots/msk144-rx-live.png)
+
+![Sequenza MSK144 da CQ a 73 in simulazione sul touch](docs/screenshots/msk144-qso-touch-simulation.jpg)
+
+[Simulazione MSK144 sul web](docs/screenshots/msk144-qso-web-simulation.jpg)
+
+## JS8Call RX e chat
+
+Ricezione e messaggistica HF con velocità Slow, Normal, Fast, Turbo e MULTI. La lista mostra UTC, nominativo, SNR, tono e messaggio; la chat consente di preparare una risposta da tastiera, con controlli TX dedicati e conferma esplicita.
+
+![JS8Call MULTI live sui 40 m con messaggi Normal e Fast](docs/screenshots/js8-rx-multi-live.png)
+
+## Funzioni principali
+
+- VFO A/B, Split, sintonia per cifra, preset di banda e modo, TRV, memorie, controlli radio, accordatore e SWR.
+- Spettro audio RX, panorama RF e waterfall, sintonia mediante tocco o clic e audio RX in diretta.
+- FT8 e FT4, MSK144, WSPR, CW, RTTY, SSTV, JS8Call, APRS e RPR (RPR con modem compatibile esterno).
+- FT8 con sequenza QSO automatica, retry, watchdog, selezione del tono, storico, mappamondo e Mini-log ADIF. MSK144 e JS8Call dispongono di funzioni TX dedicate.
+- CW con AFC software attivo al boot, ricerca QRZ dei nominativi decodificati e RBN ufficiale, DX Cluster live e filtri storico, banda e modo.
+- Mini-log, esportazione ADIF, opzioni QRZ Logbook ed eQSL, Rullino delle QSL e badge di autenticità.
+- Gestione Wi-Fi client e hotspot, lingua, adattamento display e calibrazione touch al boot.
+
+Le opzioni TX dipendono dal modo, dall'abilitazione RF e dalla configurazione radio. I servizi QRZ/eQSL richiedono un account proprio; RPR richiede l'hardware dedicato.
+
+## Installazione
+
+Il file unico [IC-7300_DYE_Controller.run](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) contiene il software, i binari ARM e la configurazione dei servizi. Dalla stessa Release è disponibile il pacchetto dei sorgenti dei decoder.
+
+Sistema previsto: Raspberry Pi OS 13 Trixie **32 bit (armhf)**. Il pacchetto è stato verificato sul Raspberry Pi 3; il collaudo di una nuova installazione su Pi Zero 2 W è ancora da effettuare.
+
+```bash
+bash IC-7300_DYE_Controller.run --verify
+sudo bash IC-7300_DYE_Controller.run
+sudo reboot
+```
+
+Per l'installazione senza display: `sudo bash IC-7300_DYE_Controller.run --headless`.
+
+Consulta la [guida completa](docs/INSTALLAZIONE.md) e le [schermate reali](docs/SCHERMATE.md).
+
+## Struttura dei file
+
+| Percorso | Contenuto |
+|---|---|
+| app/ | Moduli Python, web server, interfacce touch e decodifica |
+| bin/ | Eseguibili e wrapper dei decoder |
+| lib/ | Binari di supporto JS8Call per ARM |
+| system/ | Configurazione display e servizi di rete |
+| install.sh | Script di installazione del payload |
+| IC-7300_DYE_Controller.run | Installer autoestraente |
+| docs/ | Guida e screenshot |
+
+## Dati e configurazione
+
+Credenziali, chiavi API, log ADIF personali, cartoline e backup operativi non sono inclusi. Il dispositivo genera o acquisisce le proprie impostazioni alla configurazione iniziale. Il repository pubblico offre il download e il controllo aggiornamenti senza token GitHub.
+
+L'installer include dipendenze e componenti di terze parti, soggetti alle rispettive licenze. La verifica del pacchetto non costituisce un collaudo di tutte le funzioni su ogni hardware.
+
+## Licenza e riconoscimenti
+
+Il codice originale IC-7300 DYE Controller è distribuito con [GNU GPLv3](LICENSE), copyright IZ1DYE. I componenti e le immagini di terzi mantengono le licenze rispettive. Consulta [fonti, autori e licenze](THIRD_PARTY_NOTICES.md) e lo stato della disponibilità dei sorgenti.

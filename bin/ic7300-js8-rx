@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Receive-only bridge to the JS8Call WAV decoder."""
+import argparse
+from datetime import datetime, timezone
+import json
+from math import gcd
+import os
+from pathlib import Path
+from queue import Full, Queue
+import re
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import wave
+
+BASE = Path.home() / ".local/lib/ic7300-js8"
+DECODER = BASE / "js8"
+UNPACK = BASE / "unpack-multi"
+RATE = 12000
+PERIODS = {"A": 15, "B": 10, "C": 6, "E": 30}
+BYTES_PER_SECOND = RATE * 2
+FRAME = re.compile(r"\s*(?:\d{6}|\*{6})\s+([+-]?\d+)\s+([+-]?\d+\.\d+)\s+(\d+)\s+([ABCE])\s+(\S{12})\s+(\d+)\s*")
+
+def decode(path, slot, frequency, depth, mode):
+    env = dict(os.environ, OMP_NUM_THREADS="1")
+    proc = subprocess.run([DECODER, "-8", "-b", mode, "-d", str(depth), path],
+                          capture_output=True, text=True, timeout=14, env=env)
+    proc.check_returncode()
+    frames = [m.groups() for line in proc.stdout.splitlines() if (m := FRAME.fullmatch(line))]
+    if not frames:
+        return
+    packed = "".join(f"{frame} {kind} {letter}\n" for _, _, _, letter, frame, kind in frames)
+    native = subprocess.run([UNPACK], input=packed, capture_output=True, text=True, check=True, timeout=3)
+    stamp = datetime.fromtimestamp(slot, timezone.utc).strftime("%H:%M:%S")
+    for (db, dt, tone, letter, frame, kind), payload in zip(frames, native.stdout.splitlines(), strict=True):
+        row = json.loads(payload)
+        call = row["call"] or "<>"
+        grid = row["grid"] or "<>"
+        message = " ".join(row["message"].split())
+        if message:
+            print(stamp, db, dt, tone, letter, frequency + int(tone), call, grid, message, flush=True)
+
+def capture(queue, modes):
+    quantum = gcd(*(PERIODS[mode] for mode in modes))
+    chunk_bytes = quantum * BYTES_PER_SECOND
+    buffers = {mode: bytearray() for mode in modes}
+    try:
+        first = sys.stdin.buffer.read(480)
+        if not first:
+            return
+        start = time.time() - len(first) / BYTES_PER_SECOND
+        position = (int(start) // quantum + 1) * quantum
+        discard = 2 * round((position - start) * RATE)
+        if discard > len(first):
+            if len(sys.stdin.buffer.read(discard - len(first))) != discard - len(first):
+                return
+            first = b""
+        else:
+            first = first[discard:]
+        while True:
+            pcm = first + sys.stdin.buffer.read(chunk_bytes - len(first))
+            if len(pcm) != chunk_bytes:
+                return
+            end = position + quantum
+            for mode, buffer in buffers.items():
+                period = PERIODS[mode]
+                if position % period and not buffer:
+                    continue
+                buffer.extend(pcm)
+                if end % period == 0:
+                    try:
+                        queue.put_nowait((mode, end - period, bytes(buffer)))
+                    except Full:
+                        print(f"JS8 RX: coda piena, slot {mode} saltato", file=sys.stderr, flush=True)
+                    buffer.clear()
+            position = end
+            first = b""
+    finally:
+        queue.put(None)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--stdin", action="store_true")
+    parser.add_argument("--wav", type=Path)
+    parser.add_argument("--rate", type=int, default=RATE, choices=[RATE])
+    parser.add_argument("--frequency", type=int, default=14078000)
+    parser.add_argument("--depth", type=int, default=1, choices=[1, 2, 3])
+    parser.add_argument("--submode", choices=(*PERIODS, "MULTI"), default="A")
+    parser.add_argument("--stats", action="store_true")
+    args = parser.parse_args()
+    modes = ("C", "B", "A", "E") if args.submode == "MULTI" else (args.submode,)
+    if args.wav:
+        if len(modes) != 1:
+            parser.error("MULTI richiede un flusso PCM su stdin")
+        period = PERIODS[args.submode]
+        decode(args.wav.resolve(), int(time.time()) // period * period, args.frequency, args.depth, args.submode)
+        return
+    if not args.stdin:
+        parser.error("specificare --stdin o --wav")
+    queue = Queue(maxsize=12)
+    threading.Thread(target=capture, args=(queue, modes), daemon=True).start()
+    with tempfile.TemporaryDirectory(prefix="js8-slot-") as directory:
+        while (item := queue.get()) is not None:
+            mode, slot, pcm = item
+            stamp = datetime.fromtimestamp(slot, timezone.utc).strftime("%y%m%d_%H%M%S")
+            path = Path(directory) / (stamp + ".wav")
+            try:
+                with wave.open(str(path), "wb") as target:
+                    target.setparams((1, 2, RATE, 0, "NONE", "not compressed"))
+                    target.writeframes(pcm)
+                start = time.monotonic()
+                decode(path, slot, args.frequency, args.depth, mode)
+                if args.stats:
+                    lag = time.time() - slot - PERIODS[mode]
+                    print(f"JS8STAT {mode} {slot} {time.monotonic()-start:.3f} {lag:.3f} {queue.qsize()}",
+                          file=sys.stderr, flush=True)
+            except (subprocess.SubprocessError, OSError, ValueError) as error:
+                print(f"JS8 RX: slot {mode} non decodificato ({error})", file=sys.stderr, flush=True)
+                if args.stats:
+                    raise
+            finally:
+                path.unlink(missing_ok=True)
+
+if __name__ == "__main__":
+    main()
