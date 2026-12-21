@@ -17,6 +17,8 @@
 
 [Download the latest release](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) · [Updates and rollback](docs/UPDATES.md)
 
+[V1.1.6 decoder source companion](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.6/IC-7300_DYE_Controller_decoder_sources.zip) · [Licences, credits and source audit](docs/LICENSE-AUDIT-v1.1.6.md) · [WSJT-X and JS8Call acknowledgements](licenses/wsjtx-js8call-acknowledgements.txt)
+
 Standalone controller for the Icom IC-7300, running on Raspberry Pi with USB CI-V control and digital audio. Use a local touchscreen or the web interface on a PC, tablet or smartphone.
 
 [Download the project presentation (PDF, English)](https://github.com/IZ1DYE/IC-7300-DYE-Controller/raw/main/docs/presentations/IC-7300_DYE_Controller_Presentazione_EN.pdf)
