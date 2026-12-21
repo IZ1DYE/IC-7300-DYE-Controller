@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="58" viewBox="0 0 240 58" role="img" aria-label="Donate now">
+  <defs>
+    <linearGradient id="fill" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#ffdc97"/><stop offset="0.48" stop-color="#ffba4a"/><stop offset="0.51" stop-color="#ffa029"/><stop offset="1" stop-color="#fff0c1"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="236" height="54" rx="27" fill="url(#fill)" stroke="#e98b00" stroke-width="3"/>
+  <text x="120" y="39" font-family="Arial, sans-serif" font-size="29" font-style="italic" font-weight="bold" text-anchor="middle" fill="#003087">Donate now</text>
+</svg>

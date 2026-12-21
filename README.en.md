@@ -10,7 +10,7 @@ Standalone controller for the Icom IC-7300, running on Raspberry Pi with USB CI-
 
 If you enjoy DYE Controller, you can support its development with a voluntary donation. The software remains free and open source.
 
-<a href="https://paypal.me/IZ1DYE"><img src="https://www.paypalobjects.com/en_US/i/btn/btn_donate_LG.gif" alt="Donate now via PayPal" width="180"><br><img src="https://www.paypalobjects.com/webstatic/i/logo/rebrand/ppcom.svg" alt="PayPal" width="250"></a>
+<a href="https://paypal.me/IZ1DYE"><img src="docs/paypal-donate-en.svg" alt="Donate now via PayPal" width="200"><br><img src="https://www.paypalobjects.com/webstatic/i/logo/rebrand/ppcom.svg" alt="PayPal" width="250"></a>
 
 73 de IZ1DYE
 
