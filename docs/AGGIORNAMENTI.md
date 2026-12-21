@@ -27,7 +27,7 @@ sudo reboot
 
 L'aggiornamento dell'applicazione sostituisce i file software e i binari del controller. Prima del cambio crea un backup con manifest dei file esistenti, ferma i servizi, applica il pacchetto e controlla che il pannello ritorni in RX. Se l'applicazione non torna operativa, ripristina automaticamente i file precedenti. Il riavvio finale ricarica anche il touch. Log ADIF, configurazioni, account, immagini e profili di rete sono conservati.
 
-Da V1.1.4, dopo il download verificato, premi **Installa aggiornamento** sul web oppure sul touch. Conferma nella finestra di autenticazione amministrativa locale del Raspberry. Il controller verifica nuovamente il pacchetto, crea il backup e riavvia le interfacce. La procedura SSH rimane disponibile per il ripristino e le installazioni senza desktop.
+Da V1.1.4, dopo il download verificato, premi **Installa aggiornamento** sul web oppure sul touch. Conferma nella finestra di autenticazione amministrativa locale del Raspberry. Il controller verifica nuovamente il pacchetto, crea il backup e riavvia le interfacce. Dalla V1.1.6, se il Raspberry è in modalità senza display, il pannello web mostra direttamente la procedura SSH per l'installazione amministrativa. Il profilo del display viene rilevato nuovamente al riavvio.
 
 ## Ripristino manuale
 

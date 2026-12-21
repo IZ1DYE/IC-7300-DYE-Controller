@@ -24,11 +24,17 @@ done
 
 case "$profile" in
     spotpear)
-        /usr/bin/dtoverlay ads7846 cs=1 penirq=25 penirq_pull=2 speed=100000 swapxy=0 pmax=512 xohms=60 xmin=200 xmax=3900 ymin=200 ymax=3900
+        if ! /usr/bin/dtoverlay ads7846 cs=1 penirq=25 penirq_pull=2 speed=100000 swapxy=0 pmax=512 xohms=60 xmin=200 xmax=3900 ymin=200 ymax=3900; then
+            echo 'Touch SPI unavailable; using HDMI interface' >&2
+            profile=hdmi
+        fi
         ;;
     kuman)
         if ! grep -Fxq fb_ili9486 /sys/class/graphics/fb*/name 2>/dev/null; then
-            /usr/bin/dtoverlay tft35a rotate=90
+            if ! /usr/bin/dtoverlay tft35a rotate=90; then
+                echo 'TFT35A overlay unavailable; starting web-only profile' >&2
+                profile=headless
+            fi
         fi
         ;;
 esac

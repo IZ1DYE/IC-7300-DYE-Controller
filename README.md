@@ -1,4 +1,4 @@
-# IC-7300 DYE Controller V1.1.5
+# IC-7300 DYE Controller V1.1.6
 
 **🇮🇹 Italiano** | [🇬🇧 English](README.en.md) · [Install in English](docs/INSTALLATION.md) · [Installazione in italiano](docs/INSTALLAZIONE.md)
 
@@ -129,7 +129,7 @@ Le opzioni TX dipendono dal modo, dall'abilitazione RF e dalla configurazione ra
 
 Il file unico [IC-7300_DYE_Controller.run](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) contiene il software, i binari ARM e la configurazione dei servizi. Dalla stessa Release è disponibile il pacchetto dei sorgenti dei decoder.
 
-Sistema previsto: Raspberry Pi OS 13 Trixie **32 bit (armhf)**. Il pacchetto è stato verificato sul Raspberry Pi 3; il collaudo di una nuova installazione su Pi Zero 2 W è ancora da effettuare.
+Sistema previsto: Raspberry Pi OS 13 Trixie **32 bit (armhf)**. Il pacchetto è stato verificato sul Raspberry Pi 3 e su Raspberry Pi Zero 2 W con microSD nuova, installazione via Wi-Fi e decoder collaudati con WAV di riferimento. Dalla V1.1.6, se l'overlay del display non è disponibile, l'avvio prosegue in modalità web. Il collaudo CI-V, audio USB e touch fisico sullo Zero 2 W è ancora da effettuare.
 
 ```bash
 bash IC-7300_DYE_Controller.run --verify

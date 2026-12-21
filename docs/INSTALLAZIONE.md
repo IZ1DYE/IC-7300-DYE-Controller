@@ -6,7 +6,7 @@
 
 Utilizzare Raspberry Pi Imager e selezionare Raspberry Pi OS 13 Trixie a 32 bit. Impostare nome host, utente locale `ic7300`, una propria password, Wi-Fi e accesso SSH. È necessaria una connessione Internet per scaricare i pacchetti APT.
 
-Il pacchetto include binari armhf. Verificato su Raspberry Pi 3, riuso sul Pi Zero 2 W da collaudare con una nuova installazione.
+Il pacchetto include binari armhf. Verificato su Raspberry Pi 3 e su Raspberry Pi Zero 2 W Rev 1.0 con microSD nuova, Raspberry Pi OS 13 Trixie 32 bit e connessione Wi-Fi. Se si utilizzano più controller, scegliere un nome host diverso per ogni Raspberry oppure accedere tramite il suo indirizzo IP.
 
 ## 2. Trasferimento e installazione
 
@@ -21,6 +21,17 @@ sudo reboot
 ```
 
 Per una configurazione solo web, usare `sudo bash IC-7300_DYE_Controller.run --headless` prima del riavvio.
+
+In alternativa, sullo Zero 2 W già collegato alla rete, apri SSH e scarica direttamente la release pubblica. Non occorre un token GitHub.
+
+```bash
+curl -fL -o IC-7300_DYE_Controller.run https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest/download/IC-7300_DYE_Controller.run
+bash IC-7300_DYE_Controller.run --verify
+sudo bash IC-7300_DYE_Controller.run
+sudo reboot
+```
+
+Dalla V1.1.6, se il driver TFT35A non viene applicato, il controller adotta il profilo senza display ed è comunque raggiungibile via web. Per provare un display collegato in un secondo momento, riavviare il Raspberry.
 
 ## 3. Connessioni e primo avvio
 
@@ -39,12 +50,18 @@ L'hotspot è disattivato inizialmente. Dopo l'attivazione, il pannello è raggiu
 
 Configurare eventuali account QRZ ed eQSL dal Mini-log.
 
+Per il feed RBN ufficiale impostare il proprio nominativo radioamatoriale. Il feed attende il login valido e gli spot vengono aggiornati periodicamente.
+
+## Collaudo Zero 2 W (V1.1.5)
+
+Installazione da nuova SD, riavvio, accesso Wi-Fi e verifica degli aggiornamenti senza token completati. Il rendering software è stato verificato sia a 480×320 sia a 1024×600. Su campioni WAV offline, FT8 ha decodificato 20 messaggi in 7,22 s, FT4 16 messaggi in 3,38 s e WSPR Fast 8 beacon in 10,26 s. Anche CW, RTTY, SSTV, MSK144, JS8Call nelle quattro velocità e APRS AFSK 300 baud hanno prodotto decodifiche valide. Il collaudo RF/CI-V, audio USB e touch fisico sullo Zero 2 W è ancora da effettuare; le prestazioni MULTI JS8Call in ascolto continuo richiedono una verifica dedicata.
+
 ## 5. Integrità
 
 SHA-256 dell'installer:
 
 ```text
-36766107c80a78b41f1831f6df9a32d7f5046354ad73aee53a88ee2b7db8a02c
+d3069908d11289620ae07225eb92a6dd60f8857c13acf6c81d9eef41fc535a2e
 ```
 
 La modalità --verify verifica il payload incorporato. L'installazione conserva i dati già presenti e non abilita automaticamente la trasmissione RF.

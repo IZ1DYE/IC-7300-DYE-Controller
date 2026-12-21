@@ -27,7 +27,7 @@ sudo reboot
 
 The application update replaces the controller software and binaries. It creates a file manifest and backup, stops the services, applies the package and verifies that the panel returns to RX. If the application fails to recover, it restores the previous files automatically. Reboot to reload the touchscreen. ADIF logs, settings, accounts, images and network profiles are preserved.
 
-Since V1.1.4, press **Install update** on the web or touchscreen after the download has been verified. Approve the local Raspberry Pi administrator authentication prompt. The controller verifies the installer again, creates a backup and restarts the interfaces. SSH remains available for rollback and headless installations.
+Since V1.1.4, press **Install update** on the web or touchscreen after the download has been verified. Approve the local Raspberry Pi administrator authentication prompt. The controller verifies the installer again, creates a backup and restarts the interfaces. Since V1.1.6, when the Raspberry Pi is operating without a display the web panel directly presents the SSH procedure for administrative installation. The display profile is detected again at the next boot.
 
 ## Roll back manually
 

@@ -1,5 +1,5 @@
-IC-7300 DYE Controller – installer V1.1.5
-Raspberry Pi OS 13 Trixie 32-bit/armhf, testato il pacchetto sul Raspberry Pi 3.
+IC-7300 DYE Controller – installer V1.1.6
+Raspberry Pi OS 13 Trixie 32-bit/armhf, testato su Raspberry Pi 3 e Zero 2 W.
 Installazione: sudo bash IC-7300_DYE_Controller.run
 Solo verifica: bash IC-7300_DYE_Controller.run --verify
 Installazione senza display: sudo bash IC-7300_DYE_Controller.run --headless
@@ -12,6 +12,7 @@ installato viene conservato.
 Non contiene log, cartoline, password, chiavi API, locator o nominativo di altri
 utenti. I dati esistenti su un'installazione precedente vengono conservati.
 La configurazione del display si applica al riavvio (sudo reboot).
+Senza un display disponibile, il pannello web rimane operativo.
 Al primo avvio: selezionare la lingua, calibrare se richiesto, impostare
 nominativo/locator e verificare CI-V USB a 115200 baud o cambiare baud.
 Indirizzo web: http://<IP-Raspberry>:8080/.

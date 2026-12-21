@@ -346,6 +346,8 @@ def main():
     if not PROFILE.exists():
         return
     profile = PROFILE.read_text().strip()
+    if profile == "headless":
+        return
     if profile == "kuman":
         os.execv("/usr/bin/python3", ["python3", str(HOME / "ic7300-kuman.py")])
     os.environ["PULSE_SINK"] = "alsa_output.platform-3f00b840.mailbox.stereo-fallback"

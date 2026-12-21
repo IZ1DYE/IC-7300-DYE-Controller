@@ -18,6 +18,8 @@ BACKUPS = Path("/var/backups/IC-7300_DYE_Controller/updates")
 SERVICE = "ic7300-panel.service"
 WIFI = "ic7300-wifi.service"
 AUTH_HELPER = Path("/usr/local/sbin/ic7300-authorize-update")
+DISPLAY_BOOT = Path("/usr/local/sbin/ic7300-display-boot")
+SYSTEM_TARGETS = (AUTH_HELPER, DISPLAY_BOOT)
 BUSY = ("ft8TxBusy", "mskTxBusy", "js8TxBusy", "antennaMeasuring", "antennaComparing")
 
 
@@ -59,10 +61,13 @@ def paths(payload):
     helper = payload / "system/ic7300-authorize-update"
     if helper.is_file() and not helper.is_symlink():
         yield helper, AUTH_HELPER, 0o755
+    display = payload / "system/ic7300-display-boot"
+    if DISPLAY_BOOT.is_file() and display.is_file() and not display.is_symlink():
+        yield display, DISPLAY_BOOT, 0o755
 
 
 def validate_target(target):
-    if (not target.is_relative_to(HOME) and target != AUTH_HELPER) or any(p.is_symlink() for p in (target, *target.parents)):
+    if (not target.is_relative_to(HOME) and target not in SYSTEM_TARGETS) or any(p.is_symlink() for p in (target, *target.parents)):
         raise RuntimeError(f"Invalid update path: {target}")
     if target.exists() and not target.is_file():
         raise RuntimeError(f"Update target is not a regular file: {target}")
@@ -149,7 +154,7 @@ def update(payload):
     run("systemctl", "stop", *services)
     try:
         for source, target, mode in entries:
-            uid, gid = (0, 0) if target == AUTH_HELPER else (user.pw_uid, user.pw_gid)
+            uid, gid = (0, 0) if target in SYSTEM_TARGETS else (user.pw_uid, user.pw_gid)
             replace(source, target, mode, uid, gid)
         restart(services)
     except Exception:

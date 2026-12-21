@@ -6,7 +6,7 @@
 
 In Raspberry Pi Imager, choose your Raspberry Pi model and Raspberry Pi OS 13 Trixie **32-bit (armhf)**. Set a hostname, local username `ic7300`, your own password, Wi-Fi details and enable SSH. Internet access is needed to install package dependencies.
 
-The installer includes armhf binaries. It has been tested on Raspberry Pi 3. Installation and full functional performance on Raspberry Pi Zero 2 W still need to be tested.
+The installer includes armhf binaries. It has been tested on Raspberry Pi 3 and a fresh microSD installation on Raspberry Pi Zero 2 W Rev 1.0 running Raspberry Pi OS 13 Trixie 32-bit over Wi-Fi. When operating multiple controllers, use distinct hostnames or their individual IP addresses.
 
 ## 2. Download and transfer the installer
 
@@ -24,6 +24,17 @@ sudo reboot
 
 For web-only operation use `sudo bash IC-7300_DYE_Controller.run --headless` before rebooting.
 
+Alternatively, on a Zero 2 W already connected to the network, open an SSH session and download the latest public release directly. A GitHub token is unnecessary.
+
+```bash
+curl -fL -o IC-7300_DYE_Controller.run https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest/download/IC-7300_DYE_Controller.run
+bash IC-7300_DYE_Controller.run --verify
+sudo bash IC-7300_DYE_Controller.run
+sudo reboot
+```
+
+Since V1.1.6, if the TFT35A overlay cannot be applied, the controller selects a headless profile and remains accessible over the web. Reboot after attaching a display later to retry display detection.
+
 ## 3. Connect the radio and display
 
 - Connect the IC-7300 to the Raspberry Pi by USB for CI-V and audio.
@@ -39,12 +50,18 @@ For web-only operation use `sudo bash IC-7300_DYE_Controller.run --headless` bef
 
 Configure your own QRZ Logbook and eQSL accounts in Mini-log if you use these services. RF TX must be explicitly enabled and appropriate radio, antenna and band settings must be in place.
 
+Set your amateur-radio callsign before using the official RBN feed. The feed requires a valid login callsign and updates its spot list periodically.
+
+## Zero 2 W verification (V1.1.5)
+
+A fresh SD installation, reboot, Wi-Fi access and anonymous update checking were successful. Software rendering passed for the 480×320 and 1024×600 layouts. With offline reference WAV files, FT8 decoded 20 messages in 7.22 s, FT4 16 in 3.38 s and WSPR Fast 8 beacons in 10.26 s. CW, RTTY, SSTV, MSK144, all four JS8Call speeds and 300-baud AFSK APRS also produced valid decodes. Physical touchscreen, CI-V and USB audio on Zero 2 W remain to be tested, as does continuous JS8Call MULTI reception under load.
+
 ## 5. Verify the download
 
 Expected SHA-256 for `IC-7300_DYE_Controller.run`:
 
 ```text
-36766107c80a78b41f1831f6df9a32d7f5046354ad73aee53a88ee2b7db8a02c
+d3069908d11289620ae07225eb92a6dd60f8857c13acf6c81d9eef41fc535a2e
 ```
 
 On Raspberry Pi, `sha256sum IC-7300_DYE_Controller.run` displays the hash. The `--verify` option checks the embedded payload and parses the installation script and Python sources. The installer preserves existing data and leaves RF TX disabled by default.

@@ -12,7 +12,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 
-VERSION = "1.1.5"
+VERSION = "1.1.6"
 REPO = "IZ1DYE/IC-7300-DYE-Controller"
 API = f"https://api.github.com/repos/{REPO}"
 ASSET = "IC-7300_DYE_Controller.run"
@@ -20,6 +20,16 @@ LIMIT = 100 * 1024 * 1024
 CONFIG = Path.home() / ".config/ic7300-web"
 TOKEN = CONFIG / "github-update-token"
 STAGED = CONFIG / "updates" / ASSET
+DISPLAY_PROFILE = Path("/run/ic7300-display/profile")
+
+
+def local_authorization_available():
+    try:
+        return (DISPLAY_PROFILE.read_text().strip() in ("kuman", "hdmi", "spotpear")
+                and Path("/usr/bin/pkexec").is_file()
+                and Path("/usr/local/sbin/ic7300-authorize-update").is_file())
+    except OSError:
+        return False
 
 
 class SafeRedirect(urllib.request.HTTPRedirectHandler):
@@ -113,6 +123,7 @@ class UpdateService:
                     "available": bool(info and version_tuple(info["version"]) > version_tuple(VERSION)),
                     "busy": self.running or self.authorizing or self.authorization_requested, "message": self.message, "configured": TOKEN.is_file(), "connected": self.connected,
                     "authorizationRequested": self.authorization_requested, "authorizing": self.authorizing,
+                    "localAuthorizationAvailable": local_authorization_available(),
                     "staged": staged, "sha256": info.get("sha256", ""), "notes": info.get("notes", "")}
 
     def start(self, action):
@@ -127,6 +138,8 @@ class UpdateService:
 
     def request_authorization(self):
         with self.lock:
+            if not local_authorization_available():
+                raise ValueError("Installazione locale via SSH necessaria")
             if self.running or self.authorizing or self.authorization_requested or not self.staged:
                 raise ValueError("Pacchetto non pronto")
             self.authorization_requested = True
@@ -209,7 +222,7 @@ PAGE = """<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewp
 <style>body{margin:0;background:#0b1520;color:#e8f4ff;font:16px system-ui}main{max-width:760px;margin:auto;padding:20px}section{background:#102231;border:1px solid #39556a;border-radius:12px;padding:18px}button,a{color:#e8f4ff}button{background:#193c58;border:1px solid #599bc5;border-radius:6px;padding:12px;margin:6px 6px 6px 0;cursor:pointer}button:disabled{opacity:.45}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#08121b;padding:12px}p{line-height:1.5}.connection{display:inline-block;padding:6px 12px;border:1px solid #ff9aab;border-radius:6px;background:#752c39;color:#ffe4e8;font-weight:600}.connection[data-state=connected]{background:#174d3c;color:#b1f7c4;border-color:#65d798}.connection[data-state=busy]{background:#523d1b;color:#ffd077;border-color:#e8b866}#authorize:not(:disabled){background:#174d3c;border-color:#65d798}</style><main><a href="/">← Indietro / Back</a><h1>Aggiornamenti / Updates</h1><section><p class="connection" id="github-connection" role="status">GitHub non connesso / Disconnected</p><p>Versione installata / Installed: <strong id="current"></strong><br>Release GitHub: <strong id="latest">—</strong></p><button id="check">Verifica aggiornamenti / Check</button><button id="download" disabled>Scarica / Download</button><button id="authorize" hidden disabled>Installa aggiornamento / Install update</button><button id="cancel-auth" hidden>Annulla richiesta / Cancel request</button><p id="status" role="status"></p><pre id="notes"></pre><div id="token-instructions" hidden><p>Per un repository privato configura un token GitHub di sola lettura sul Raspberry / For a private repository configure a read-only token on the Raspberry:</p><pre>python3 ~/ic7300_updates.py configure</pre></div><p id="install" hidden>Pacchetto verificato. Premere Installa e autorizzare sul Raspberry / Verified package. Press Install and authorize locally on the Raspberry.</p><details id="commands" hidden><summary>Installazione SSH / SSH installation</summary><pre>cd ~/.config/ic7300-web/updates\nsudo bash IC-7300_DYE_Controller.run --update\nsudo reboot\n# Rollback\nsudo bash IC-7300_DYE_Controller.run --rollback\nsudo reboot</pre></details></section></main><script>
 const el=id=>document.getElementById(id);let busy=false;
 function connection(s){const badge=el('github-connection'),checking=s.busy&&!s.authorizing&&!s.authorizationRequested;badge.dataset.state=checking?'busy':s.connected?'connected':'disconnected';badge.textContent=checking?'GitHub · Verifica in corso / Checking':s.connected?'GitHub connesso / Connected':'GitHub non connesso / Disconnected';}
-async function refresh(){try{const r=await fetch('/updates.json',{cache:'no-store'});if(!r.ok)throw Error();const s=await r.json();el('current').textContent=s.current;el('latest').textContent=s.latest||'—';el('status').textContent=s.message;el('notes').textContent=s.notes||'';el('check').disabled=s.busy;el('download').disabled=s.busy||!s.available;el('authorize').hidden=!s.staged;el('authorize').disabled=s.busy||!s.staged;el('cancel-auth').hidden=!s.authorizationRequested;el('token-instructions').hidden=s.configured||s.connected;el('install').hidden=el('commands').hidden=!s.staged;connection(s);busy=s.busy;}catch{connection({});el('status').textContent='Server non disponibile / Server unavailable';}}
+async function refresh(){try{const r=await fetch('/updates.json',{cache:'no-store'});if(!r.ok)throw Error();const s=await r.json();el('current').textContent=s.current;el('latest').textContent=s.latest||'—';el('status').textContent=s.message;el('notes').textContent=s.notes||'';el('check').disabled=s.busy;el('download').disabled=s.busy||!s.available;el('authorize').hidden=!s.staged||!s.localAuthorizationAvailable;el('authorize').disabled=s.busy||!s.staged||!s.localAuthorizationAvailable;el('cancel-auth').hidden=!s.authorizationRequested;el('token-instructions').hidden=s.configured||s.connected;el('install').hidden=el('commands').hidden=!s.staged;el('install').textContent=s.localAuthorizationAvailable?'Pacchetto verificato. Premere Installa e autorizzare sul Raspberry / Verified package. Press Install and authorize locally on the Raspberry.':'Pacchetto verificato. Raspberry senza display: installazione amministrativa via SSH / Verified package. Headless Raspberry: install via SSH.';if(s.staged&&!s.localAuthorizationAvailable)el('commands').open=true;connection(s);busy=s.busy;}catch{connection({});el('status').textContent='Server non disponibile / Server unavailable';}}
 async function action(action){if(busy&&action!=='cancel-authorization')return;busy=true;el('check').disabled=el('download').disabled=true;try{const result=await fetch('/updates.json',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});if(!result.ok){const data=await result.json();window.alert(data.message||'Operazione non riuscita / Operation failed');}}finally{await refresh();}}
 el('cancel-auth').onclick=()=>action('cancel-authorization');el('check').onclick=()=>action('check');el('download').onclick=()=>action('download');el('authorize').onclick=()=>{if(confirm('Installare la Release verificata? Autorizzazione amministrativa sul Raspberry. / Install the verified release? Approve locally on the Raspberry.'))action('authorize')};refresh();setInterval(refresh,1500);
 </script>"""
