@@ -27,13 +27,16 @@ def update():
     token = os.environ.get("GITHUB_TOKEN", "")
     stars = get_json("", token)["stargazers_count"]
     downloads = 0
+    version_downloads = []
     page = 1
     while True:
         releases = get_json(f"/releases?per_page=100&page={page}", token)
         for release in releases:
             if not release["draft"]:
-                downloads += sum(asset["download_count"] for asset in release["assets"]
-                                 if asset["name"] == INSTALLER)
+                installers = [asset for asset in release["assets"] if asset["name"] == INSTALLER]
+                count = sum(asset["download_count"] for asset in installers)
+                downloads += count
+                version_downloads.append((release, count, installers))
         if len(releases) < 100:
             break
         page += 1
@@ -64,7 +67,18 @@ def update():
             public = f"**Installer downloads:** {downloads} · **Stars:** {stars}"
             current = (f"**GitHub traffic (last 14 days):** {traffic['count']} views · "
                        f"{traffic['uniques']} unique visitors · updated {today:%Y-%m-%d} UTC.") if traffic else lines[1]
-        new = old[:match.start(1)] + public + "\n\n" + current + old[match.end(1):]
+        if lang == "IT":
+            table = ["**Download per versione**", "", "| Versione | Data UTC | Download installer | Scarica |", "| --- | --- | ---: | --- |"]
+            label = "Installer"
+        else:
+            table = ["**Downloads by version**", "", "| Version | Date UTC | Installer downloads | Download |", "| --- | --- | ---: | --- |"]
+            label = "Installer"
+        for release, count, installers in version_downloads:
+            published = release["published_at"][:10]
+            link = installers[0]["browser_download_url"] if installers else release["html_url"]
+            download_label = label if installers else ("Release" if lang == "EN" else "Versione")
+            table.append(f"| [{release['tag_name']}]({release['html_url']}) | {published} | {count} | [{download_label}]({link}) |")
+        new = old[:match.start(1)] + public + "\n\n" + current + "\n\n" + "\n".join(table) + old[match.end(1):]
         if new != old:
             path.write_text(new, encoding="utf-8", newline="\n")
 

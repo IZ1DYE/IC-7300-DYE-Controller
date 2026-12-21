@@ -4,6 +4,13 @@
 **Installer downloads:** 7 · **Stars:** 0
 
 **GitHub traffic (last 14 days):** 0 views · 0 unique visitors · updated 2026-12-21 UTC.
+
+**Downloads by version**
+
+| Version | Date UTC | Installer downloads | Download |
+| --- | --- | ---: | --- |
+| [v1.1.6](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.1.6) | 2026-12-21 | 2 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.6/IC-7300_DYE_Controller.run) |
+| [v1.1.5](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.1.5) | 2026-12-21 | 5 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.5/IC-7300_DYE_Controller.run) |
 <!-- traffic:end -->
 
 [🇮🇹 Italiano](README.md) | **🇬🇧 English** · [English installation guide](docs/INSTALLATION.md) · [Screenshots](docs/SCREENSHOTS.md)
