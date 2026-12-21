@@ -1,5 +1,11 @@
 # IC-7300 DYE Controller V1.1.6
 
+[![Installer downloads](https://img.shields.io/github/downloads/IZ1DYE/IC-7300-DYE-Controller/total/IC-7300_DYE_Controller.run?displayAssetName=false&label=Installer%20downloads&color=blue)](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases) [![GitHub stars](https://img.shields.io/github/stars/IZ1DYE/IC-7300-DYE-Controller?label=Stars&color=yellow)](https://github.com/IZ1DYE/IC-7300-DYE-Controller/stargazers)
+
+<!-- traffic:start -->
+**GitHub traffic (last 14 days):** 0 views · 0 unique visitors · updated 2026-12-21 UTC.
+<!-- traffic:end -->
+
 [🇮🇹 Italiano](README.md) | **🇬🇧 English** · [English installation guide](docs/INSTALLATION.md) · [Screenshots](docs/SCREENSHOTS.md)
 
 [Download the latest release](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) · [Updates and rollback](docs/UPDATES.md)
