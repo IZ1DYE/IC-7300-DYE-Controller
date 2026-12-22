@@ -24,6 +24,14 @@ Open-source Icom IC-7300 radio controller for Raspberry Pi Zero 2 W and Raspberr
 
 *Photograph by IZ1DYE Michele showing the V1.0 prototype with a 10-inch touchscreen and IC-7300, CW on 80 metres with AFC and RBN Spotter (20 December 2026). Cropped from the original photograph.*
 
+### 3.5-inch touchscreen
+
+<a href="docs/screenshots/physical-touch-35-cw.jpg"><img src="docs/screenshots/physical-touch-35-cw.jpg" alt="40 m CW on the 3.5-inch touchscreen" width="310"></a>
+<a href="docs/screenshots/physical-touch-35-ft8-rx.jpg"><img src="docs/screenshots/physical-touch-35-ft8-rx.jpg" alt="FT8 RX on the 3.5-inch touchscreen" width="310"></a>
+<a href="docs/screenshots/physical-touch-35-ft8-globe.jpg"><img src="docs/screenshots/physical-touch-35-ft8-globe.jpg" alt="FT8 globe on the 3.5-inch touchscreen" width="310"></a>
+
+*Real photographs by IZ1DYE Michele (22 December 2026): 40 m CW with spectrum and waterfall, FT8 RX at 7.074 MHz with 24 messages, and the FT8 globe with 12 spots. Click a photograph to enlarge it.*
+
 [Download the project presentation (PDF, English)](https://github.com/IZ1DYE/IC-7300-DYE-Controller/raw/main/docs/presentations/IC-7300_DYE_Controller_Presentazione_EN.pdf)
 
 ## Support the project

@@ -24,6 +24,14 @@ Console autonoma open source per Icom IC-7300 e Raspberry Pi Zero 2 W / Raspberr
 
 *Foto di IZ1DYE Michele del prototipo V1.0 con pannello touch da 10 pollici e IC-7300, in CW sugli 80 metri con AFC e RBN Spotter (20/12/2026). Ritaglio fotografico dell'originale.*
 
+### Display touch da 3,5 pollici
+
+<a href="docs/screenshots/physical-touch-35-cw.jpg"><img src="docs/screenshots/physical-touch-35-cw.jpg" alt="CW sui 40 m sul display da 3,5 pollici" width="310"></a>
+<a href="docs/screenshots/physical-touch-35-ft8-rx.jpg"><img src="docs/screenshots/physical-touch-35-ft8-rx.jpg" alt="FT8 RX sul display da 3,5 pollici" width="310"></a>
+<a href="docs/screenshots/physical-touch-35-ft8-globe.jpg"><img src="docs/screenshots/physical-touch-35-ft8-globe.jpg" alt="Globo FT8 sul display da 3,5 pollici" width="310"></a>
+
+*Foto reali di IZ1DYE Michele (22/12/2026): CW sui 40 m con spettro e waterfall, FT8 RX a 7,074 MHz con 24 messaggi e globo FT8 con 12 spot. Tocca una foto per ingrandirla.*
+
 [Scarica la presentazione del progetto (PDF, italiano)](https://github.com/IZ1DYE/IC-7300-DYE-Controller/raw/main/docs/presentations/IC-7300_DYE_Controller_Presentazione_IT.pdf)
 
 ## Supporta il progetto
