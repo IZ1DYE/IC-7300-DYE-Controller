@@ -1,4 +1,6 @@
 __pycache__/
+# Built locally by tools/build_installer.py and published via GitHub Releases.
+IC-7300_DYE_Controller.run
 *.pyc
 *.log
 *.adi

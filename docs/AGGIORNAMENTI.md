@@ -42,4 +42,7 @@ I backup risiedono in `/var/backups/IC-7300_DYE_Controller/updates`. Il ripristi
 
 ## Pubblicazione futura
 
-Aggiorna `VERSION` in `app/ic7300_updates.py`, costruisci l'installer con `python3 tools/build_installer.py`, verifica il pacchetto su Raspberry Pi, registra le modifiche nel repository e crea una Release GitHub `vMAJOR.MINOR.PATCH` con l'asset `IC-7300_DYE_Controller.run` e le note di rilascio. Il pannello interpreta le versioni numeriche e accetta solo Release con installer e checksum SHA-256 validi.
+1. Aggiorna `VERSION` in `app/ic7300_updates.py` ed esegui `python3 tools/build_installer.py`. Il comando genera l'installer in locale e aggiorna il valore SHA-256 nelle due guide di installazione.
+2. Verifica il pacchetto sul Raspberry Pi con `bash IC-7300_DYE_Controller.run --verify`. Registra in Git i sorgenti e le guide. Il file `.run` è escluso da Git tramite `.gitignore`.
+3. Prepara una bozza di release `vMAJOR.MINOR.PATCH` sul commit verificato. Allega `IC-7300_DYE_Controller.run` con questo nome esatto, aggiungi i sorgenti dei decoder e le note, quindi pubblica la release come ultima versione stabile.
+4. Controlla il [download dell'ultima versione](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest/download/IC-7300_DYE_Controller.run) e la verifica aggiornamenti sul controller. Il pannello cerca l'installer tra gli allegati della release e verifica dimensione e SHA-256.

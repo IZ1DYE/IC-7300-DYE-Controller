@@ -14,7 +14,7 @@
 
 [🇮🇹 Italiano](README.md) | **🇬🇧 English** · [English installation guide](docs/INSTALLATION.md) · [Screenshots](docs/SCREENSHOTS.md)
 
-[Official project website](https://iz1dye.github.io/IC-7300-DYE-Controller/en/) · [Download the latest release](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) · [Updates and rollback](docs/UPDATES.md)
+[Official project website](https://iz1dye.github.io/IC-7300-DYE-Controller/en/) · **[Download the installer (.run)](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest/download/IC-7300_DYE_Controller.run)** · [Release notes](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) · [Updates and rollback](docs/UPDATES.md)
 
 [V1.1.6 decoder source companion](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.6/IC-7300_DYE_Controller_decoder_sources.zip) · [Licences, credits and source audit](docs/LICENSE-AUDIT-v1.1.6.md) · [WSJT-X and JS8Call acknowledgements](licenses/wsjtx-js8call-acknowledgements.txt)
 
@@ -161,7 +161,7 @@ HF messaging and reception with Slow, Normal, Fast, Turbo and MULTI speed select
 
 ## Quick installation
 
-Download [IC-7300_DYE_Controller.run](IC-7300_DYE_Controller.run) from GitHub using the file's Download raw file button. The self-extracting installer includes the application, ARM binaries and service configuration.
+Download [IC-7300_DYE_Controller.run](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest/download/IC-7300_DYE_Controller.run) from GitHub Releases and keep its original filename. The self-extracting installer includes the application, ARM binaries and service configuration. You can install the controller without cloning the repository.
 
 Use Raspberry Pi OS 13 Trixie **32-bit (armhf)**. The package has been tested on Raspberry Pi 3 and Raspberry Pi Zero 2 W with a fresh microSD card, Wi-Fi installation and reference WAV decoder tests. Since V1.1.6, if the display overlay is unavailable, the controller continues in web-only mode. Physical touchscreen, CI-V and USB audio testing on the Zero 2 W remains pending.
 

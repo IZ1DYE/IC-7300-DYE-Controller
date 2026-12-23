@@ -10,7 +10,9 @@ Il pacchetto include binari armhf. Verificato su Raspberry Pi 3 e su Raspberry P
 
 ## 2. Trasferimento e installazione
 
-Scaricare `IC-7300_DYE_Controller.run` dalla [Release GitHub](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) pubblica. Dal PC, nella cartella dell'installer, sostituire IP_RASPBERRY con l'indirizzo del proprio Raspberry:
+Scarica [IC-7300_DYE_Controller.run](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest/download/IC-7300_DYE_Controller.run) dall'[ultima release pubblica](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) e mantieni il nome originale. Se scarichi manualmente dalla sezione **Assets**, scegli il file `.run`. Non occorre un token GitHub.
+
+Sul PC apri un terminale nella cartella dell'installer. Nei comandi seguenti sostituisci `IP_RASPBERRY` con l'indirizzo del tuo Raspberry.
 
 ```bash
 scp IC-7300_DYE_Controller.run ic7300@IP_RASPBERRY:~/

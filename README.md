@@ -14,7 +14,7 @@
 
 **🇮🇹 Italiano** | [🇬🇧 English](README.en.md) · [Install in English](docs/INSTALLATION.md) · [Installazione in italiano](docs/INSTALLAZIONE.md)
 
-[Sito ufficiale del progetto](https://iz1dye.github.io/IC-7300-DYE-Controller/) · [Scarica l'ultima Release](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) · [Aggiornamenti e ripristino](docs/AGGIORNAMENTI.md)
+[Sito ufficiale del progetto](https://iz1dye.github.io/IC-7300-DYE-Controller/) · **[Scarica l'installer (.run)](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest/download/IC-7300_DYE_Controller.run)** · [Note di rilascio](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) · [Aggiornamenti e ripristino](docs/AGGIORNAMENTI.md)
 
 [Sorgenti decoder V1.1.6](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.6/IC-7300_DYE_Controller_decoder_sources.zip) · [Licenze, attribuzioni e verifica dei sorgenti](docs/LICENSE-AUDIT-v1.1.6.md) · [Riconoscimenti WSJT-X e JS8Call](licenses/wsjtx-js8call-acknowledgements.txt)
 
@@ -163,7 +163,7 @@ Le opzioni TX dipendono dal modo, dall'abilitazione RF e dalla configurazione ra
 
 ## Installazione
 
-Il file unico [IC-7300_DYE_Controller.run](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) contiene il software, i binari ARM e la configurazione dei servizi. Dalla stessa Release è disponibile il pacchetto dei sorgenti dei decoder.
+Scarica [IC-7300_DYE_Controller.run](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest/download/IC-7300_DYE_Controller.run) da GitHub Releases e mantieni il nome originale. L'installer contiene il software, i binari ARM e la configurazione dei servizi. Nella [stessa release](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) trovi anche i sorgenti dei decoder. Per installare il controller non serve clonare il repository.
 
 Sistema previsto: Raspberry Pi OS 13 Trixie **32 bit (armhf)**. Il pacchetto è stato verificato sul Raspberry Pi 3 e su Raspberry Pi Zero 2 W con microSD nuova, installazione via Wi-Fi e decoder collaudati con WAV di riferimento. Dalla V1.1.6, se l'overlay del display non è disponibile, l'avvio prosegue in modalità web. Il collaudo CI-V, audio USB e touch fisico sullo Zero 2 W è ancora da effettuare.
 
@@ -186,7 +186,7 @@ Consulta la [guida completa](docs/INSTALLAZIONE.md) e le [schermate reali](docs/
 | lib/ | Binari di supporto JS8Call per ARM |
 | system/ | Configurazione display e servizi di rete |
 | install.sh | Script di installazione del payload |
-| IC-7300_DYE_Controller.run | Installer autoestraente |
+| tools/build_installer.py | Genera localmente l'installer da pubblicare su GitHub Releases |
 | docs/ | Guida e screenshot |
 
 ## Dati e configurazione
