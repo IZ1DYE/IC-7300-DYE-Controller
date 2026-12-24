@@ -2,6 +2,7 @@
 *.run binary
 *.zip binary
 *.png binary
+*.pdf binary
 *.jpg binary
 *.dtbo binary
 lib/ic7300-js8/* binary

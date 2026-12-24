@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import ic7300_eqsl
+import ic7300_qrz_xml
 import ic7300_marconi
 import ic7300_eqsl_inbox
 import ic7300_radio_tools
@@ -175,7 +176,7 @@ tr.ft8-directed{background:#173651} .ft8-directed-label{white-space:nowrap;color
 .rtty-marker{position:absolute;inset-block:0;left:var(--tone-position);width:2px;background:currentColor;box-shadow:0 0 0 1px #0b1520;pointer-events:none}
 .rtty-marker span{position:absolute;top:.3rem;left:50%;transform:translateX(-50%);padding:.12rem .25rem;border-radius:3px;background:#0b1520;font:700 .75rem monospace}
 #cw-skimmer-markers{position:absolute;inset:0;pointer-events:none}
-.cw-skimmer-marker{position:absolute;inset-block:0;left:var(--tone-position);width:2px;background:currentColor;box-shadow:0 0 0 1px #0b1520;pointer-events:none}
+.cw-skimmer-marker{position:absolute;inset-block:0;left:var(--tone-position);transform:translateX(-50%);width:2px;background:currentColor;box-shadow:0 0 0 1px #0b1520;pointer-events:none}
 .cw-skimmer-marker span{position:absolute;top:.15rem;left:50%;transform:translateX(-50%);padding:.1rem .22rem;border-radius:3px;background:#0b1520;font:700 .75rem monospace;white-space:nowrap}
 #cw-skimmer-controls[hidden]{display:none}
 #cw-skimmer-controls button[aria-pressed="true"]{background:#166abb;border-color:#64b7ff;color:white}
@@ -292,6 +293,42 @@ button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focu
 .cw-readouts span{padding:.3rem .55rem;border:1px solid var(--line);border-radius:5px;color:var(--cyan);font:600 .85rem monospace}
 .cw-transcript{margin:0;padding:.85rem;min-height:6rem;max-height:18rem;overflow:auto;background:var(--well);border:1px solid var(--line);border-radius:8px;color:var(--mint);font:600 clamp(1rem,1.7vw,1.25rem)/1.55 monospace;white-space:pre-wrap;overflow-wrap:anywhere}
 .cw-transcript[data-waiting]{color:var(--muted);font-weight:400}
+#cw-skimmer-rows{display:grid;gap:.75rem;min-width:0}
+.cw-channel{min-width:0;background:var(--well);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.cw-channel header{display:flex;align-items:baseline;gap:.4rem .8rem;flex-wrap:wrap;padding:.55rem .7rem;border-bottom:1px solid var(--line);font:600 .88rem monospace}
+.cw-channel header span{color:var(--muted)}
+.cw-contacts:not(:empty){container-type:inline-size;display:flex;flex-direction:column;gap:.4rem;margin:.5rem 0}
+.cw-channel .cw-contacts:not(:empty){margin:.52rem .7rem .18rem}
+.cw-contact{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:.25rem .55rem;align-items:center;font-size:.88rem;min-height:2.1rem}
+.cw-contact+.cw-contact{border-top:1px solid var(--line);padding-top:.4rem}
+.cw-contact .station-summary{display:flex;flex-wrap:wrap;gap:.22rem .5rem;align-items:center;min-width:0}
+.cw-contact .profile{grid-column:1/-1;grid-row:2;display:flex;align-items:center;gap:.62rem;min-width:0;font-size:.86rem;line-height:1.4;overflow-wrap:anywhere;color:var(--text)}
+.cw-contact .profile dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.08rem .4rem;min-width:0;margin:0}
+.cw-contact .profile dt,.cw-contact .profile dd{margin:0;padding:0;border:0;text-align:left;line-height:1.35}
+.cw-contact .profile dt{color:var(--cyan);font-weight:600}
+.cw-contact .photo-button{display:grid;flex:none;align-items:center;justify-items:center;border:0;padding:0;gap:.12rem;cursor:zoom-in;background:transparent;color:var(--muted);font-size:.69rem;line-height:1.1}
+.cw-contact .portrait{display:block;width:clamp(4.5rem,21cqi,7.5rem);height:clamp(3.2rem,14.75cqi,5.25rem);object-fit:contain;border-radius:4px;background:var(--well)}
+.cw-contact .photo-button:hover .portrait,.cw-contact .photo-button:focus-visible .portrait{outline:2px solid var(--cyan)}
+#cw-photo-zoom{padding:.75rem;max-width:94vw;max-height:92vh;overflow:auto}
+#cw-photo-zoom header{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin:0 0 .65rem;color:var(--cyan);font-weight:600}
+#cw-photo-zoom img{display:block;max-width:min(86vw,800px);max-height:72vh;width:auto;height:auto;object-fit:contain}
+#cw-photo-zoom button{font-size:1.2rem;line-height:1;min-width:2.4rem;min-height:2.4rem}
+@container (min-width:26rem){
+ .cw-contact:has(.profile){grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr) max-content}
+ .cw-contact:has(.portrait){grid-template-columns:minmax(0,.63fr) minmax(0,1.37fr) max-content}
+ .cw-contact:has(.portrait) .place{flex-basis:100%}
+ .cw-contact .profile{grid-column:2;grid-row:1;border-inline-start:1px solid var(--line);padding-inline-start:.62rem}
+}
+#cw-qrz-status{font-size:.77rem;line-height:1.45;color:var(--muted);margin:0 0 .4rem}
+#cw-qrz-status a{color:var(--cyan);text-underline-offset:.18em}
+.cw-contact .kind{color:var(--cyan);font:600 .8rem monospace;min-width:3ch}
+.cw-contact .qrz-call{color:var(--mint);text-decoration:underline;text-underline-offset:.2em;font:700 1rem monospace;overflow-wrap:anywhere}
+.cw-contact .place{display:inline-flex;align-items:center;gap:.35rem;color:var(--muted);overflow-wrap:anywhere}
+.cw-contact .place img{width:21px;height:14px;image-rendering:pixelated}
+.cw-contact .eqsl-inline{margin:0}
+.cw-contact .qrz-link{margin-inline-start:auto;border:1px solid #599bc5;border-radius:6px;background:#193c58;color:#c5eaff;padding:.32rem .6rem;font-weight:600;text-decoration:none}
+.cw-contact a:hover,.cw-contact a:focus-visible{color:white;outline:2px solid #69baff;outline-offset:2px}
+.cw-channel-text{padding:.5rem .7rem;font:500 .97rem/1.45 monospace;overflow-wrap:anywhere;white-space:pre-wrap;min-height:5.5rem;max-height:14rem;overflow:auto;scrollbar-gutter:stable}
 @media(min-width:901px){
  .live-panel .decoder-pane{position:sticky;top:.5rem;align-self:start;max-height:calc(100vh - 1rem);overflow:auto}
  .live-panel:not([data-spot-open]) .receiver-right{position:sticky;top:.5rem}
@@ -357,11 +394,11 @@ button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focu
 #rbn-tune-state{padding:.5rem .7rem;border-radius:6px;border:1px solid currentColor;font-weight:600}#rbn-tune-state[data-state=wait]{color:#ffd077;background:#523d1b}#rbn-tune-state[data-state=ok]{color:#9ff4b3;background:#174d3c}#rbn-tune-state[data-state=error]{color:#ffabb2;background:#752c39}#rbn-afc-state{font-size:.85rem;color:#91cadc;margin:.35rem 0}
 #rows td:has(.eqsl-badge){position:relative;padding-right:4.8rem}.eqsl-badge{display:inline-block;position:absolute;right:.45rem;top:50%;transform:translateY(-50%);border:1px solid #65d798;border-radius:4px;background:#174d3c;color:#a6f1dc;padding:.1rem .35rem;font-size:.78rem;white-space:nowrap}
 .eqsl-badge.eqsl-inline{position:static;transform:none;margin-left:.4rem}#cw-eqsl-calls>span,#sstv-eqsl-calls>span{display:inline-block;margin:.3rem .6rem .3rem 0;color:#a6f1dc}
-#cw-eqsl-calls .qrz-call{color:#a6f1dc;text-decoration:underline;text-underline-offset:.2em}#cw-eqsl-calls .qrz-link{display:inline-block;margin-left:.4rem;border:1px solid #599bc5;border-radius:4px;background:#193c58;color:#c5eaff;padding:.1rem .35rem;font-size:.78rem;text-decoration:none}
+
 </style><div id="controller-standby" hidden><h1>IC-7300 DYE Controller</h1><p>Controller in standby · Radio accesa</p><button id="controller-on">⏻ ON</button><output id="controller-status"></output></div><main><header class="panel-title"><div class="title-row"><h1>IC-7300 DYE-Controller V1.0</h1><button id="controller-off" type="button">⏻ OFF</button></div><div class="title-meta">
 <div class="language-picker"><span id="language-flag" class="language-flag" data-lang="it" aria-hidden="true"></span><select id="panel-language" aria-label="Lingua">
 <option value="it">Italiano</option><option value="en">English</option><option value="fr">Français</option>
-<option value="de">Deutsch</option><option value="es">Español</option></select></div><time id="utc"></time></div><nav class="title-nav" aria-label="Funzioni controller"><button id="radio-tools-open" type="button">VFO / MEM / SWR</button><button id="dx-open" type="button">DX Cluster</button><a class="button" href="/mini-log">Mini-log</a><a class="button" id="wifi-panel-link" href="https://127.0.0.1:8443/">Wi-Fi</a><a class="button" id="updates-open" href="/updates">↑ Aggiornamenti / Updates</a></nav></header>
+<option value="de">Deutsch</option><option value="es">Español</option></select></div><time id="utc"></time></div><nav class="title-nav" aria-label="Funzioni controller"><button id="radio-tools-open" type="button">VFO / MEM / SWR</button><button id="dx-open" type="button">DX Cluster</button><a class="button" href="/mini-log">Mini-log</a><a class="button" id="wifi-panel-link" href="https://127.0.0.1:8443/">Wi-Fi</a><a class="button" id="qrz-panel-link" referrerpolicy="no-referrer">QRZ</a><a class="button" id="updates-open" href="/updates">↑ Aggiornamenti / Updates</a></nav></header>
 <section class="live-panel" aria-label="Pannello ricevitore"><div class="receiver-stack"><div class="radio-card"><div class="radio-display" aria-label="Pannello radio">
 <div class="vfo-readout"><div class="radio-indicators"><span class="caption">Modo</span><button type="button" id="mode" aria-label="Seleziona modo">—</button><span class="caption">Filtro</span><button type="button" id="filter" aria-label="Seleziona filtro">—</button><button type="button" id="band-open">Banda</button><button type="button" id="rbn-open" aria-pressed="false">RBN</button><button type="button" id="antenna-menu-open">TUNER</button><small id="antenna-swr" class="muted"></small></div>
 <div class="frequency-line"><div class="vfo-heading"><span id="vfo-detail">VFO A · MHz</span><span id="vfo-rxtx">RX</span></div><button type="button" class="vfo-button" id="vfo" aria-label="Apri selettore bande">—</button></div>
@@ -555,8 +592,9 @@ button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focu
 <div id="cw-display" hidden>
 <div class="ft8-heading"><strong>Messaggio</strong><button id="cw-skimmer-toggle" type="button" hidden aria-pressed="false">CW Skimmer</button><div class="cw-readouts">
 <span id="cw-speed">— WPM</span><span id="decoder-tones">600 Hz</span></div></div>
-<div id="cw-eqsl-calls"></div><div id="cw-transcript" class="cw-transcript" role="log" tabindex="0" data-waiting></div>
-<div id="cw-skimmer" hidden><table><thead><tr><th>Decoder</th><th>Hz</th><th>WPM</th><th>Call / Text</th></tr></thead><tbody id="cw-skimmer-rows"></tbody></table><p id="cw-skimmer-status"></p></div>
+<div id="cw-qrz-status" hidden><span></span> · <a referrerpolicy="no-referrer">Configura QRZ</a></div>
+<div id="cw-eqsl-calls" class="cw-contacts"></div><div id="cw-transcript" class="cw-transcript" role="log" tabindex="0" data-waiting></div>
+<div id="cw-skimmer" hidden><div id="cw-skimmer-rows"></div><p id="cw-skimmer-status"></p></div>
 </div>
 <div class="slot-progress" id="ft8-progress-panel" hidden>
 <progress id="ft8-progress" value="0" max="15" aria-label="Audio FT8 acquisito nello slot"></progress>
@@ -653,17 +691,90 @@ const t=label=>uiLabels[label]||label;
 const el=id=>document.getElementById(id);
 function eqslBadge(){const b=document.createElement('span');b.className='eqsl-badge eqsl-inline';b.textContent='eQSL';b.title='eQSL Authenticity Guaranteed';return b;}
 function showEqslCalls(id,calls){const node=el(id),key=(calls||[]).join(' ');if(node.dataset.calls===key)return;node.dataset.calls=key;node.replaceChildren(...(calls||[]).map(call=>{const span=document.createElement('span');span.textContent=call+' ';span.append(eqslBadge());return span;}));}
-function showCwQrzCalls(recognized,certified){
- const ag=new Set(certified||[]), calls=new Set(recognized||[]);
- const node=el('cw-eqsl-calls'),key='qrz:'+JSON.stringify([...calls].map(call=>[call,ag.has(call)]));
+function cwQrzStatus(s,visible){
+ const box=el('cw-qrz-status');
+ box.hidden=!visible;
+ if(!visible)return;
+ const it=uiLocale==='it';
+ const labels=it?{off:'non configurato',ready:'attivo',limited:'dati limitati',login:'verifica accesso',config:'verifica configurazione',offline:'non disponibile'}
+  :{off:'not configured',ready:'active',limited:'limited data',login:'check login',config:'check settings',offline:'unavailable'};
+ const status=s.cwQrzXml||'off';
+ if(box.dataset.status===status)return;
+ box.dataset.status=status;
+ box.querySelector('span').textContent='QRZ XML · '+(labels[status]||status);
+ box.querySelector('a').textContent=it?'Configura QRZ':'QRZ settings';
+}
+function zoomCwPhoto(img,call,source){
+ const viewer=document.createElement('dialog');
+ viewer.id='cw-photo-zoom';
+ const heading=document.createElement('header');
+ const caption=document.createElement('span');
+ caption.id='cw-photo-title';caption.textContent=call+' · '+source;
+ viewer.setAttribute('aria-labelledby',caption.id);
+ const close=document.createElement('button');close.type='button';close.textContent='×';
+ close.setAttribute('aria-label',uiLocale==='it'?'Chiudi':'Close');
+ close.onclick=()=>viewer.close();
+ const full=img.cloneNode(false);full.removeAttribute('class');
+ heading.append(caption,close);viewer.append(heading,full);
+ viewer.addEventListener('close',()=>viewer.remove(),{once:true});
+ document.body.append(viewer);viewer.showModal();
+}
+function showCwQrzCalls(node,contacts){
+ const key='qrz:'+JSON.stringify(contacts??null);
  if(node.dataset.calls===key)return;
  node.dataset.calls=key;
- node.replaceChildren(...[...calls].map(call=>{
-  const span=document.createElement('span'),url='https://www.qrz.com/db/'+encodeURIComponent(call);
-  const link=document.createElement('a');link.className='qrz-call';link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=call;link.title='QRZ · '+call;span.append(link);
-  if(ag.has(call))span.append(eqslBadge());
-  const qrz=document.createElement('a');qrz.className='qrz-link';qrz.href=url;qrz.target='_blank';qrz.rel='noopener noreferrer';qrz.textContent='QRZ';qrz.setAttribute('aria-label','QRZ '+call);span.append(qrz);
-  return span;
+ node.replaceChildren(...(contacts?.stations??[]).map(station=>{
+  const {call,code,flag,country,eqsl,qrz}=station;
+  const row=document.createElement('div');row.className='cw-contact';
+  const label=document.createElement('span');label.className='kind';label.textContent=contacts.kind;
+  const link=document.createElement('a');link.className='qrz-call';
+  link.href='https://www.qrz.com/db/'+encodeURIComponent(qrz);link.target='_blank';link.rel='noopener noreferrer';
+  link.textContent=call;link.title='QRZ · '+qrz;
+  const place=document.createElement('span');place.className='place';
+  if(flag){
+   const icon=document.createElement('img');icon.src='data:image/png;base64,'+flag;icon.alt='';place.append(icon);
+  }
+  const name=/^[a-z]{2}$/i.test(code||'')?countryNames.of(code.toUpperCase()):null;
+  place.append(document.createTextNode(name||country||'—'));
+  const summary=document.createElement('div');summary.className='station-summary';
+  summary.append(label,link,place);
+  if(eqsl)summary.append(eqslBadge());
+  row.append(summary);
+  const profile=station.profile;
+  if(profile){
+   const details=document.createElement('div');details.className='profile';
+   if(/^\/cw-qrz-photo\/[0-9a-f]{24}$/.test(profile.photo||'')){
+    const img=document.createElement('img');img.className='portrait';
+    const local=profile.photoSource==='local';
+    const source=local?(uiLocale==='it'?'Foto locale':'Local photo'):'QRZ';
+    img.alt=source+' '+call;
+    const item=document.createElement('button');item.type='button';item.className='photo-button';
+    item.title=(uiLocale==='it'?'Ingrandisci foto':'Enlarge photo')+' · '+call;
+    item.setAttribute('aria-label',item.title);
+    item.onclick=()=>zoomCwPhoto(img,call,source);
+    item.append(img);
+    if(local){item.classList.add('local-photo');item.append(source);}
+    img.onerror=()=>{item.remove();if(!details.childElementCount)details.remove();};
+    img.src=profile.photo;details.append(item);
+   }
+   const fields=document.createElement('dl');
+   for(const [key,value] of [['Name',profile.name],['QTH',profile.qth]]){
+    if(!value)continue;
+    const title=document.createElement('dt'),data=document.createElement('dd');
+    title.textContent=key+':';data.textContent=value;
+    fields.append(title,data);
+   }
+   if(fields.childElementCount)details.append(fields);
+   else if(profile.status==='missing'){
+    const missing=document.createElement('span');
+    missing.textContent=uiLocale==='it'?'Profilo QRZ non trovato':'No QRZ record';
+    details.append(missing);
+   }
+   if(details.childElementCount)row.append(details);
+  }
+  const open=link.cloneNode(false);open.className='qrz-link';open.textContent='QRZ';
+  open.setAttribute('aria-label','QRZ '+call);row.append(open);
+  return row;
  }));
 }
 
@@ -694,6 +805,9 @@ for(const node of document.querySelectorAll('dialog [aria-label],main [aria-labe
  if(Object.hasOwn(uiLabels,label))node.setAttribute('aria-label',t(label));
 }
 const wifiUrl=new URL(location.href);wifiUrl.protocol='https:';wifiUrl.port='8443';wifiUrl.pathname='/';wifiUrl.search='';wifiUrl.hash='';el('wifi-panel-link').href=wifiUrl.href;
+const qrzPanelUrl=new URL('/qrz',wifiUrl);
+el('qrz-panel-link').href=qrzPanelUrl.href;
+el('cw-qrz-status').querySelector('a').href=qrzPanelUrl.href;
 const rfPower=el('rf-power'), rfPowerValue=el('rf-power-value');
 rfPower.oninput=()=>{rfPowerValue.textContent=rfPower.value+'%';};
 rfPower.onchange=async()=>{
@@ -1089,7 +1203,7 @@ function toggleOnlyCQ(){
  if(currentState)renderMessages(currentState);
 }
 el('cq-only').onclick=el('globe-cq-only').onclick=toggleOnlyCQ;
-const countryNames=new Intl.DisplayNames(['it'],{type:'region',fallback:'none'});
+const countryNames=new Intl.DisplayNames([uiLocale],{type:'region',fallback:'none'});
 const txForm=el('ft8-tx-form'), txMessage=el('ft8-tx-message');
 const myCall=el('ft8-mycall');
 const txReport=el('ft8-report');
@@ -1862,10 +1976,11 @@ async function refresh(){
   updateRbnLayout(cw);
   const cwPitch=s.cwPitchHz??600;
   el('cw-pitch').value=String(cwPitch);
-  el('rbn-afc-state').textContent=s.cwAfc?'AFC ON · '+(s.cwAfcStatus||''):'AFC OFF';
+  const afcReadout=s.cwSkimmer?(s.cwSkimmerRows||[]).map(r=>'CW'+r.channel+' '+r.hz+' Hz').join(' · '):s.cwAfcStatus||'';
+  el('rbn-afc-state').textContent=s.cwAfc?'AFC ON'+(afcReadout?' · '+afcReadout:''):'AFC OFF';
   el('cw-auto').textContent=s.cwAfc?'AFC ON':'AFC OFF';
   el('cw-auto').setAttribute('aria-pressed',String(!!s.cwAfc));
-  if(s.cwAfc)el('cw-center-status').textContent=s.cwAfcStatus||'';
+  if(s.cwAfc||s.cwSkimmer)el('cw-center-status').textContent=s.cwAfc?afcReadout:'AFC OFF';
   el('cw-auto').disabled=!!(s.transmitting||s.rfHz!=null);
   el('radio-summary').hidden=!!digital&&digital!=='JS8'||cw||rtty;
   el('summary-mode').textContent=s.mode||'—';
@@ -1932,6 +2047,7 @@ async function refresh(){
   el('waterfall').toggleAttribute('data-tx-tone',ft8&&(!followCQTone.checked||(s.ft8TxBusy&&!s.transmitting)));
   updateTxButtons();
   el('cw-display').hidden=!cw&&!rtty;
+  cwQrzStatus(s,cw);
   el('cw-skimmer-toggle').hidden=!cw;
   el('cw-skimmer-toggle').setAttribute('aria-pressed',String(!!s.cwSkimmer));
   el('cw-skimmer').hidden=!cw||!s.cwSkimmer;
@@ -1948,18 +2064,35 @@ async function refresh(){
     marker.style.setProperty('--tone-position',(100*channel.hz/audioWidth)+'%');
     const label=document.createElement('span');label.textContent='CW'+(channel.channel??index+1);marker.append(label);return marker;
    }));
-   el('cw-skimmer-rows').replaceChildren(...channels.map((channel,index)=>{
-    const row=document.createElement('tr');
-    for(const value of ['CW'+(channel.channel??index+1),channel.hz,channel.wpm??'—',channel.call?channel.call+' · '+channel.text:channel.text||'…']){
-     const cell=document.createElement('td');cell.textContent=value;row.append(cell);
+   const streams=el('cw-skimmer-rows');
+   while(streams.children.length>channels.length)streams.lastElementChild.remove();
+   channels.forEach((channel,index)=>{
+    const number=channel.channel??index+1;
+    let panel=streams.children[index];
+    if(!panel){
+     panel=document.createElement('div');
+     panel.className='cw-channel';
+     panel.innerHTML='<header><b></b><span></span></header><div class="cw-contacts"></div><div class="cw-channel-text" role="log" tabindex="0"></div>';
+     streams.append(panel);
     }
-    row.firstElementChild.style.color=markerColors[(channel.channel??index+1)-1];
-    return row;
-   }));
+    const [head,ids,log]=panel.children;
+    const [name,info]=head.children;
+    name.textContent='CW'+number;
+    name.style.color=markerColors[number-1];
+    info.textContent=channel.hz+' Hz · '+(channel.wpm??'—')+' WPM';
+    showCwQrzCalls(ids,channel.contacts);
+    log.setAttribute('aria-label',name.textContent);
+    const message=channel.transcript||channel.text||'…';
+    if(log.textContent!==message){
+     const follow=log.scrollHeight-log.scrollTop-log.clientHeight<5;
+     log.textContent=message;
+     if(follow)log.scrollTop=log.scrollHeight;
+    }
+   });
    el('cw-skimmer-status').textContent=channels.length+((s.cwSkimmerTones||[]).some(Boolean)?'/2 · Manual':'/4 · Auto')+' · '+(s.transmitting?'TX — paused':'RX');
   }
   if(cw||rtty){
-   if(cw)showCwQrzCalls(s.cwSkimmer?(s.cwSkimmerRows||[]).map(row=>row.call).filter(Boolean):s.cwRecognizedCalls,s.eqslTextCalls);
+   if(cw)showCwQrzCalls(el('cw-eqsl-calls'),s.cwSkimmer?null:s.cwContacts);
    else showEqslCalls("cw-eqsl-calls",s.eqslTextCalls);
    el('cw-speed').textContent=rtty?(s.rttyBaud==null?t('Auto baud · ricerca'):s.rttyBaud+' baud · '+s.rttyShift+' Hz'):(s.cwWpm??'—')+' WPM';
    const upperTone=2125+(s.rttyShift||170);
@@ -2593,7 +2726,8 @@ function updateSkimmerControls(s){
  }
  el('cw-skimmer-auto').setAttribute('aria-pressed',String(!skimmerPick&&!tones.some(Boolean)));
  for(const n of [1,2])el('cw-skimmer-pick'+n).setAttribute('aria-pressed',String(skimmerPick===n));
- const hz=tones[skimmerPick-1];
+ const selected=tones[skimmerPick-1];
+ const hz=selected&&((s.cwSkimmerRows||[]).find(row=>row.channel===skimmerPick)?.hz??selected);
  const label=skimmerPick?'CW'+skimmerPick+' · '+(hz?hz+' Hz':'seleziona il picco'):'';
  const status=el('cw-skimmer-pick-status');
  if(status.textContent!==label)status.textContent=label;
@@ -2982,10 +3116,12 @@ def decode_wspr_rows(output):
 
 
 class CWDecoder:
-    """Decode a single CW signal from a continuous 12 kHz PCM stream."""
+    """One adaptive detector per CW tone, shared by single CW and the Skimmer."""
 
     hop_samples = RATE // 100
-    block_samples = 288
+    block_samples = 360
+    peak_radius_hz = 48
+    history_chars = 480  # allow two stations to exchange overs before repeating IDs
     alphabet = dict(zip(
         ".- -... -.-. -.. . ..-. --. .... .. .--- -.- .-.. -- -. --- .--. --.- .-. ... - ..- ...- .-- -..- -.-- --.. ----- .---- ..--- ...-- ....- ..... -.... --... ---.. ----.".split(),
         "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
@@ -2993,45 +3129,60 @@ class CWDecoder:
 
     alphabet.update({"-..-.": "/", ".-.-.-": ".", "--..--": ",", "..--..": "?", "-...-": "=", ".-.-.": "+"})
 
-    def __init__(self, pitch=600, block_samples=None, weak_signal=False):
-        if block_samples is not None:
-            self.block_samples = block_samples
-        self.weak_signal = weak_signal
-        self.pending = bytearray()
-        self.noise = collections.deque(maxlen=80)
-        self.slow_noise = collections.deque(maxlen=180)
-        self.detections = collections.deque((False, False), maxlen=3)
+    def __init__(self, pitch=600):
         self.mark_lengths = collections.deque(maxlen=16)
         self.dash_lengths = collections.deque(maxlen=8)
         self.element_gaps = collections.deque(maxlen=12)
+        self.letter_gaps = collections.deque(maxlen=12)
+        self.char_limit = 11
+        self.word_limit = 27
         self.slow_marks = collections.deque(maxlen=4)
         self.slow_timing = False
-        self.dropouts = 0
-        self.key = False
-        self.run = 0
         self.dot = 6.0
         self.speed = None
-        self.symbols = ""
         self.text = ""
-        self.set_pitch(pitch)
-        self.guards = collections.deque(maxlen=80)
-        self.monitor = bytearray()
-        self.spectra = collections.deque(maxlen=7)
         self.monitor_window = np.hanning(1440)
         self.monitor_hz = np.fft.rfftfreq(2048, 1/RATE)
-        self.pitch = pitch
+        self.pitch = None
+        self._parsed_key = None
+        self.set_pitch(pitch)
+
+    def readout(self, own=""):
+        # Audio arrives at 50 Hz. Reparse only when this channel's text changes.
+        key = (self.text, own)
+        if self._parsed_key != key:
+            self._parsed = cw_parse_calls(*key)
+            self._parsed_key = key
+        return self._parsed
+
+    def _reset_signal(self):
+        self.pending = bytearray()
+        self.envelope = collections.deque(maxlen=200)
+        self.levels = (0.0, 0.0)
+        self.level_counter = 0
+        self.fast_peak = 0.0
+        self.detections = collections.deque((False, False), maxlen=3)
+        self.key = False
+        self.run = 0
+        self.symbols = ""
+        self.monitor = bytearray()
+        self.spectra = collections.deque(maxlen=7)
         self.detected = False
+        self.crowded = False
         self.acquired = False
         self.acquisition_marks = 0
         self.acquisition_text = ""
 
     def set_pitch(self, pitch):
-        """Retune the software detector without resetting the Morse text or timing."""
-        offsets = np.array((-115, -80, -25, 0, 25, 80, 115))
-        time = np.arange(self.block_samples) / RATE
-        window = np.hanning(self.block_samples)
-        self.bank = np.exp(-2j * np.pi * (pitch+offsets[:, None]) * time) * window
-        self.bank *= self.block_samples / window.sum()
+        """Move the coherent filter with software AFC, preserving Morse timing."""
+        if pitch == self.pitch:
+            return
+        if self.pitch is None or abs(pitch - self.pitch) > self.peak_radius_hz:
+            # Beyond the previous peak search band, discard that tone's levels
+            # and partial character. Small AFC corrections keep both intact.
+            self._reset_signal()
+        self.envelope_bank = np.hanning(self.block_samples) * np.exp(
+            -2j * np.pi * pitch * np.arange(self.block_samples) / RATE)
         self.pitch = pitch
 
     @property
@@ -3050,13 +3201,16 @@ class CWDecoder:
             return False
         spectrum = np.mean(self.spectra, axis=0)
         hz = self.monitor_hz
-        candidates = np.flatnonzero(abs(hz-self.pitch) <= 48)
+        candidates = np.flatnonzero(abs(hz-self.pitch) <= self.peak_radius_hz)
         peak = candidates[np.argmax(spectrum[candidates])]
         flank = (abs(hz-hz[peak]) >= 28) & (abs(hz-self.pitch) <= 105)
         ratio = spectrum[peak] / max(1.0, np.median(spectrum[flank]))
+        # Nearby keying sidebands call for a firmer threshold.
+        outside = (abs(hz - self.pitch) >= 55) & (abs(hz - self.pitch) <= 115)
+        self.crowded = np.max(spectrum[outside]) > .12 * spectrum[peak]
         # A filtered noise burst can pass the fast detector. Require a narrow
         # peak across several longer observations before accepting marks.
-        self.detected = ratio >= ((4.5 if self.detected else 6.5) if self.weak_signal else (7 if self.detected else 10))
+        self.detected = ratio >= (9 if self.detected else 16) and abs(hz[peak]-self.pitch) < 32
         return self.detected
 
     def feed(self, pcm):
@@ -3064,57 +3218,56 @@ class CWDecoder:
         self.pending.extend(pcm)
         size = self.block_samples * 2
         hop = self.hop_samples * 2
-        if len(self.pending) < size:
+        # Retain the first marks while the narrow-band detector warms up.
+        if len(self.spectra) < 7 or len(self.pending) < size:
             return self.text
-        count = 1 + (len(self.pending) - size) // hop
         samples = np.frombuffer(bytes(self.pending), dtype="<i2")
         windows = np.lib.stride_tricks.sliding_window_view(samples, self.block_samples)[::self.hop_samples]
-        powers = np.square(np.abs(windows @ self.bank.T))
-        for low, near_low, lower, center, upper, near_high, high in powers:
-            tone = max(lower, center, upper)
-            guard = max(near_low, near_high, low, high)
-            self.noise.append(tone)
-            self.slow_noise.append(tone)
-            self.guards.append((low + near_low + near_high + high) / 4)
-            history = self.slow_noise if self.slow_timing or (self.key and self.run >= 25) else self.noise
-            floor = sorted(history)[len(history) // 5]
-            guard_floor = sorted(self.guards)[len(self.guards) // 2]
-            stable = self.speed is not None and 25 <= self.speed <= 30 and len(self.dash_lengths) >= 3
-            threshold = max(((2.1 if stable else 2.3) if self.key else 4.0) * floor,
-                            (2.7 if self.key else 4.5) * guard_floor, 120**2)
-            guard_ratio = (1.5 if stable else 1.7) if self.key else 2.8
-            if self.weak_signal:
-                threshold = max((1.7 if self.key else 2.8) * floor,
-                                (1.8 if self.key else 2.8) * guard_floor, 120**2)
-                guard_ratio = 1.25 if self.key else 1.8
-            self.detections.append(qualified and len(self.noise) >= 16 and tone > threshold
-                                   and tone > guard_ratio * guard)
-            detected = sum(self.detections) >= 2
-            # At slow speeds, reject brief transitions in either direction.
-            # Replay confirmed transitions at their original time to preserve spacing.
-            if self.slow_timing:
-                limit = max(2, round(self.dot * 0.25))
-                if detected != self.key:
-                    self.dropouts += 1
-                    if self.dropouts < limit:
-                        continue
-                else:
-                    for _ in range(self.dropouts):
-                        self.tick(self.key)
-                    self.dropouts = 0
-                for _ in range(self.dropouts):
-                    self.tick(detected)
-                if self.dropouts:
-                    self.dropouts = 0
-                    continue
-            self.tick(detected)
-        del self.pending[:count * hop]
+        levels = abs(windows @ self.envelope_bank)
+        if not self.envelope:
+            self.envelope.extend(levels[:40])
+        for level in levels:
+            self.envelope.append(float(level))
+            self.level_counter += 1
+            if self.level_counter % 5 == 0:
+                ordered = sorted(self.envelope)
+                self.levels = (ordered[len(ordered)//8], ordered[int((len(ordered)-1)*0.85)])
+            floor, peak = self.levels
+            # A new station can be much louder than the previous 2 s of audio.
+            self.fast_peak = max(float(level), self.fast_peak * .99)
+            if self.crowded:
+                peak = max(peak, .82 * self.fast_peak)
+                gain = .16 if self.key else .24
+            else:
+                # A clear channel tolerates deeper fades between strong marks.
+                gain = .075 if self.key else .115
+            threshold = max(floor + (peak-floor)*gain, min(floor*3, floor+(peak-floor)*(.30 if self.key else .44)))
+            self.detections.append(qualified and len(self.envelope) > 25
+                                   and peak > max(1.7*floor, 1.0) and level > threshold)
+            self.tick(sum(self.detections) >= 2)
+        del self.pending[:len(windows)*hop]
         return self.text
+
+    def update_spacing(self):
+        # A strong envelope lengthens marks and shortens the gaps between them.
+        # Measure those gaps independently of the dash-derived speed, per tone.
+        gap = statistics.median(self.element_gaps) if len(self.element_gaps) >= 4 else self.dot
+        self.char_limit = max(1.45 * self.dot, min(2.05 * self.dot, 1.83 * gap))
+        units = 4.0 if self.dot < 5.4 else 4.5 if self.dot < 7 else 4.85
+        self.word_limit = units * self.dot
+        # At slow speeds, deliberately extended letter spacing (Farnsworth)
+        # can exceed a normal word gap. Require several such gaps before adapting.
+        if self.dot > 6.8 and len(self.letter_gaps) >= 6:
+            letters = statistics.median(self.letter_gaps)
+            if letters > 3.7 * self.dot:
+                self.word_limit = max(self.word_limit, min(6.5 * self.dot, 1.35 * letters))
 
     def tick(self, key):
         if key and not self.key:
-            if self.symbols and 1 <= self.run <= 1.8 * self.dot:
+            if self.symbols and 1 <= self.run < self.char_limit:
                 self.element_gaps.append(self.run)
+            elif self.acquired and self.char_limit <= self.run <= 5.5 * self.dot:
+                self.letter_gaps.append(self.run)
             self.run = 0
         elif not key and self.key:
             if 30 <= self.run <= 75 and not self.slow_timing:
@@ -3125,6 +3278,7 @@ class CWDecoder:
                     self.mark_lengths.clear()
                     self.dash_lengths.clear()
                     self.element_gaps.clear()
+                    self.letter_gaps.clear()
                     self.symbols = ""
                     self.acquisition_text = ""
                     self.acquisition_marks = 0
@@ -3133,21 +3287,25 @@ class CWDecoder:
                 self.acquisition_marks += 1
                 if not self.acquired and self.acquisition_marks >= 4:
                     self.acquired = True
-                    self.text = (self.text + self.acquisition_text)[-180:]
+                    self.text = (self.text + self.acquisition_text)[-self.history_chars:]
                     self.acquisition_text = ""
-                timing_dot = statistics.median(self.dash_lengths) if self.speed is not None and 25 <= self.speed <= 30 and len(self.dash_lengths) >= 3 else self.dot
-                dash = self.run >= 1.95 * timing_dot
+                dash = self.run >= 1.95 * self.dot
                 estimate = self.run / (3 if dash else 1)
                 estimate = max(2, min(25 if self.slow_timing else 15, estimate))
                 self.mark_lengths.append(estimate)
                 if dash:
                     self.dash_lengths.append(estimate)
-                self.dot = statistics.median(self.dash_lengths) if self.speed is not None and 25 <= self.speed <= 30 and len(self.dash_lengths) >= 3 else statistics.median(self.mark_lengths)
+                self.dot = statistics.median(self.dash_lengths) if len(self.dash_lengths) >= 3 else statistics.median(self.mark_lengths)
+                if len(self.mark_lengths) < 3:
+                    # The gate may open halfway through the first dot. A clipped
+                    # mark alone must not turn all following dots into dashes.
+                    self.dot = max(5.0, self.dot)
                 if len(self.mark_lengths) >= 6:
                     speed_dot = statistics.median(self.dash_lengths) if len(self.dash_lengths) >= 3 else self.dot
                     speed = 120 / speed_dot
                     if self.speed is None or abs(speed - self.speed) >= 1.5:
                         self.speed = round(speed)
+                self.update_spacing()
                 self.symbols = (self.symbols + ("-" if dash else "."))[-8:]
             elif self.run > (75 if self.slow_timing else 45):
                 self.symbols = ""
@@ -3155,21 +3313,18 @@ class CWDecoder:
         self.key = key
         self.run += 1
         if not key:
-            # Allow stretched intra-character gaps without splitting a five-element slash.
-            gap = statistics.median(self.element_gaps) if self.element_gaps else self.dot
-            character_gap = max(2.4 * self.dot, min(2.8 * self.dot, 2.3 * gap))
-            if self.symbols and self.run >= character_gap:
+            if self.symbols and self.run >= self.char_limit:
                 letter = self.alphabet.get(self.symbols)
                 # Buffer the first letters until several marks confirm a CW sequence.
                 # Single marks from filtered noise must never appear as E or T.
                 if self.acquired:
-                    self.text = (self.text + (letter or "·"))[-180:]
+                    self.text = (self.text + (letter or "·"))[-self.history_chars:]
                 elif letter:
                     if not self.acquisition_text and self.text and not self.text.endswith(" "):
                         self.acquisition_text = " "
                     self.acquisition_text += letter
                 self.symbols = ""
-            if self.run >= 5.5 * self.dot:
+            if self.run >= self.word_limit:
                 if self.acquired and self.text and not self.text.endswith(" "):
                     self.text += " "
                 elif self.acquisition_text and not self.acquisition_text.endswith(" "):
@@ -3180,48 +3335,172 @@ class CWDecoder:
                 self.acquisition_text = ""
 
 
-class SkimmerCWDecoder(CWDecoder):
-    """Coherent narrowband detector with adaptive keying envelope."""
+def cw_parse_calls(message, own=""):
+    """Recognize repeated IDs or a complete A DE B exchange on this RX stream."""
+    text = str(message or "")
+    call = r"(?:[A-Z0-9]{1,3}/)?(?:[A-Z]{1,2}|[0-9][A-Z]|[A-Z][0-9])[0-9][A-Z]{1,4}(?:/[A-Z0-9]{1,4})?"
+    valid = re.compile(call).fullmatch
+    exchange = re.compile(rf"({call})DE({call}(?:KN|K)?)").fullmatch
+    # Preserve the input in rawText. Insert separators only at known traffic
+    # signals. Never substitute one letter, digit or portable prefix for another.
+    endings = ("RRQSL", "RQSL", "QSL", "PSE", "FB", "KN", "K", "DE")
+    spans = []
+    breaks = set()
+    joins = set()
 
-    def __init__(self, pitch):
-        super().__init__(pitch, block_samples=360, weak_signal=True)
-        self.envelope_bank = np.hanning(self.block_samples) * np.exp(
-            -2j * np.pi * pitch * np.arange(self.block_samples) / RATE)
-        self.envelope = collections.deque(maxlen=200)
-        self.levels = (0.0, 0.0)
-        self.level_counter = 0
+    def candidate(word, offset):
+        # A K, KN or DE may be part of a real suffix. Keep all interpretations
+        # of this one occurrence together so it can never confirm itself.
+        options = [word] if valid(word) else []
+        for end in endings:
+            if word.endswith(end) and valid(word[:-len(end)]):
+                options.append(word[:-len(end)])
+        if options:
+            spans.append((offset, offset + len(word), options))
 
-    def feed(self, pcm):
-        qualified = self.qualify(pcm)
-        self.pending.extend(pcm)
-        size = self.block_samples * 2
-        hop = self.hop_samples * 2
-        if len(self.pending) < size:
-            return self.text
-        samples = np.frombuffer(bytes(self.pending), dtype="<i2")
-        windows = np.lib.stride_tricks.sliding_window_view(samples, self.block_samples)[::self.hop_samples]
-        for level in abs(windows @ self.envelope_bank):
-            self.envelope.append(float(level))
-            self.level_counter += 1
-            if self.level_counter % 5 == 0:
-                ordered = sorted(self.envelope)
-                self.levels = (ordered[len(ordered)//5], ordered[int((len(ordered)-1)*0.85)])
-            floor, peak = self.levels
-            threshold = floor + (peak-floor) * (0.26 if self.key else 0.40)
-            self.detections.append(qualified and len(self.envelope) > 25
-                                   and peak > max(1.7*floor, 1.0) and level > threshold)
-            self.tick(sum(self.detections) >= 2)
-        del self.pending[:len(windows)*hop]
-        return self.text
+    for match in re.finditer(r"[A-Z0-9/·]+", text.upper()):
+        # An undecodable suffix is not evidence for a shorter call.
+        # Leading noise before a fresh prefix is kept in the original text.
+        word = match[0].lstrip("·")
+        if not any(ch.isdigit() for ch in word) or "·" in word:
+            continue
+        start = match.start() + match[0].index(word)
+        if not valid(word):
+            for intro in ("QSODE", "DE", "NW", "CQ", "QRZ"):
+                if not word.startswith(intro):
+                    continue
+                rest = word[len(intro):]
+                if not (valid(rest) or exchange(rest) or any(
+                        rest.endswith(e) and valid(rest[:-len(e)]) for e in endings)):
+                    continue
+                if intro == "QSODE":
+                    breaks.add(start + 3)
+                start += len(intro)
+                breaks.add(start)
+                word = rest
+                break
+        pair = exchange(word)
+        if pair:
+            breaks.add(start + pair.end(1))
+            candidate(pair[1], start)
+            candidate(pair[2], start + pair.start(2))
+        else:
+            candidate(word, start)
+
+    primary = collections.Counter(options[0] for _, _, options in spans)
+    counts = collections.Counter()
+    exchanges = set()
+    previous = None
+    for start, end, options in spans:
+        name = options[0]
+        if len(options) > 1 and primary[name] == 1:
+            # Only shorten an otherwise valid call if another token supports it.
+            shorter = [v for v in options[1:] if primary[v]]
+            if len(shorter) == 1:
+                name = shorter[0]
+        counts[name] += 1
+        # A complete, directed exchange is evidence for *both* IDs, even
+        # without a second over. Wait for a real word gap or "=" after B.
+        # During live decoding F5O and F5OK are still prefixes of F5OKB.
+        if previous and end < len(text) and text[end] in " \r\n\t=":
+            first, stop = previous
+            if (first != name and text[stop:start].strip().upper() == "DE"
+                    and not any(re.fullmatch(r"[RTS]5NN?", v) for v in (first, name))):
+                exchanges.add((first, name))
+        previous = name, start + len(name)
+        if start >= 2 and text[start-2:start].upper() == "DE":
+            breaks.add(start)
+        if start + len(name) < end:
+            breaks.add(start + len(name))
+    # Fading can create a word gap before/after the area digit. Accept a split
+    # repeat only if this channel already contains the complete ID, the new
+    # occurrence is framed by DE or K/KN, and no existing call overlaps it.
+    if spans and " " in text:
+        for name in list(counts):
+            parts = re.fullmatch(r"([A-Z]{1,2})([0-9])([A-Z]{1,4})", name)
+            if not parts:
+                continue
+            pattern = rf"(?<![A-Z0-9/·])({parts[1]} *{parts[2]} *{parts[3]})(KN|K)?(?![A-Z0-9/·])"
+            for hit in re.finditer(pattern, text.upper()):
+                a, b = hit.span(1)
+                if " " not in hit[1] or any(a < stop and b > start for start, stop, _ in spans):
+                    continue
+                if not hit[2] and not re.search(r"\bDE *$", text[:a].upper()):
+                    continue
+                joins.update(i for i in range(a,b) if text[i] == " ")
+                if hit[2]:
+                    breaks.add(b)
+                counts[name] += 1
+                spans.append((a,b,[name]))
+    for pos in sorted(breaks | joins, reverse=True):
+        text = text[:pos] + (text[pos+1:] if pos in joins else " " + text[pos:])
+    # A later repeat may lose both spaces around DE and gain one at the
+    # area digit (e.g. IV3LDUDEF5 OKB). Only re-space that exact known pair.
+    if " " in text:
+        for first, second in exchanges:
+            pieces = re.fullmatch(r"([A-Z]{1,2})([0-9])([A-Z]{1,4})", second)
+            if pieces:
+                split = rf"{pieces[1]} +{pieces[2]} *{pieces[3]}|{pieces[1]}{pieces[2]} +{pieces[3]}"
+                repeat = rf"(?<![A-Z0-9/·]){re.escape(first)} *DE *(?:{split})(?![A-Z0-9/·])"
+                text = re.sub(repeat, f"{first} DE {second}", text, flags=re.I)
+    own = str(own or "").upper()
+    paired = {call for pair in exchanges for call in pair}
+    return text, [name for name, count in counts.items()
+                  if (count >= 2 or name in paired) and name != own]
 
 
 def cw_recognized_calls(message, own=""):
-    """Confirm calls from repeated complete Morse tokens, preserving the raw transcript."""
-    pattern = re.compile(r"(?:[A-Z0-9]{1,3}/)?(?:[A-Z]{1,2}|[0-9][A-Z]|[A-Z][0-9])[0-9][A-Z]{1,4}(?:/[A-Z0-9]{1,4})?")
-    words = [word.strip(".,?=+") for word in str(message or "").upper().split()]
-    counts = collections.Counter(word for word in words
-                                 if word != str(own or "").upper() and pattern.fullmatch(word))
-    return [word for word in counts if counts[word] >= 2]
+    return cw_parse_calls(message, own)[1]
+
+
+def cw_contact_info(message, calls, own, country_lookup, ag):
+    """Keep only the current exchange, independently for each RX stream."""
+    known = set(calls or ()) - {str(own or "").upper(), ""}
+    if not known:
+        return None
+    words = re.findall(r"[A-Z0-9/·]+", str(message or "").upper())
+    # A new CQ ends the previous conversation, even if the new ID has not
+    # yet been repeated. Never pair two unrelated stations heard on one tone.
+    start = max((i for i, word in enumerate(words) if word == "CQ"), default=-1)
+    words = words[start+1:]
+    ids = [w for w in words if w in known]
+    if not ids:
+        return None
+    kind, active = ("CQ" if start >= 0 else "CW"), [ids[-1]]
+    if start < 0:
+        # A faded DE is not proof of a QSO. Still offer the two recent IDs.
+        active = list(dict.fromkeys(reversed(ids)))[:2][::-1]
+    for a, sep, b in reversed(list(zip(words, words[1:], words[2:]))):
+        if sep == "DE" and a in known and b in known and a != b and ids[-1] in (a, b):
+            kind, active = "QSO", [a, b]
+            break
+    stations = []
+    for call in active:
+        # Use the portable prefix for the operating country and the base
+        # callsign for the QRZ lookup. eQSL AG requires an exact match.
+        country, code, flag = country_lookup(call)
+        base = max((s for s in call.split("/") if re.fullmatch(
+            r"(?:[A-Z]{1,2}|[0-9][A-Z]|[A-Z][0-9])[0-9][A-Z]{1,4}", s)), key=len, default="")
+        if base:
+            stations.append(dict(call=call, country=country, code=code, flag=flag,
+                                 eqsl=call in ag, qrz=base))
+    return dict(kind=kind, stations=stations) if stations else None
+
+
+def cw_contacts_for_state(data, country_lookup, ag):
+    """Enrich a response snapshot, without writing into the audio thread's rows."""
+    data["cwContacts"] = None
+    if data.get("mode") not in ("CW", "CWR") or data.get("transmitting") is not False:
+        return
+    own = data.get("callsign", "")
+    if data.get("cwSkimmer"):
+        data["cwSkimmerRows"] = [
+            dict(row, contacts=cw_contact_info(row.get("transcript") or row.get("text"),
+                                               row.get("calls"), own, country_lookup, ag))
+            for row in data.get("cwSkimmerRows", [])]
+    else:
+        data["cwContacts"] = cw_contact_info(data.get("cwText"), data.get("cwRecognizedCalls"),
+                                            own, country_lookup, ag)
 
 
 class CWSkimmer:
@@ -3240,17 +3519,86 @@ class CWSkimmer:
         self.band = (self.hz >= max(150, pitch - half_width - 50)) & (self.hz <= min(2800, pitch + half_width + 50))
         self.manual = {tone: index+1 for index, tone in enumerate(manual_tones) if tone}
         self.elapsed = 0.0
+        self.candidates = {}
+        self.shift = 0
         for tone in self.manual:
-            self.channels[tone] = (SkimmerCWDecoder(tone), 0)
+            self.channels[tone] = (CWDecoder(tone), 0)
 
-    def feed(self, pcm):
+    def follow_tuning(self, previous, current, side, prior_shift=0):
+        """Predict the audio shift from a small operator tuning step. Never write the VFO."""
+        if self.manual and previous and current and side in ("USB", "LSB"):
+            delta = (previous - current) * (1 if side == "USB" else -1)
+            if abs(delta) <= 300 and abs(prior_shift + delta) <= 300:
+                self.shift = prior_shift + delta
+
+    def track(self, power):
+        # Keys are channel anchors. Only the audio filters and markers move.
+        # Half-second FFT, 2 Hz bins. Reject keying sidelobes on quiet bands.
+        stable = {}
+        minimum = max((self.scan_samples / 4) ** 2, float(power[75:1401].max()) * 1e-5)
+
+        def strongest(centre, radius):
+            lo = max(150, centre - radius + 1) // 2
+            hi = min(2800, centre + radius) // 2
+            peak = lo + int(np.argmax(power[lo:hi+1]))
+            if power[peak] <= max(power[peak-1], power[peak+1], minimum):
+                return None
+            nearby = np.r_[power[peak-60:peak-17], power[peak+18:peak+61]]
+            ratio = power[peak] / max(1.0, float(np.median(nearby)))
+            return (peak, ratio) if ratio >= 20 else None
+
+        for anchor, (decoder, _) in self.channels.items():
+            centre = anchor + self.shift
+            if not 150 <= centre <= 2800:
+                continue
+            best = strongest(centre, 60)
+            if self.manual:
+                # A distant station must never displace a clear local tone.
+                # Stop 15 Hz before the midpoint to the nearest other channel.
+                spacing = min((abs(anchor-k) for k in self.channels if k != anchor), default=300)
+                radius = min(120, spacing // 2 - 15)
+                if radius > 60:
+                    far = strongest(centre, radius)
+                    if far and far[1] >= 100:
+                        # The inner edge can be a keying sideband of the same signal.
+                        same_peak = best and abs(far[0] - best[0]) <= 12
+                        if not best or same_peak or (best[1] < 100 and power[far[0]] > power[best[0]] * 6):
+                            best = far
+            if best is None:
+                continue
+            tone = int(self.hz[best[0]])
+            recent = self.candidates.get(anchor, ())
+            if recent and abs(tone - recent[-1]) > 4:
+                recent = ()
+            recent = stable[anchor] = recent[-2:] + (tone,)
+            # Confirm a wide reacquisition more strictly than a small correction.
+            if len(recent) < (3 if abs(tone-centre) > 60 else 2):
+                continue
+            target = round(statistics.median(recent))
+            if abs(target - decoder.pitch) >= 2:
+                decoder.set_pitch(target)
+            if not self.manual:
+                self.channels[anchor] = (decoder, self.elapsed)
+        self.candidates = stable
+
+    def feed(self, pcm, own="", afc=True):
         self.elapsed += len(pcm) / (2 * RATE)
-        if not self.manual:
+        if not afc:
+            self.candidates.clear()
+            self.shift = 0
+            for tone, (decoder, _) in self.channels.items():
+                decoder.set_pitch(tone)
+        if afc or not self.manual:
             self.pending.extend(pcm)
+        else:
+            self.pending.clear()
         while len(self.pending) >= self.scan_samples * 2:
             samples = np.frombuffer(bytes(self.pending[:self.scan_samples * 2]), dtype="<i2")
             del self.pending[:self.scan_samples * 2]
             power = np.square(np.abs(np.fft.rfft(samples * self.window)))
+            if self.manual:
+                self.track(power)
+                continue
             band = self.band
             floor = max(1.0, float(np.median(power[band])))
             peaks = np.flatnonzero(band & (power > 20 * floor))
@@ -3270,15 +3618,19 @@ class CWSkimmer:
                     continue
                 if len(self.channels) < self.max_channels:
                     # A shorter analysis window preserves short Morse gaps at higher speeds.
-                    self.channels[tone] = (SkimmerCWDecoder(tone), self.elapsed)
+                    self.channels[tone] = (CWDecoder(tone), self.elapsed)
+            if afc:
+                self.track(power)
             self.channels = {tone: (decoder, seen) for tone, (decoder, seen) in self.channels.items()
                              if self.elapsed - seen < 12}
         rows = []
         for tone, (decoder, _) in sorted(self.channels.items()):
             message = decoder.feed(pcm)
             if self.manual or decoder.detected or message:
-                calls = cw_recognized_calls(message)
-                rows.append({"hz": tone, "wpm": decoder.wpm, "text": message[-80:],
+                display, calls = decoder.readout(own)
+                rows.append({"hz": decoder.pitch, "anchorHz": tone, "wpm": decoder.wpm, "text": display[-80:],
+                             "transcript": display,
+                             "rawText": message[-80:], "calls": calls,
                              "call": calls[-1] if calls else "", "channel": self.manual.get(tone, len(rows)+1)})
         if self.manual:
             rows.sort(key=lambda row: row['channel'])
@@ -3327,6 +3679,7 @@ class Station:
         self.transmitter = ic7300_ft8_tx.Transmitter(self, tx_enabled)
         self.msk_tx = ic7300_msk_tx.Controller(self)
         self.ft8_auto = ic7300_ft8_auto.Controller(self)
+        self.cw_directory = ic7300_qrz_xml.Directory()
         self.eqsl = ic7300_eqsl.Service(baud_file.with_name("eqsl.json"), self.ft8_log_contents)
         self.marconi = ic7300_marconi.Roster(baud_file.with_name("marconi-members.json"))
         threading.Thread(target=self.marconi.run, daemon=True).start()
@@ -3376,7 +3729,7 @@ class Station:
         self.antenna_compare = None
         self.js8_chat_file = baud_file.with_name("js8-chat.json")
         self.state = dict(controllerStandby=False, js8Chat=ic7300_js8.load_chat(self.js8_chat_file), antennaOn=None, antennaBaseline=None, antennaComparing=False, antennaMeasuring=False, antennaSwr=last_swr, sstvLastMode=last_sstv_mode, hz=None, rfHz=None, rfPower=None, dataMod=None, transmitting=False, mode=None, filterHz=None, strength=None, ft8=False, rx={}, baud=self.baud, ntp=False, ntpServer="", radio="Lettura CI-V", slot=None, decoding=None, locator=self.locator, callsign=callsign, messages=[],
-                          seconds=0, missed=0, audio="Attesa audio", cwText="", cwWpm=None, cwSkimmer=False, cwSkimmerRows=[], cwSkimmerTones=[None,None], cwPitchHz=600, cwAfc=True, cwAfcStatus="AFC SW · attesa nota", cwAfcTone=None, cwAfcDecodeHz=None, cwAfcVfoHz=None, wsprProfile="Fast", js8Speed="Normal", js8CqOnly=False, js8TxBusy=False,
+                          seconds=0, missed=0, audio="Attesa audio", cwText="", cwRawText="", cwRecognizedCalls=[], cwWpm=None, cwSkimmer=False, cwSkimmerRows=[], cwSkimmerTones=[None,None], cwPitchHz=600, cwAfc=True, cwAfcStatus="AFC SW · attesa nota", cwAfcTone=None, cwAfcDecodeHz=None, cwAfcVfoHz=None, wsprProfile="Fast", js8Speed="Normal", js8CqOnly=False, js8TxBusy=False,
                           cwSkimmerChannel=0, cwSkimmerRevision=0,
                           js8TxRfAvailable=self.js8_tx.rf_available, js8TxStatus="",
                           rttyText="", rttyAfc=True, rttyOffsetHz=0, rttyProfile="AUTO",
@@ -4389,7 +4742,7 @@ class Station:
             self.update(rfHz=None if trv is None else trv * 1_000_000)
             return actual
 
-    def rbn_cw_peak(self, pitch=None):
+    def rbn_cw_peak(self, pitch=None, filter_hz=None):
         # A CW character may contain silence. Collect independent short
         # windows and require a recurrent narrow peak, ignoring silent ones.
         samples = bytearray()
@@ -4403,19 +4756,33 @@ class Station:
                     if number > sequence:
                         samples.extend(chunk)
                 sequence = self.audio_sequence
-        return self.rbn_cw_peak_samples(np.frombuffer(samples, dtype="<i2"), pitch)
+        return self.rbn_cw_peak_samples(np.frombuffer(samples, dtype="<i2"), pitch, filter_hz)
 
     @staticmethod
-    def rbn_cw_peak_samples(samples, pitch=None):
+    def rbn_cw_peak_samples(samples, pitch=None, filter_hz=None):
         width = int(RATE * .12)
         freq = np.fft.rfftfreq(8192, 1/RATE)
-        band = np.flatnonzero((freq >= (350 if pitch is None else pitch-160)) & (freq <= (850 if pitch is None else pitch+160)))
+        # RBN uses its fixed search interval. For software AFC, cover the
+        # receiver filter, including tones more than 160 Hz from the sidetone.
+        radius = min(450, max(160, (filter_hz or 500) // 2))
+        low, high = (350, 850) if pitch is None else (max(150, pitch-radius), pitch+radius)
+        band = np.flatnonzero((freq >= low) & (freq <= high))
+        window = np.hanning(width)
         estimates = []
         for offset in range(0, len(samples)-width+1, width//2):
             segment = samples[offset:offset+width].astype(float)
-            power = np.abs(np.fft.rfft(segment * np.hanning(width), n=8192))
+            power = np.abs(np.fft.rfft(segment * window, n=8192))
             peak = int(band[np.argmax(power[band])])
             floor = max(float(np.median(power[band])), 1.0)
+            if pitch is not None:
+                # The highest bin inside a clipped window can be the slope of
+                # an out-of-band signal. Check both sides in the original FFT.
+                if power[peak] <= max(power[peak-1], power[peak+1]):
+                    continue
+                if power[peak] < max(power[peak-10], power[peak+10]) * 1.5:
+                    continue
+                nearby = np.r_[power[peak-72:peak-20], power[peak+21:peak+73]]
+                floor = max(floor, float(np.median(nearby)))
             if power[peak] >= floor * 5 and power[peak] >= 100:
                 estimates.append(float(freq[peak]))
         if len(estimates) < 3:
@@ -4446,16 +4813,16 @@ class Station:
             hz = state["hz"]
             if not hz:
                 continue
-            current_context = (hz, state["mode"], pitch)
+            current_context = (hz, state["mode"], pitch, state.get("filterHz"))
             if current_context != context:
                 context = current_context
                 previous = None
                 self.update(cwAfcDecodeHz=None, cwAfcVfoHz=None, cwAfcTone=None)
-            tone = self.rbn_cw_peak(pitch)
+            tone = self.rbn_cw_peak(pitch, state.get("filterHz"))
             with self.lock:
                 current = self.state
                 if (not current.get("cwAfc") or current.get("transmitting") is not False
-                        or (current.get("hz"), current.get("mode"), current.get("cwPitchHz")) != context):
+                        or (current.get("hz"), current.get("mode"), current.get("cwPitchHz"), current.get("filterHz")) != context):
                     continue
                 tracked = current.get("cwAfcDecodeHz")
                 if tone is None:
@@ -4463,7 +4830,7 @@ class Station:
                     current["cwAfcStatus"] = f"AFC SW · mantiene {tracked} Hz" if tracked else "AFC SW · attesa nota"
                     continue
                 current["cwAfcTone"] = tone
-                if (tracked is not None and abs(tone-tracked) <= 5):
+                if tracked is not None and abs(tone-tracked) <= 2:
                     previous = None
                     current["cwAfcStatus"] = f"AFC SW · {tracked} Hz"
                     continue
@@ -4620,23 +4987,25 @@ class Station:
                 latest = self.audio_sequence
             with self.lock:
                 state = self.state.copy()
-            active = (state.get("mode"), state.get("hz"), state.get("filterHz"), state.get("cwPitchHz"), tuple(state.get("cwSkimmerTones", ())))
+            active = (state.get("mode"), state.get("hz"), state.get("filterHz"), state.get("cwPitchHz"), tuple(state.get("cwSkimmerTones", ())), state.get("cwSkimmerRevision"))
             if not (state.get("cwSkimmer") and state.get("transmitting") is False and active[0] in ("CW", "CWR")):
                 active = None
             discontinuity = bool(chunks and chunks[0][0] != sequence + 1)
             sequence = latest
-            if active != session or discontinuity or not chunks:
+            afc = bool(state.get("cwAfc"))
+            if active != session or discontinuity:
+                old = skimmer
+                skimmer = CWSkimmer(active[3] or 600, active[2], active[4]) if active else None
+                if (afc and old and skimmer and active[0] == session[0] and active[2:] == session[2:]):
+                    skimmer.follow_tuning(session[1], active[1], state.get("cwSide"), old.shift)
                 session = active
-                skimmer = CWSkimmer(active[3] or 600, active[2], active[4]) if active and chunks else None
                 self.update(cwSkimmerRows=[])
-            if active is not None and chunks:
-                if skimmer is None:
-                    skimmer = CWSkimmer(active[3] or 600, active[2], active[4])
-                rows = skimmer.feed(b"".join(chunk for _, chunk in chunks))
+            if skimmer is not None and chunks:
+                rows = skimmer.feed(b"".join(chunk for _, chunk in chunks), state.get("callsign", ""), afc)
                 with self.lock:
                     current = self.state
                     if (current.get("cwSkimmer") and current.get("transmitting") is False and
-                            (current.get("mode"), current.get("hz"), current.get("filterHz"), current.get("cwPitchHz"), tuple(current.get("cwSkimmerTones", ()))) == active):
+                            (current.get("mode"), current.get("hz"), current.get("filterHz"), current.get("cwPitchHz"), tuple(current.get("cwSkimmerTones", ())), current.get("cwSkimmerRevision")) == active):
                         current["cwSkimmerRows"] = rows
 
     def capture_slots(self):
@@ -4687,6 +5056,7 @@ class Station:
                         with self.lock:
                             mode, hz = self.state["mode"], self.state["hz"]
                             cw_pitch = self.state["cwPitchHz"]
+                            cw_own = self.state.get("callsign", "")
                             cw_decode_pitch = cw_pitch
                             if self.state.get("cwAfc") and self.state.get("cwAfcVfoHz") == hz:
                                 cw_decode_pitch = self.state.get("cwAfcDecodeHz") or cw_pitch
@@ -4710,13 +5080,15 @@ class Station:
                                             abs((session[1] or 0)-(cw_session[1] or 0))<=45)
                             if not tracking:
                                 cw_decoder = CWDecoder(cw_decode_pitch)
-                                self.update(cwText="", cwWpm=None)
+                                self.update(cwText="", cwRawText="", cwRecognizedCalls=[], cwWpm=None)
                             cw_session = session
                         if session is not None:
                             if cw_decoder.pitch != cw_decode_pitch:
                                 cw_decoder.set_pitch(cw_decode_pitch)
-                            text = cw_decoder.feed(chunk)
-                            self.update(cwText=text, cwWpm=cw_decoder.wpm)
+                            raw = cw_decoder.feed(chunk)
+                            text, calls = cw_decoder.readout(cw_own)
+                            self.update(cwText=text, cwRawText=raw[-180:],
+                                        cwRecognizedCalls=calls, cwWpm=cw_decoder.wpm)
                         session = (mode, hz, rtty_afc, rtty_profile) if mode in RTTY_MODES else None
                         if session != rtty_session:
                             rtty_decoder = RTTYDecoder(reverse=mode == "RTTYR", afc=rtty_afc, profile=rtty_profile) if session else None
@@ -4803,7 +5175,7 @@ class Station:
                                 self.state["missed"] += 1
                     slot += len(pcm) / (RATE * 2)
             except (OSError, RuntimeError) as error:
-                self.update(audio=str(error), cwText="", cwWpm=None, cwSkimmerRows=[], rttyText="", rttyOffsetHz=0)
+                self.update(audio=str(error), cwText="", cwRawText="", cwRecognizedCalls=[], cwWpm=None, cwSkimmerRows=[], rttyText="", rttyOffsetHz=0)
                 with self.audio_ready:
                     self.audio_chunks.clear()
                 with self.lock:
@@ -5121,6 +5493,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             page = PAGE.replace('<html lang="it">', f'<html lang="{lang}">', 1).replace('DYE-Controller V1.0', 'DYE-Controller V'+ic7300_updates.VERSION)
             page = page.replace("const uiLocale='it', uiLabels={};", browser_language_script(lang), 1)
             self.send_data(200, "text/html; charset=utf-8", page.encode())
+        elif self.path.startswith("/cw-qrz-photo/"):
+            image = self.server.station.cw_directory.photo(self.path)
+            self.send_data(200 if image else 404, "image/jpeg", image or b"",
+                           (("X-Content-Type-Options", "nosniff"),))
         elif self.path == "/updates":
             self.send_data(200, "text/html; charset=utf-8", ic7300_updates.PAGE.encode())
         elif self.path == "/updates.json":
@@ -5300,7 +5676,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 data["ft8AutoSettings"] = station.ft8_auto.settings.copy()
                 data["ft8AutoTotal"] = sum(row.get("MODE") == "FT8" for row in ic7300_minilog.read_records(station.ft8_log_contents()))
                 own=data.get("callsign","")
-                data["cwRecognizedCalls"] = cw_recognized_calls(data.get("cwText", ""), own) if data.get("mode") in ("CW", "CWR") else []
+                if data.get("mode") not in ("CW", "CWR"):
+                    data["cwRecognizedCalls"] = []
+                cw_contacts_for_state(data, station.station_country, station.eqsl.ag)
+                station.cw_directory.decorate(data)
                 data["eqslTextCalls"]=station.eqsl.text_calls(data.get("cwText","") if data.get("mode") in ("CW","CWR") else data.get("rttyText","") if data.get("mode") in RTTY_MODES else "",own)
                 data["eqslJs8Calls"]=station.eqsl.known_calls(" ".join(str(r.get("call","")) for r in data.get("js8Rows",[])),own)
                 data["eqslAprsCalls"]=station.eqsl.known_calls(" ".join(str(r.get("call","")).split("-")[0] for r in data.get("aprsRows",[])),own)
@@ -5584,6 +5963,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                             raise ValueError(f"Tono fuori spettro CW ({low}–{high} Hz)")
                         tones = list(state.get("cwSkimmerTones", [None, None]))
                         other = 2-channel
+                        if tones[other] is not None and state.get("cwAfc"):
+                            # A new pick must keep the other channel on its actual tone.
+                            tones[other] = next((r["hz"] for r in state.get("cwSkimmerRows", [])
+                                                 if r["channel"] == other+1), tones[other])
                         if tones[other] is None:
                             candidates = [row['hz'] for row in state.get('cwSkimmerRows', []) if low <= row['hz'] <= high and abs(row['hz']-tone) >= 150]
                             fallback = max((low, high), key=lambda value: abs(value-tone))

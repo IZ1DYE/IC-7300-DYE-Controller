@@ -50,7 +50,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update
 packages=(python3 python3-numpy python3-pil python3-serial python3-dbus python3-gi python3-gi-cairo python3-cairo python3-requests libhamlib-utils wsjtx wsjtx-data direwolf alsa-utils network-manager iw dnsmasq-base avahi-daemon openssl sudo libfftw3-single3 libcurl4t64 libqt5core5t64 libqt6core6t64 libgfortran5 tesseract-ocr tesseract-ocr-eng fonts-dejavu-core fonts-dejavu-mono)
 if [ "$headless" = 0 ]; then
-    packages+=(rpd-wayland-core lightdm labwc wlopm gir1.2-gtk-3.0 gir1.2-webkit2-4.1 pipewire-pulse)
+    packages+=(rpd-wayland-core lightdm labwc wlopm gir1.2-gtk-3.0 gir1.2-webkit2-4.1 pipewire-pulse libqrencode4)
 fi
 apt-get install -y "${packages[@]}"
 if ! id "$app_user" >/dev/null 2>&1; then

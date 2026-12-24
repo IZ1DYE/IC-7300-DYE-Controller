@@ -23,6 +23,7 @@
   "@type": "SoftwareApplication",
   "name": "IC-7300 DYE Controller",
   "applicationCategory": "UtilitiesApplication",
+  "softwareVersion": "1.1.8",
   "operatingSystem": "Raspberry Pi OS 13 Trixie (32-bit)",
   "description": "Software gratuito per Icom IC-7300: controller touch e web su Raspberry Pi, CI-V USB, FT8, CW, RBN, SSTV, DX Cluster e supporto transverter.",
   "url": "https://iz1dye.github.io/IC-7300-DYE-Controller/",
@@ -54,11 +55,17 @@
     </section>
     <section id="radio-control"><h2>Controllare l’Icom IC-7300 dal Raspberry Pi</h2><p>Il DYE Controller è un software gratuito per radioamatori che utilizzano l’Icom IC-7300 (anche scritto IC7300). Il Raspberry Pi si collega alla radio tramite USB per il controllo CI-V e l’audio digitale. Dal pannello si possono modificare frequenza, VFO, modo operativo e memorie, osservare il waterfall e utilizzare i decoder integrati.</p><div class="cards"><article><h3>Controller touchscreen per IC-7300</h3><p>Interfaccia locale per display touch, con esempi reali da 3,5 e 10 pollici.</p></article><article><h3>Controllo web della radio</h3><p>Accedi al controller tramite browser da PC, tablet o smartphone sulla rete locale, anche senza display sul Raspberry Pi.</p></article><article><h3>Software radioamatoriale open source</h3><p>Programma gratuito con licenza GPLv3, installer e documentazione su GitHub.</p></article></div></section>
     <section id="features"><h2>Funzioni principali</h2><div class="cards"><article><h3>FT8 RX/TX</h3><p>Decodifica live, waterfall, slot UTC e sequenza QSO automatica.</p></article>
-<article><h3>CW e RBN</h3><p>Decoder Morse con AFC, Reverse Beacon Network e DX Cluster.</p></article>
+<article><h3>CW e RBN</h3><p>CW singolo e Skimmer con AFC, schede QRZ per i due corrispondenti, RBN e DX Cluster.</p></article>
 <article><h3>Modi digitali</h3><p>FT4, WSPR, MSK144, JS8Call, RTTY, SSTV e APRS.</p></article>
 <article><h3>8 m, 4 m e transverter</h3><p>Preset 40,680 e 70,154 MHz e gestione di transverter esterni fino a 24 GHz.</p></article>
 <article><h3>Web e touchscreen</h3><p>VFO A/B, split, memorie, accordatore e controllo da PC, tablet e smartphone.</p></article>
 <article><h3>Logbook</h3><p>Mini-log ADIF, eQSL e QRZ Logbook con account personali.</p></article></div></section>
+    <section class="details" id="cw-skimmer">
+      <div><h2>V1.1.8 · Due QSO in contemporanea</h2><p>Seleziona CW1 e CW2 sul waterfall. Il decoder separa i messaggi e i nominativi dei due segnali. Durante un CQ compare la stazione che chiama. In un QSO puoi seguire entrambi i corrispondenti.</p><p>Sul touch Spotpear da 10 pollici scorri in orizzontale per scambiare CW RX e spettro. Tocca una scheda per il codice QR. Sul web seleziona il nominativo per aprire il profilo. QRZ XML può aggiungere nome, QTH e foto quando disponibili.</p>
+        <a class="text-link" href="https://github.com/IZ1DYE/IC-7300-DYE-Controller/blob/main/docs/CW-QRZ-XML.md">Guida a CW e QRZ XML</a>
+      </div>
+      <figure><a href="screenshots/cw-skimmer-qso-demo.png"><img loading="lazy" src="screenshots/cw-skimmer-qso-demo.png" width="1152" height="1124" alt="CW1 e CW2 con due QSO simulati a 600 e 1.100 Hz"></a><figcaption>Esempio illustrato con due segnali simulati e quattro profili di fantasia. Verde per CW1 a 600 Hz, blu per CW2 a 1.100 Hz.</figcaption></figure>
+    </section>
     <section id="screenshots"><h2>Il controller in funzione</h2><div class="gallery"><figure><a href="screenshots/ft8-rx-live-touch.png"><img loading="lazy" src="screenshots/ft8-rx-live-touch.png" alt="FT8 RX live sul pannello touch"></a><figcaption>FT8 RX live sul pannello touch</figcaption></figure>
 <figure><a href="screenshots/ft8-tx-touch.png"><img loading="lazy" src="screenshots/ft8-tx-touch.png" alt="FT8 TX, selezione del messaggio e tono"></a><figcaption>FT8 TX, selezione del messaggio e tono</figcaption></figure>
 <figure><a href="screenshots/ft8-globe-flags-links-example.png"><img loading="lazy" src="screenshots/ft8-globe-flags-links-example.png" alt="Globo FT8 con bandierine e linee, esempio"></a><figcaption>Globo FT8 con bandierine e linee, esempio</figcaption></figure>
@@ -75,4 +82,3 @@
   <footer>73 de IZ1DYE Michele · <a href="https://github.com/IZ1DYE/IC-7300-DYE-Controller">GitHub</a> · <a href="https://paypal.me/IZ1DYE">Contributo volontario</a></footer>
 </body>
 </html>
-

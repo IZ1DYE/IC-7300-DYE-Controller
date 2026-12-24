@@ -6,7 +6,9 @@
 
 Utilizzare Raspberry Pi Imager e selezionare Raspberry Pi OS 13 Trixie a 32 bit. Impostare nome host, utente locale `ic7300`, una propria password, Wi-Fi e accesso SSH. È necessaria una connessione Internet per scaricare i pacchetti APT.
 
-Il pacchetto include binari armhf. Verificato su Raspberry Pi 3 e su Raspberry Pi Zero 2 W Rev 1.0 con microSD nuova, Raspberry Pi OS 13 Trixie 32 bit e connessione Wi-Fi. Se si utilizzano più controller, scegliere un nome host diverso per ogni Raspberry oppure accedere tramite il suo indirizzo IP.
+Il pacchetto include binari armhf. I precedenti test di installazione sono stati eseguiti su Raspberry Pi 3 e su Raspberry Pi Zero 2 W Rev 1.0 con microSD nuova, Raspberry Pi OS 13 Trixie 32 bit e connessione Wi-Fi. Se si utilizzano più controller, scegliere un nome host diverso per ogni Raspberry oppure accedere tramite il suo indirizzo IP.
+
+Per la V1.1.8 consulta le [verifiche del pacchetto](LICENSE-AUDIT-v1.1.8.md) e la [guida a CW e QRZ](CW-QRZ-XML.md).
 
 ## 2. Trasferimento e installazione
 
@@ -50,20 +52,22 @@ Configurazione Wi-Fi HTTPS: `https://IP_RASPBERRY:8443/` con certificato locale 
 
 L'hotspot è disattivato inizialmente. Dopo l'attivazione, il pannello è raggiungibile da `http://10.42.0.1:8080/`. La password generata può essere letta localmente da un amministratore con `sudo cat /etc/ic7300/hotspot-password`.
 
-Configurare eventuali account QRZ ed eQSL dal Mini-log.
+Configura eQSL e la chiave QRZ Logbook nel Mini-log.
 
 Per il feed RBN ufficiale impostare il proprio nominativo radioamatoriale. Il feed attende il login valido e gli spot vengono aggiornati periodicamente.
+
+Nella V1.1.8 il pulsante **QRZ** vicino a **Wi-Fi** apre il Callbook XML su `https://IP_RASPBERRY:8443/qrz`. È facoltativo e separato dal Mini-log. Prima di inserire credenziali verifica il certificato come indicato nella [guida a CW e QRZ](CW-QRZ-XML.md).
 
 ## Collaudo Zero 2 W (V1.1.5)
 
 Installazione da nuova SD, riavvio, accesso Wi-Fi e verifica degli aggiornamenti senza token completati. Il rendering software è stato verificato sia a 480×320 sia a 1024×600. Su campioni WAV offline, FT8 ha decodificato 20 messaggi in 7,22 s, FT4 16 messaggi in 3,38 s e WSPR Fast 8 beacon in 10,26 s. Anche CW, RTTY, SSTV, MSK144, JS8Call nelle quattro velocità e APRS AFSK 300 baud hanno prodotto decodifiche valide. Il collaudo RF/CI-V, audio USB e touch fisico sullo Zero 2 W è ancora da effettuare; le prestazioni MULTI JS8Call in ascolto continuo richiedono una verifica dedicata.
 
-## 5. Integrità
+## 5. Integrità della V1.1.8
 
 SHA-256 dell'installer:
 
 ```text
-219ba5e703c2de565a2f6c6e3424c4008158052bfe6c5d9356b55c9905859446
+7939059ba4e59b0752e4b4e7841305536bb21375c163df68d6de9d488cb9624c
 ```
 
 La modalità --verify verifica il payload incorporato. L'installazione conserva i dati già presenti e non abilita automaticamente la trasmissione RF.

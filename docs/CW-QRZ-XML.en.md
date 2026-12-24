@@ -1,0 +1,65 @@
+# IC-7300 DYE Controller · CW reception and QRZ
+
+[Italiano](CW-QRZ-XML.md) · [README](../README.en.md) · [Screenshots](SCREENSHOTS.md#cw-rx)
+
+## Choose the signals and layout
+
+Single-channel CW uses the same decoder as CW Skimmer and retains software AFC. In **Auto**, the Skimmer follows up to four signals. To follow two signals manually, select **CW1** and tap a peak in the audio spectrum or waterfall. Select **CW2** and tap a different peak. The markers show audio frequencies. The VFO stays in place. Select **Auto** to clear manual selection.
+
+On the 10-inch Spotpear, switch to CW or CW-R reception, close any open panels and return to the audio spectrum. Swipe horizontally or tap **⇄** to swap **CW RX** and the spectrum. Repeat to restore the previous layout. Avoid the level slider when swiping. The 3.5-inch Kuman shows callsigns as text in the Skimmer rows.
+
+## Read the station cards
+
+In `Q2DEMO DE Q1DEMO`, Q1DEMO is calling Q2DEMO. The two fictional callsigns illustrate a directed exchange. The decoder can show both cards once it detects a word break or `=` after the second callsign. It can also recognise an exchange sent without spaces. During a CQ or an incomplete exchange the decoder looks for two consistent readings. A new CQ clears the previous pair. Each channel keeps its own text and contacts. Check uncertain callsigns by ear before logging.
+
+The country is inferred from the local prefix table. The eQSL badge indicates an exact match in the available AG list. A missing badge can also mean the list is unavailable. On the web select a callsign or the **QRZ** button in its row. On the 10-inch Spotpear tap the row or its compact QRZ button, scan the QR code with a phone and close the card with **X**. If the code is missing, see the [update guide](UPDATES.md) for the optional system library.
+
+## Optional name, QTH and picture
+
+QRZ XML is off by default. The controller works without an account and makes no purchases. XML lookups use your QRZ account credentials. Keep your Logbook API key separate. Names, locations and pictures depend on what QRZ returns for your account and the station. See the [XML specification](https://docs.qrz.com/development/xml-spec/) and [Callbook service](https://www.qrz.com/page/xml_data.html).
+
+### Set up from the browser
+
+1. After an update, refresh with **Ctrl+F5**. Select **QRZ** beside **Wi-Fi** in the top bar or use the configuration link in CW RX.
+2. Check that the address is `https://PI_IP:8443/qrz`, replacing `PI_IP` with your Raspberry Pi address. The panel shares the Wi-Fi service certificate. If the browser warns you about it, compare its SHA-256 fingerprint with the output of `openssl x509 -in ~/.config/ic7300-web/wifi-cert.pem -noout -fingerprint -sha256` on the Pi. If you cannot verify the device, use SSH.
+3. Enter your QRZ callsign and password. **Check login** tests them without saving. **Verify and save** stores them only after a successful login. Limited access can still provide some profile fields.
+4. Close with **X**. Allow a few seconds for the decoder to load the settings. Single-channel CW and each Skimmer channel can now show **Name**, **QTH** and a thumbnail when available.
+
+The form never sends a saved password back to the browser. To replace the account, also enter the password previously saved on this Pi. To remove it, enter only the saved password and choose **Disable and remove**. If you have lost it, use `--disable` over SSH and set up access again. This only removes the local configuration.
+
+### Set up from the 10-inch Spotpear
+
+Tap **QRZ** between **Wi-Fi** and the update arrow. Use the on-screen keyboard to enter the credentials and check or save them. The touch panel shares the account with the web interface. The password stays masked. Closing with **X** clears the fields. The panel closes automatically after three minutes of inactivity. To remove the account, enter the previously saved password and confirm removal.
+
+### Set up over SSH
+
+From PowerShell, replace `PI_IP` with your Raspberry Pi address and run
+
+```powershell
+ssh -t ic7300@PI_IP "python3 ~/ic7300_qrz_xml.py --configure"
+```
+
+The first prompt may be for the Pi login. Enter QRZ credentials only when prompted by the configuration program. Keep passwords out of command arguments, chat and URLs.
+
+## Data on the Raspberry Pi
+
+The program stores credentials in plain text in `~/.config/ic7300-web/qrz-xml.json` with mode `0600`. The service user and system administrator can read it. Exclude it from shared backups and exports. When enabled, XML lookup sends confirmed callsigns to QRZ over HTTPS. The in-memory cache holds up to 24 cards for 15 minutes. Anyone who can access the panel may see names, locations and pictures. Use a trusted local network.
+
+## Pictures and thumbnails
+
+The controller uses the main profile picture when QRZ supplies a usable `image` field. With XML enabled, if the picture is missing you can put a public HTTPS link on one line in `~/.config/ic7300-web/qrz-photos/<CALL>.url`. Use the uppercase base callsign. The path on `cdn-bio.qrz.com` must match the callsign. The controller checks the path and does not scrape biography pages. Update the link if the station changes its picture.
+
+For a local alternative, put an image you can use in `~/.config/ic7300-web/qrz-photos/`. Use an uppercase base callsign and a lowercase extension, such as `Q1DEMO.jpg`. JPEG and PNG files up to 2 MiB and 6 megapixels are supported. These pictures work without XML. The web panel marks them as local and receives a thumbnail without the original metadata. A valid QRZ image takes priority. To remove a local image, delete its file and close the open card. Cached pictures expire within 15 minutes.
+
+Select the thumbnail on the web to enlarge it, then close with **X**. Tap the station row on the Spotpear for the picture and QR code. The image keeps its aspect ratio.
+
+## Check status or disable lookups
+
+Run the first command on the Pi to check local settings without logging in. The second command removes the local XML credentials and stops lookups.
+
+```sh
+python3 ~/ic7300_qrz_xml.py --status
+python3 ~/ic7300_qrz_xml.py --disable
+```
+
+Country, local pictures and manual QRZ links remain available. CW reception continues during timeouts and missing results. If sign-in fails, reconfigure access in the QRZ panel or over SSH.

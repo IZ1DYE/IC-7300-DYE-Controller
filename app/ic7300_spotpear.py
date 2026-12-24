@@ -1,7 +1,11 @@
 """Native 1024×600 interface for the Spotpear display."""
 import base64
+import ctypes
+from functools import lru_cache
+import gettext
 import io
 import json
+import re
 import threading
 import time
 import urllib.error
@@ -35,6 +39,7 @@ TRACE = "#ff9575"
 FONTS = Path("/usr/share/fonts/truetype/dejavu")
 LABEL = ImageFont.truetype(str(FONTS / "DejaVuSans.ttf"), 14)
 SMALL = ImageFont.truetype(str(FONTS / "DejaVuSans.ttf"), 12)
+STAMP = ImageFont.truetype(str(FONTS / "DejaVuSans.ttf"), 11)
 TITLE = ImageFont.truetype(str(FONTS / "DejaVuSans-Bold.ttf"), 19)
 MONO = ImageFont.truetype(str(FONTS / "DejaVuSansMono.ttf"), 15)
 DIGITS = ImageFont.truetype(str(FONTS / "DejaVuSansMono-Bold.ttf"), 74)
@@ -47,6 +52,65 @@ def bounded(text, font, max_width):
     while text and font.getlength(text + "…") > max_width:
         text = text[:-1]
     return text + "…"
+
+
+def cw_profile_fields(profile):
+    return [(label, profile[key]) for label, key in (("Name:", "name"), ("QTH:", "qth"))
+            if profile.get(key)]
+
+
+def draw_cw_fields(out, fields, left, y, width, font, step):
+    indent = round(font.getlength("Name:")) + 6
+    for label, value in fields:
+        out.text((left,y),label,fill=CYAN,font=font,anchor="lm")
+        out.text((left+indent,y),bounded(value,font,width-indent),fill=TEXT,font=font,anchor="lm")
+        y += step
+
+
+def fitted_photo(photo, width, height):
+    """Keep scaled copies on the cached station image, outside the audio loop."""
+    cache = photo.info.setdefault("dye_profile_sizes", {})
+    size = (width, height)
+    if size not in cache:
+        scaled = photo.copy()
+        scaled.info.clear()
+        scaled.thumbnail(size, Image.Resampling.LANCZOS)
+        cache[size] = scaled
+    return cache[size]
+
+
+@lru_cache(maxsize=5)
+def country_labels(language):
+    return gettext.translation("iso_3166-1", languages=[language], fallback=True)
+
+
+@lru_cache(maxsize=8)
+def qrz_image(url):
+    """Render a QR code locally on demand. A plain link remains available without the library."""
+    class Code(ctypes.Structure):
+        _fields_ = [("version", ctypes.c_int), ("width", ctypes.c_int),
+                    ("data", ctypes.POINTER(ctypes.c_ubyte))]
+    try:
+        lib = ctypes.CDLL("libqrencode.so.4")
+        lib.QRcode_encodeString8bit.argtypes = [ctypes.c_char_p, ctypes.c_int, ctypes.c_int]
+        lib.QRcode_encodeString8bit.restype = ctypes.POINTER(Code)
+        lib.QRcode_free.argtypes = [ctypes.POINTER(Code)]
+        lib.QRcode_free.restype = None
+    except (OSError, AttributeError):
+        return None
+    ptr = lib.QRcode_encodeString8bit(url.encode("ascii"), 0, 1)
+    if not ptr:
+        return None
+    try:
+        size = ptr.contents.width
+        if not 21 <= size <= 177:
+            return None
+        pixels = bytes(0 if bit & 1 else 255 for bit in ptr.contents.data[:size*size])
+    finally:
+        lib.QRcode_free(ptr)
+    image = ImageOps.expand(Image.frombytes("L", (size, size), pixels), 4, fill=255)
+    side = (232 // image.width) * image.width
+    return image.resize((side, side), Image.Resampling.NEAREST)
 
 
 class PanelDraw:
@@ -188,7 +252,10 @@ class RbnScreen:
                f"{start+1}–{min(start+self.SPLIT_ROWS,len(self.spots))} / {len(self.spots)}")
         out.text((829,550),bounded(status,SMALL,215),fill={"ok":MINT,"wait":AMBER,"error":RED}.get(self.tune_state,MUTED),font=SMALL,anchor="mm")
 
-        out.text((829,570),bounded(("AFC ON · "+str(state.get("cwAfcStatus",""))) if state.get("cwAfc") else "AFC OFF",SMALL,215),fill=CYAN,font=SMALL,anchor="mm")
+        status = str(state.get("cwAfcStatus",""))
+        if state.get("cwSkimmer"):
+            status = " ".join(f"CW{r['channel']} {r['hz']}" for r in state.get("cwSkimmerRows", [])[:2])
+        out.text((829,570),bounded(("AFC ON · "+status) if state.get("cwAfc") else "AFC OFF",SMALL,215),fill=CYAN,font=SMALL,anchor="mm")
 
     def __init__(self, base):
         self.base = base
@@ -676,7 +743,172 @@ class RfScreen:
         out.text((235,331),bounded(self.status,SMALL,329),fill=MINT,font=SMALL,anchor="lm")
 
 
+class QrzSettings:
+    """Modal QRZ form. Consume every tap without passing events to the radio."""
+    CLOSE = (917, 65, 984, 108)
+    CHECK = (31, 522, 255, 574)
+    SAVE = (266, 522, 554, 574)
+    REMOVE = (683, 522, 990, 574)
+
+    def __init__(self, status):
+        import ic7300_qrz_panel as panel
+        self.labels = panel.LABELS.get(current_language(), panel.LABELS["en"])
+        self.fields = dict(username="", password="", previous="")
+        self.selected = "username"
+        self.layout = "ABC"
+        self.enabled = bool(status and status not in ("off", "config"))
+        self.busy = self.confirming = False
+        self.message = "config" if status == "config" else ""
+        self.last = time.monotonic()
+
+    def clear(self):
+        for key in self.fields:
+            self.fields[key] = ""
+        self.selected, self.layout = "username", "ABC"
+        self.confirming = False
+
+    def inputs(self):
+        if self.enabled:
+            yield "username", "user", (32, 146, 305, 192)
+            yield "password", "password", (317, 146, 621, 192)
+            yield "previous", "current", (633, 146, 990, 192)
+        else:
+            yield "username", "user", (32, 146, 444, 192)
+            yield "password", "password", (456, 146, 990, 192)
+
+    def keys(self):
+        import string
+        grid = {"ABC": string.ascii_uppercase, "abc": string.ascii_lowercase,
+                "123/!": string.punctuation}[self.layout]
+        chars = grid + string.digits[:36-len(grid)]
+        for idx, char in enumerate(chars):
+            x, y = 32 + idx % 9 * 85, 248 + idx // 9 * 65
+            yield char, (x, y, x+77, y+57)
+        for idx, char in enumerate(("ABC", "abc", "123/!", "⌫")):
+            y = 248 + idx*65
+            yield char, (798, y, 990 if idx != 3 else 889, y+57)
+        yield " ", (899, 443, 990, 500)
+
+    def submit(self, action):
+        import ic7300_qrz_panel as panel
+        data = {"action": action}
+        if action != "disable":
+            if not self.fields["username"].strip() or not self.fields["password"]:
+                self.message = "invalid"
+                return
+            data.update(username=self.fields["username"], password=self.fields["password"])
+        if self.enabled and action != "check":
+            if not self.fields["previous"]:
+                self.message = "previous"
+                self.selected, self.layout = "previous", "abc"
+                return
+            data["previous"] = self.fields["previous"]
+        if action == "disable" and not self.confirming:
+            self.confirming = True
+            self.message = "confirm"
+            return
+        self.confirming = False
+        self.busy, self.message = True, "pending"
+
+        def run():
+            try:
+                code, result = panel.update(data)
+                if code == 200 and action != "check":
+                    self.enabled = action == "save"
+                    self.clear()
+                if code != 200:
+                    self.fields["password"] = self.fields["previous"] = ""
+                self.message = result
+            except Exception:
+                self.clear()
+                self.message = "network"
+            finally:
+                data.clear()
+                self.last = time.monotonic()
+                self.busy = False
+        threading.Thread(target=run, daemon=True, name="qrz-settings").start()
+
+    def tap(self, x, y):
+        self.last = time.monotonic()
+        if self.busy:
+            return True
+        def hit(box):
+            return RbnScreen.contains(box, x, y)
+        if hit(self.CLOSE):
+            self.clear()
+            return False
+        if self.enabled and hit(self.REMOVE):
+            self.submit("disable")
+            return True
+        self.confirming, self.message = False, ""
+        if hit(self.CHECK) or hit(self.SAVE):
+            self.submit("check" if hit(self.CHECK) else "save")
+            return True
+        for key, _, box in self.inputs():
+            if hit(box):
+                self.selected = key
+                self.layout = "ABC" if key == "username" else "abc"
+                return True
+        for char, box in self.keys():
+            if not hit(box):
+                continue
+            field = self.selected
+            if char == "⌫":
+                self.fields[field] = self.fields[field][:-1]
+            elif len(char) > 1:
+                self.layout = char
+            elif len(self.fields[field]) < (80 if field == "username" else 256):
+                self.fields[field] += char
+            break
+        return True
+
+    def draw(self, out):
+        labels = self.labels
+        it = current_language() == "it"
+        def button(box, text, active=False, danger=False):
+            x, y, r, b = box
+            bg = "#713542" if danger else "#1a62a4" if active else "#192f44"
+            edge = RED if danger else CYAN if active else "#406282"
+            out.rounded_rectangle(box, 9, fill=bg, outline=edge)
+            out.text(((x+r)//2,(y+b)//2), text, fill=TEXT, font=TITLE, anchor="mm")
+        out.rounded_rectangle((20,56,1004,588),12,fill=SURFACE,outline=LINE)
+        out.text((33,86),labels["title"],font=TITLE,fill=CYAN,anchor="lm")
+        out.text((228,86),"QRZ XML Callbook   ·   "+labels["enabled" if self.enabled else "off"],
+                 font=LABEL,fill=MINT if self.enabled else MUTED,anchor="lm")
+        button(self.CLOSE,"X")
+        for key, label, box in self.inputs():
+            x, y, right, bottom = box
+            active = self.selected == key
+            out.text((x+1,y-17),labels[label],font=LABEL,fill=CYAN if active else TEXT,anchor="lm")
+            out.rounded_rectangle(box,7,fill=INSET,outline=CYAN if active else LINE,width=2)
+            text = self.fields[key]
+            if key != "username":
+                text = "•"*len(text)
+            text = text[-((right-x-40)//10):] + ("│" if active else "")
+            out.text((x+12,y+23),text,font=MONO,fill=TEXT,anchor="lm")
+        code = self.message
+        info = labels[code] if code else labels["currentHint" if self.enabled else "intro"]
+        color = MINT if code.startswith(("saved","checked","removed")) else AMBER if code else MUTED
+        out.text((33,219),bounded(info,LABEL,952),fill=color,font=LABEL,anchor="lm")
+        for char, box in self.keys():
+            button(box, ("Spazio" if it else "Space") if char == " " else char, self.layout==char)
+        button(self.CHECK,labels["check"])
+        button(self.SAVE,labels["save"],True)
+        if self.enabled:
+            caption = ("Conferma rimozione" if it else "Confirm removal") if self.confirming else labels["disable"]
+            button(self.REMOVE,caption,danger=True)
+        else:
+            out.text((986,547),"Password locale  ·  Nessun acquisto automatico" if it else
+                     "Stored on this Pi  ·  No automatic purchases",font=LABEL,fill=MUTED,anchor="rm")
+
+
 class SpotpearPanel:
+    QRZ_SETUP = (772, 14, 818, 45)
+    QRZ_CLOSE = (894, 83, 958, 131)
+    CW_SWAP = (742, 78, 790, 116)
+    CW_SWAP_BACK = (116, 313, 168, 351)
+    CW_LEFT = (20, 305, 640, 580)
+    CW_RIGHT = (654, 68, 1004, 580)
     TUNE = (441, 83, 563, 118)
     TUNER = (413, 358, 607, 405)
     TUNE_CLOSE = (200, 358, 392, 405)
@@ -703,6 +935,12 @@ class SpotpearPanel:
 
     def __init__(self, native):
         self.native = native
+        self.qrz_open = None
+        self.qrz_settings = None
+        self.qrz_regions = []
+        self.qrz_photos = {}
+        self.qrz_fetching = False
+        self.qrz_status = None
         self.regions = []
         self.js8_peers = []
         self.rbn = None
@@ -716,13 +954,73 @@ class SpotpearPanel:
         self.rf_history = None
         self.main_active = False
         self.swap_audio = False
+        self.swap_cw = False
         self.cw_layout = False
         self.full_panel = False
         self.tuner_open = self.tuner_busy = False
         self.tuner_notice = None
         self.tuner_baseline_confirm = False
 
+    def can_swap_cw(self, state):
+        return (self.main_active and self.cw_layout and state.get("mode") in ("CW", "CWR")
+                and not state.get("sstv") and not state.get("digitalMode")
+                and state.get("transmitting") is False and not state.get("controllerStandby")
+                and not (self.qrz_open or self.qrz_settings or self.tuner_open or self.full_panel
+                         or self.rf or self.rbn or self.ft8_cluster))
+
+    def cw_swipe(self, start, end, state):
+        """Consume a drag before the release can tune a peak or open a card."""
+        if not self.can_swap_cw(state):
+            return False
+        inside = RbnScreen.contains
+        if not any(inside(box, *start) for box in (self.CW_LEFT, self.CW_RIGHT)):
+            return False
+        dx, dy = abs(end[0] - start[0]), abs(end[1] - start[1])
+        if max(dx, dy) < 38:
+            return False
+        # A horizontal level adjustment must remain a slider gesture.
+        for box, target in self.regions:
+            if target == self.native["HDMI_PLOT_LEVEL_TARGET"] and inside(box, *start):
+                return not inside(box, *end)
+        if dx >= 80 and dx > 1.3 * dy and any(inside(b, *end) for b in (self.CW_LEFT, self.CW_RIGHT)):
+            self.swap_cw = not self.swap_cw
+        return True
+
+    def cw_swap_button(self, out):
+        box = self.CW_SWAP_BACK if self.swap_cw else self.CW_SWAP
+        x, y = (box[0] + box[2]) // 2, (box[1] + box[3]) // 2
+        out.rounded_rectangle(box, 8, fill=BLUE if self.swap_cw else "#184b7b", outline="#65aaff")
+        for sign in (1, -1):
+            line = y - 5 * sign
+            tip = x + 12 * sign
+            out.line((x - 12 * sign, line, tip, line), fill=TEXT, width=3)
+            out.line((tip - 6 * sign, line - 5, tip, line, tip - 6 * sign, line + 5), fill=TEXT, width=3)
+
     def handle_overlay(self, x, y, state):
+        if self.qrz_settings:
+            if not self.qrz_settings.tap(x,y):
+                self.qrz_settings = None
+            return True
+        if self.qrz_open:
+            if RbnScreen.contains(self.QRZ_CLOSE, x, y):
+                self.qrz_open = None
+            return True
+        if (self.main_active and not self.tuner_open and not self.full_panel
+                and RbnScreen.contains(self.QRZ_SETUP, x, y)):
+            self.qrz_settings = QrzSettings(state.get("cwQrzXml"))
+            return True
+        if self.cw_layout and not self.tuner_open and not self.full_panel:
+            for area, contacts in self.qrz_regions:
+                if RbnScreen.contains(area, x, y):
+                    self.qrz_open = contacts
+                    return True
+        if self.can_swap_cw(state):
+            if RbnScreen.contains(self.CW_SWAP_BACK if self.swap_cw else self.CW_SWAP, x, y):
+                self.swap_cw = not self.swap_cw
+                return True
+            if self.swap_cw and RbnScreen.contains(self.CW_LEFT, x, y):
+                # The CW heading now occupies the old panorama RF hot spot.
+                return False
         if self.tuner_open:
             if not self.tuner_busy and RbnScreen.contains(self.TUNE_CLOSE,x,y):
                 if self.tuner_baseline_confirm:
@@ -900,13 +1198,14 @@ class SpotpearPanel:
             self.control(out,RbnScreen.OPEN,"RBN",(-1,-1,-1,-1),accent=self.rbn is not None)
             self.control(out,(630,14,708,45),"Mini-log",self.native["MINILOG_GLOBAL"])
             self.control(out,(713,14,767,45),"Wi-Fi",self.native["WIFI_BUTTON"])
-            self.control(out,(772,14,812,45),"↑",self.native["UPDATES_OPEN"],accent=bool(state.get("updateAvailable")))
+            self.control(out,self.QRZ_SETUP,"QRZ",(-1,-1,-1,-1),accent=state.get("cwQrzXml") in ("limited","ready"))
+            self.control(out,(823,14,852,45),"↑",self.native["UPDATES_OPEN"],accent=bool(state.get("updateAvailable")))
         else:
             out.text((350,29),bounded(tr(title),LABEL,370),fill="#c6eaff",font=LABEL,anchor="lm")
         stamp=state.get("utc") or ""
         if stamp:
-            out.text((929,21),stamp[8:10]+"/"+stamp[5:7]+"/"+stamp[:4],fill=TEXT,font=SMALL,anchor="rm")
-            out.text((929,37),stamp[11:19]+" UTC",fill=TEXT,font=SMALL,anchor="rm")
+            out.text((929,21),stamp[8:10]+"/"+stamp[5:7]+"/"+stamp[:4],fill=TEXT,font=STAMP,anchor="rm")
+            out.text((929,37),stamp[11:19]+" UTC",fill=TEXT,font=STAMP,anchor="rm")
         self.control(out,(936,14,996,45),"OFF",self.native["DISPLAY_OFF"],tone="off")
 
     def signal_meter(self, out, state, x, y, width):
@@ -1110,28 +1409,34 @@ class SpotpearPanel:
                 out.line((marker,top,marker,552), fill=color, width=2)
                 out.text((marker+4,top+5),name,fill=color,font=SMALL)
 
-    def compact_cw_audio(self, image, out, state, waterfall, signal):
+    def compact_cw_audio(self, image, out, state, waterfall, signal, *, tall=False):
         """Audio plot reflowed into the right-hand panel with independent CW controls."""
-        self.card(out,(654,255,1004,584))
-        out.text((667,276),"Spettro audio CW",font=TITLE,fill=CYAN,anchor="lm")
+        self.card(out,self.CW_RIGHT if tall else (654,255,1004,584))
+        out.text((667,97 if tall else 276),"Spettro audio CW",font=TITLE,fill=CYAN,anchor="lm")
         pitch=state.get("cwPitchHz",600)
+        if tall:
+            hint = state.get("cwSkimmerHint") if state.get("cwSkimmer") else (
+                state.get("cwAfcStatus") if state.get("cwAfc") else state.get("cwCenterNotice"))
+            out.text((667,128),bounded(hint or f"Tono CW · {pitch} Hz",LABEL,322),
+                     font=LABEL,fill=AMBER,anchor="lm")
+        row = 150 if tall else 300
         if state.get("cwSkimmer"):
-            self.control(out,(667,300,770,332),"CW1",self.native["CW_AUTO_BUTTON"],accent=state.get("cwSkimmerPick")==1)
-            self.control(out,(776,300,879,332),"CW2",self.native["CW_PITCH_BUTTON"],accent=state.get("cwSkimmerPick")==2)
-            self.control(out,(885,300,991,332),"Auto",self.native["CW_SIDE_BUTTON"],accent=not state.get("cwSkimmerPick") and not any(state.get("cwSkimmerTones",[])))
+            self.control(out,(667,row,770,row+32),"CW1",self.native["CW_AUTO_BUTTON"],accent=state.get("cwSkimmerPick")==1)
+            self.control(out,(776,row,879,row+32),"CW2",self.native["CW_PITCH_BUTTON"],accent=state.get("cwSkimmerPick")==2)
+            self.control(out,(885,row,991,row+32),"Auto",self.native["CW_SIDE_BUTTON"],accent=not state.get("cwSkimmerPick") and not any(state.get("cwSkimmerTones",[])))
         else:
-            self.control(out,(667,300,816,332),"AFC ON" if state.get("cwAfc") else "AFC OFF",self.native["CW_AUTO_BUTTON"],accent=bool(state.get("cwAfc")))
-            self.control(out,(824,300,991,332),state.get("cwSide","LSB"),self.native["CW_SIDE_BUTTON"])
+            self.control(out,(667,row,816,row+32),"AFC ON" if state.get("cwAfc") else "AFC OFF",self.native["CW_AUTO_BUTTON"],accent=bool(state.get("cwAfc")))
+            self.control(out,(824,row,991,row+32),state.get("cwSide","LSB"),self.native["CW_SIDE_BUTTON"])
         gain=state.get("plotLevel",-20)
         minimum,maximum=self.native["PLOT_LEVEL_MIN"],self.native["PLOT_LEVEL_MAX"]
-        track_left,track_right,track_y=700,935,351
+        track_left,track_right,track_y=700,935,206 if tall else 351
         knob=track_left+round((track_right-track_left)*(gain-minimum)/(maximum-minimum))
         out.line((track_left,track_y,track_right,track_y),fill=LINE,width=6)
         out.line((track_left,track_y,knob,track_y),fill=CYAN,width=6)
         out.ellipse((knob-6,track_y-6,knob+6,track_y+6),fill=CYAN)
         out.text((991,track_y),f"{gain:+d} dB",font=SMALL,fill=TEXT,anchor="rm")
-        self.regions.append(((track_left,338,track_right+1,365),self.native["HDMI_PLOT_LEVEL_TARGET"]))
-        left,top,right,bottom=667,377,991,439
+        self.regions.append(((track_left,track_y-13,track_right+1,track_y+14),self.native["HDMI_PLOT_LEVEL_TARGET"]))
+        left,top,right,bottom=(667,232,991,341) if tall else (667,377,991,439)
         fall_bottom=553
         out.rectangle((left,top,right,bottom),fill=INSET)
         for i in range(5):
@@ -1150,7 +1455,7 @@ class SpotpearPanel:
                 marker=left+(right-left)*row["hz"]/3000
                 color=self.native["CW_SKIMMER_COLORS"][channel-1]
                 out.line((marker,top,marker,fall_bottom),fill=color,width=2)
-                out.text((marker+3,top+4),f"CW{channel}",font=SMALL,fill=color)
+                out.text((min(right-31,marker+3),top+4),f"CW{channel}",font=SMALL,fill=color)
         else:
             tone=(state.get("cwAfcDecodeHz") if state.get("cwAfc") else None) or pitch
             marker=left+(right-left)*tone/3000
@@ -1189,6 +1494,189 @@ class SpotpearPanel:
         out.text((x,y+9),label,font=SMALL,fill=MINT,anchor="lm")
         self.eqsl_badge(out,x+max_width-48,y)
         return True
+
+    def profile_photo(self, profile):
+        path = profile.get("photo", "")
+        if not re.fullmatch(r"/cw-qrz-photo/[a-f0-9]{24}", path):
+            return None
+        if path not in self.qrz_photos and not self.qrz_fetching:
+            def load():
+                photo = None
+                try:
+                    with urllib.request.urlopen(self.native["BASE"] + path, timeout=3) as response:
+                        with Image.open(io.BytesIO(response.read(512*1024)), formats=("JPEG",)) as original:
+                            if original.width <= 800 and original.height <= 600:
+                                original.thumbnail((468, 338), Image.Resampling.LANCZOS)
+                                photo = original.convert("RGB")
+                except (OSError, ValueError, SyntaxError):
+                    pass
+                finally:
+                    if len(self.qrz_photos) >= 12:
+                        self.qrz_photos.pop(next(iter(self.qrz_photos)))
+                    self.qrz_photos[path] = photo
+                    self.qrz_fetching = False
+            self.qrz_fetching = True
+            threading.Thread(target=load, daemon=True).start()
+        return self.qrz_photos.get(path)
+
+    def cw_cards(self, image, out, info, top, bottom, x=676, right=982, *, person_only=None):
+        """One tap opens the relevant CQ or both stations of this stream's QSO."""
+        if not info or not info.get("stations"):
+            return top
+        people = [person_only] if person_only else info["stations"][:2]
+        nlines = len(people)
+        if nlines == 2 and right-x >= 570:
+            mid = (right+x)//2
+            return max(self.cw_cards(image,out,info,top,bottom,x,mid-4,person_only=people[0]),
+                       self.cw_cards(image,out,info,top,bottom,mid+4,right,person_only=people[1]))
+        # Leave space for at least one full decoded line below each station block.
+        if bottom - top < 26 * nlines + 22:
+            # Compact RBN/DX layouts keep the transcript and a QRZ hit target.
+            label = " ".join(p["call"] for p in people)
+            out.text((right-51,top-12),bounded(label,SMALL,min(94,right-x-198)),fill=MINT,font=SMALL,anchor="rm")
+            area = (right-47,top-22,right+1,top-3)
+            out.rounded_rectangle(area,4,fill="#184b7b",outline="#599bc5")
+            out.text((right-23,top-12),"QRZ",fill=TEXT,font=SMALL,anchor="mm")
+            self.qrz_regions.append(((right-151,top-23,right+5,min(bottom,top+9)),info))
+            return top
+        y = top
+        lang = country_labels(current_language())
+        heights = []
+        for person in people:
+            profile = person.get("profile") or {}
+            lines = len(cw_profile_fields(profile))
+            heights.append(76 if profile.get("photo") else 60 if lines == 2 else 44 if lines else 26)
+        if sum(heights) + 22 > bottom - top:
+            heights = [min(60,h) for h in heights]
+        if sum(heights) + 22 > bottom - top:
+            heights = [26] * nlines
+        for person, height in zip(people, heights):
+            profile = person.get("profile") or {}
+            expanded = height > 26
+            out.rounded_rectangle((x,y,right,y+height-3),5,fill="#142e43")
+            country = lang.gettext(person.get("country") or "—")
+            label = f"{info['kind']}  {person['call']} · {country}"
+            photo = self.profile_photo(profile) if expanded else None
+            left = x + 6
+            if photo:
+                local = profile.get("photoSource") == "local"
+                area = height - (19 if local else 3)
+                small = fitted_photo(photo, 90, area-6)
+                image.paste(small, (left+(90-small.width)//2, y+(area-small.height)//2))
+                if local:
+                    out.text((left+45,y+area+6),"Locale" if current_language()=="it" else "Local",
+                             fill=MUTED,font=SMALL,anchor="mm")
+                left += 98
+            inset = max(0,(height-60)//2)
+            available = right - left - (103 if person["eqsl"] else 53)
+            if SMALL.getlength(label) > available:
+                label = f"{person['call']} · {country}"
+            out.text((left,y+12+inset),bounded(label,SMALL,available),
+                     fill=MINT,font=SMALL,anchor="lm")
+            if person['eqsl']:
+                self.eqsl_badge(out,right-100,y+3+inset)
+            out.text((right-25,y+12+inset),"QRZ",fill=CYAN,font=SMALL,anchor="mm")
+            if expanded:
+                draw_cw_fields(out,cw_profile_fields(profile),left,y+30+inset,right-6-left,SMALL,16)
+            y += height
+        self.qrz_regions.append(((x-4,top-3,right+5,y),info))
+        return y + 1
+
+    def cw_stream(self, image, out, box, contacts, message, channel=None, caption=None):
+        x, y, right, bottom = box
+        out.rounded_rectangle(box, 6, fill=INSET)
+        if caption:
+            color = self.native['CW_SKIMMER_COLORS'][channel-1] if channel else MINT
+            out.text((x+8,y+4),caption,fill=color,font=SMALL)
+        top = self.cw_cards(image,out,contacts,y+(23 if caption else 5),bottom,x+6,right-6)
+        lines = max(0, (bottom-top-1)//19)
+        if lines:
+            chars = int((right-x-16) / MONO.getlength("M"))
+            for i, line in enumerate(wrap(message,chars)[-lines:]):
+                out.text((x+8,top+i*19),line,fill=TEXT,font=MONO)
+        elif not contacts:
+            out.text((right-8,y+4),bounded(message[-16:],SMALL,138),fill=TEXT,font=SMALL,anchor="ra")
+
+    def cw_body(self, image, out, state, box, *, wide=False):
+        x, y, right, bottom = box
+        if not state.get("cwSkimmer"):
+            speed = state.get("cwWpm")
+            message = (state.get("cwText") or "").strip() or tr("In attesa di un segnale CW")
+            self.cw_stream(image,out,box,state.get("cwContacts"),message,
+                           caption=f"{speed} WPM" if speed and not wide else None)
+            return
+        rows = state.get("cwSkimmerRows", [])[:4]
+        if not rows:
+            out.text((x+10,y+13),"CW Skimmer · RX…",fill=MUTED,font=LABEL)
+            return
+        cols = 2 if wide and len(rows) > 1 else 1
+        width = (right - x + 6) // cols
+        height = (bottom - y + 6) // ((len(rows)+cols-1)//cols)
+        for i, row in enumerate(rows):
+            channel = row.get("channel", i+1)
+            left, top = x+(i%cols)*width, y+(i//cols)*height
+            caption = f"CW{channel}  {row['hz']} Hz · {row['wpm'] or '—'} WPM"
+            message = (row.get("transcript") or row.get("text") or "").strip() or "…"
+            self.cw_stream(image,out,(left,top,left+width-6,top+height-6),
+                           row.get("contacts"),message,channel,caption)
+
+    def wide_cw_rx(self, image, out, state):
+        self.card(out,self.CW_LEFT)
+        out.text((34,332),"CW RX",fill=MINT,font=TITLE,anchor="lm")
+        self.cw_swap_button(out)
+        skim = bool(state.get("cwSkimmer"))
+        speed = state.get("cwWpm")
+        if speed and not skim:
+            out.text((184,332),f"{speed} WPM",fill=MINT,font=LABEL,anchor="lm")
+        self.control(out,(392,313,493,351),"Skimmer",self.native["CW_SKIMMER_BUTTON"],accent=skim)
+        if skim:
+            limit = 2 if any(state.get("cwSkimmerTones", [])) else 4
+            out.text((560,332),f"{len(state.get('cwSkimmerRows', []))}/{limit} · RX",font=LABEL,fill=CYAN,anchor="mm")
+        else:
+            self.control(out,(501,313,627,351),f"Tono {state.get('cwPitchHz',600)} Hz",self.native["CW_PITCH_BUTTON"])
+        self.cw_body(image,out,state,(28,357,632,573),wide=True)
+
+    def draw_qrz(self, image, out):
+        info = self.qrz_open
+        self.card(out,(52,68,972,563))
+        out.text((84,106),f"QRZ   /   {info['kind']}",font=TITLE,fill=MINT,anchor="lm")
+        out.rounded_rectangle(self.QRZ_CLOSE,8,fill="#184b7b",outline="#599bc5")
+        out.text((926,107),"X",font=TITLE,fill=TEXT,anchor="mm")
+        people = info["stations"][:2]
+        lang = country_labels(current_language())
+        for x,person in zip([512] if len(people)==1 else [290,734],people):
+            profile = person.get("profile") or {}
+            photo = self.profile_photo(profile)
+            wide = photo is not None and len(people) == 1
+            pair = photo is not None and not wide
+            panel_width = 436 if wide else 210
+            out.rounded_rectangle((x-panel_width,148,x+panel_width,533),12,fill=INSET,outline=LINE)
+            if photo:
+                w,h,px,py = (468,338,326,337) if wide else (192,180,x-99,355)
+                photo = fitted_photo(photo,w,h)
+                image.paste(photo,(px-photo.width//2,py-photo.height//2))
+                if profile.get("photoSource") == "local":
+                    out.text((px,py+h//2+12),"Foto locale" if current_language()=="it" else "Local photo",
+                             fill=MUTED,font=SMALL,anchor="mm")
+            center, width = (750, 354) if wide else (x, 394)
+            out.text((center,163),person["call"],font=TITLE,fill=TEXT,anchor="mm")
+            label = lang.gettext(person.get("country") or "—")
+            if person['eqsl']:
+                label += "  ·  eQSL AG"
+            out.text((center,184),bounded(label,LABEL,width),font=LABEL,fill=MINT,anchor="mm")
+            fields = cw_profile_fields(profile)
+            if fields:
+                longest = max(LABEL.getlength(v) for _,v in fields)
+                field_width = min(width, round(LABEL.getlength("Name:")+longest)+8)
+                draw_cw_fields(out,fields,center-field_width//2,205,field_width,LABEL,19)
+            url = "https://www.qrz.com/db/" + person["qrz"]
+            qr = qrz_image(url)
+            if qr is not None:
+                if pair:
+                    qr = ImageOps.contain(qr, (185,185), Image.Resampling.NEAREST)
+                qx = x+101 if pair else center
+                image.paste(qr,(qx-qr.width//2,357-qr.height//2))
+            out.text((center,498 if qr or pair else 350),url,font=MONO,fill=CYAN,anchor="mm")
 
     def decoder(self, image, out, state, elapsed, cq_only, visible):
         n = self.native
@@ -1288,30 +1776,20 @@ class SpotpearPanel:
         if state.get("mode") in ("CW", "CWR"):
             split = (self.rbn is not None or (self.ft8_cluster is not None and self.swap_audio)) and self.main_active
             self.card(out,(654,68,1004,245 if split else panel_bottom))
-            speed = state.get("cwWpm")
-            out.text((672,97), "CW RX", fill=MINT, font=TITLE, anchor="lm")
-            self.control(out, (765,79,860,115), "Skimmer", n["CW_SKIMMER_BUTTON"], accent=bool(state.get("cwSkimmer")))
+            swap = self.can_swap_cw(state)
+            out.text((666 if swap else 672,97),"CW RX",fill=MINT,font=TITLE,anchor="lm")
+            if swap:
+                self.cw_swap_button(out)
+            skim = bool(state.get("cwSkimmer"))
+            self.control(out,(795,79,888,115) if swap else (765,79,860,115),
+                         "Skimmer",n["CW_SKIMMER_BUTTON"],accent=skim)
             pitch = state.get("cwPitchHz", 600)
-            self.control(out, (865,79,988,115), 'CW2' if state.get('cwSkimmer') else f"Tono {pitch} Hz", n["CW_PITCH_BUTTON"],accent=bool(state.get('cwSkimmer') and state.get('cwSkimmerPick')==2))
-            out.rounded_rectangle((670,123,988,236 if split else 376 if split_dx else 562),8,fill=INSET)
-            if state.get("cwSkimmer"):
-                rows = state.get("cwSkimmerRows", [])
-                for i, row in enumerate(rows[:4]):
-                    channel = row.get('channel',i+1)
-                    caption = f"CW{channel} {row['hz']} Hz · {row['wpm'] or '—'} WPM"
-                    out.text((680,130+i*25), caption, fill=n['CW_SKIMMER_COLORS'][channel-1], font=SMALL)
-                    message = (row.get('call') or row['text'][-24:] or '…')
-                    out.text((825,130+i*25), bounded(message, SMALL, 154), fill=TEXT, font=SMALL)
-                if not rows:
-                    out.text((680,136), "CW Skimmer · RX…", fill=MUTED, font=LABEL)
-                return
-            calls = " ".join(state.get("cwRecognizedCalls", []))
-            if speed or calls:
-                out.text((680,128), bounded(f"{speed or '—'} WPM {calls}", SMALL, 296), fill=MINT, font=SMALL)
-            message = (state.get("cwText") or "").strip() or tr("In attesa di un segnale CW")
-            certified=self.eqsl_calls(out,state.get("eqslTextCalls",[]),680,146,296)
-            for i,line in enumerate(wrap(message,33)[-((3 if split else 10 if split_dx else 20) if certified else (4 if split else 11 if split_dx else 21)):]):
-                out.text((680,(171 if certified else 154)+i*19),line,fill=TEXT,font=MONO)
+            tone = f"{pitch} Hz" if swap else f"Tono {pitch} Hz"
+            self.control(out,(893,79,993,115) if swap else (865,79,988,115),
+                         "CW2" if skim else tone,n["CW_PITCH_BUTTON"],
+                         accent=bool(skim and state.get("cwSkimmerPick")==2))
+            bottom = 236 if split else 376 if split_dx else 562
+            self.cw_body(image,out,state,(670,123,988,bottom))
             return
         if not digital:
             self.telemetry(out, state, (654,68,1004,377))
@@ -1526,9 +2004,28 @@ class SpotpearPanel:
             labels["Banda"] = f"Selezione banda {'RTTY' if digital in RTTY_MODES else digital}"
         if digital in ("WSPR", "MSK144"):
             labels["ft8"] = f"{digital} RX"
+        if self.qrz_settings:
+            if page != "main" or time.monotonic() - self.qrz_settings.last > 180:
+                self.qrz_settings.clear()
+                self.qrz_settings = None
+            else:
+                self.header(image,out,state,"QRZ")
+                self.qrz_settings.draw(out)
+                return image
         self.header(image,out,state,"" if page in ("main","sstv-gallery") else labels.get(page,page))
         self.main_active = page == "main"
         self.cw_layout = self.main_active and state.get("mode") in ("CW","CWR")
+        self.qrz_regions = []
+        status = state.get("cwQrzXml")
+        if status in ("off", "config") and status != self.qrz_status:
+            self.qrz_photos.clear()
+            self.qrz_open = None
+        self.qrz_status = status
+        if not self.cw_layout or self.tuner_open or state.get("transmitting"):
+            self.qrz_open = None
+        if self.qrz_open:
+            self.draw_qrz(image,out)
+            return image
         if self.tuner_open:
             self.card(out,(168,175,856,438))
             out.text((512,221),"Accordatore antenna",fill=CYAN,font=TITLE,anchor="mm")
@@ -1609,6 +2106,10 @@ class SpotpearPanel:
             return image
         if page=="main":
             self.vfo(out,state)
+            if self.swap_cw and self.can_swap_cw(state):
+                self.compact_cw_audio(image,out,state,waterfall,signal,tall=True)
+                self.wide_cw_rx(image,out,state)
+                return image
             self.audio(image,out,state,waterfall,signal,visible or not state.get("digitalMode"))
             self.decoder(image,out,state,elapsed,cq_only,visible)
         elif page=="ft8":

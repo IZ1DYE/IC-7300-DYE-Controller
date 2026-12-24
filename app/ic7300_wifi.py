@@ -195,6 +195,11 @@ def switch_hotspot(enable, password):
 
 
 class WifiPage(BaseHTTPRequestHandler):
+    def qrz_panel(self):
+        # Credentials are accepted only on the TLS listener, never on port 8080.
+        from ic7300_qrz_panel import handle
+        handle(self, local_origins(), current_language())
+
     def page(self, message="", status=200, scan=False):
         hotspot = self.path == "/hotspot"
         language = current_language()
@@ -325,12 +330,22 @@ input,select,button,.profiles div{{background:#182e40;border-color:#30485a}}
         self.wfile.write(document)
 
     def do_GET(self):
-        if self.path in ("/", "/hotspot"):
+        if self.path == "/qrz":
+            self.qrz_panel()
+        elif getattr(self.server, "qrz_only", False):
+            self.send_error(404)
+        elif self.path in ("/", "/hotspot"):
             self.page()
         else:
             self.send_error(404)
 
     def do_POST(self):
+        if self.path == "/qrz":
+            self.qrz_panel()
+            return
+        if getattr(self.server, "qrz_only", False):
+            self.send_error(404)
+            return
         if self.headers.get("Origin", "").lower() not in local_origins():
             self.page("Apri il modulo dalla pagina Wi-Fi del controller.", 403)
             return
@@ -365,7 +380,12 @@ input,select,button,.profiles div{{background:#182e40;border-color:#30485a}}
 
 
 if __name__ == "__main__":
-    with HTTPServer(("0.0.0.0", 8443), WifiPage) as server:
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--qrz-only", metavar="LAN_IP", help="Serve only QRZ settings on this local address")
+    args = parser.parse_args()
+    with HTTPServer((args.qrz_only or "0.0.0.0", 8443), WifiPage) as server:
+        server.qrz_only = bool(args.qrz_only)
         tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         tls.load_cert_chain(CONFIG / "wifi-cert.pem", CONFIG / "wifi-key.pem")
         server.socket = tls.wrap_socket(server.socket, server_side=True)

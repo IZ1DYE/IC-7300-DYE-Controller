@@ -1,4 +1,4 @@
-# IC-7300 DYE Controller V1.1.7
+# IC-7300 DYE Controller V1.1.8
 
 <!-- traffic:start -->
 **Installer downloads:** 7 · **Stars:** 0
@@ -17,17 +17,26 @@
 
 [Official project website](https://iz1dye.github.io/IC-7300-DYE-Controller/en/) · **[Download the installer (.run)](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest/download/IC-7300_DYE_Controller.run)** · [Release notes](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) · [Updates and rollback](docs/UPDATES.md)
 
-[V1.1.7 decoder source companion](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.7/IC-7300_DYE_Controller_decoder_sources.zip) · [Licences, credits and source audit](docs/LICENSE-AUDIT-v1.1.7.md) · [WSJT-X and JS8Call acknowledgements](licenses/wsjtx-js8call-acknowledgements.txt)
+[V1.1.8 decoder source companion](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.8/IC-7300_DYE_Controller_decoder_sources.zip) · [Licences, credits and source audit](docs/LICENSE-AUDIT-v1.1.8.md) · [WSJT-X and JS8Call acknowledgements](licenses/wsjtx-js8call-acknowledgements.txt)
 
 Open-source Icom IC-7300 radio controller for Raspberry Pi Zero 2 W and Raspberry Pi 3, with USB CI-V control, digital audio, FT8 RX/TX, CW, RBN, SSTV, FT4, WSPR, MSK144 and transverter support. Use a local touchscreen or the web interface on a PC, tablet or smartphone.
 
-## What’s new in V1.1.7
+## What’s new in V1.1.8
+
+- **Single-channel CW and Skimmer** now use the same Morse decoder. Software AFC follows the received tone. Each channel keeps its own transcript, with better separation of callsigns from `DE`, `K` and `KN`.
+- **Two station cards per QSO**. A CQ shows the caller. A directed exchange can show both stations on each channel, including country, an eQSL badge when matched and a QRZ link.
+- **Optional QRZ XML**. Open **QRZ** next to **Wi-Fi** to check and save the account. Name, QTH and photos depend on the profile and available data. Local images are also supported.
+- **10-inch Spotpear touchscreen**. Swipe horizontally or tap **⇄** to swap CW RX and the audio spectrum. Tap a card for details and a QR code. On the 3.5-inch Kuman, each Skimmer row can show two callsigns.
+
+[CW and QRZ XML guide](docs/CW-QRZ-XML.en.md) · [Both touch layouts](docs/SCREENSHOTS.md#cw-rx) · [Upgrade from V1.1.6 or V1.1.7](docs/UPDATES.md)
+
+### Features introduced in V1.1.7
 
 - **Multichannel CW Skimmer** on the web and touchscreen. **Auto** tracks up to four signals. To select two manually, choose **CW1** or **CW2** and tap a peak on the audio spectrum or waterfall. The VFO stays on frequency.
 - **RBN and DX Cluster** on the web and 10-inch touchscreen. Use **⇄** to swap the panel with the audio spectrum. Select **Full** for full screen and the **X** in the upper right to restore the previous layout.
 - **IC-7300 band menu**. The controller stops requesting RF spectrum data when you close the scope. To use the radio’s MHz menu, switch the touchscreen back to the audio spectrum and close the RF scope in every browser tab.
 
-To upgrade from V1.1.6, open **↑ Updates** and follow the [update guide](docs/UPDATES.md). Reload the web page after rebooting. The [V1.1.7 installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.7/IC-7300_DYE_Controller.run) is available exclusively through GitHub Releases.
+After rebooting, refresh the browser with **Ctrl+F5**. The [V1.1.8 installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.8/IC-7300_DYE_Controller.run) is available only from GitHub Releases.
 
 <a href="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg"><img src="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg" alt="Real photograph of the DYE Controller prototype with IC-7300, CW decoder and RBN" width="520"></a>
 
@@ -92,7 +101,13 @@ Real-time Morse decoding, WPM estimation, selectable 500–900 Hz pitch, CW/CW-R
 
 In CW or CW-R, the **Skimmer** button turns blue when active. Coloured markers identify the channels. Each row shows tone frequency, speed and decoded text. Manual tones range from 150 to 2,800 Hz with a minimum spacing of 150 Hz. CW2 changes appear on both interfaces. **Auto** clears manual selections, including any pending tap.
 
-The Skimmer compares each peak with the surrounding noise. The decoder lists callsigns after receiving the complete call at least twice and keeps the raw text available for review.
+A complete exchange such as `Q2DEMO DE Q1DEMO` identifies two stations at the end of the second callsign. For a CQ or an isolated callsign, the decoder waits for confirmation. A new CQ ends the previous exchange. Check the received text before logging the contact.
+
+<a href="docs/screenshots/cw-skimmer-qso-demo.png"><img src="docs/screenshots/cw-skimmer-qso-demo.png" alt="CW1 and CW2 with simultaneous simulated QSOs at 600 and 1,100 Hz" width="650"></a>
+
+*Illustrated example with two simulated signals and four fictional profiles. Green marks CW1 at 600 Hz and blue marks CW2 at 1,100 Hz.*
+
+[CW and QRZ XML guide](docs/CW-QRZ-XML.en.md)
 
 ![Live CW: F6ARC decoded on 40 m with FIL2 and software AFC at 602 Hz](docs/screenshots/cw-afc-fil2-touch.png)
 

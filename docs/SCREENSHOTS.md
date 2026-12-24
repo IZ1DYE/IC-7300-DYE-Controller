@@ -2,6 +2,20 @@
 
 [English overview](../README.en.md) · [Italian overview](../README.md)
 
+## CW RX
+
+Both images show the V1.1.8 Spotpear 1024 × 600 layout rendered by the controller with the same 600 and 1,100 Hz test audio. The callsigns are fictional. The decoder estimates the speeds.
+
+**Spectrum on the left and CW RX on the right**
+
+![Spectrum on the left and CW RX on the right](screenshots/cw-touch-normal.png)
+
+**CW1 and CW2 side by side after a horizontal swipe**
+
+![CW1 and CW2 side by side after a horizontal swipe](screenshots/cw-touch-swapped.png)
+
+[CW and QRZ XML guide](CW-QRZ-XML.en.md)
+
 ## FT8 RX and TX
 
 ![Live FT8 reception](screenshots/ft8-rx-live-touch.png)

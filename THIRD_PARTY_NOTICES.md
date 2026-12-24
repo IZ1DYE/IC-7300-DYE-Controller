@@ -35,10 +35,16 @@ The original WSJT-X and JS8Call copyright notices from the distributed Debian JS
 
 ## Source distribution status / Stato dei sorgenti
 
-The [V1.1.7 decoder source archive](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.7/IC-7300_DYE_Controller_decoder_sources.zip) includes the matching FT8 LDPC source and corrected JS8 helper build flags. The ARM executables are unchanged. See the [V1.1.7 file inventory](docs/LICENSE-AUDIT-v1.1.7.md).
+The [V1.1.8 decoder source archive](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.8/IC-7300_DYE_Controller_decoder_sources.zip) includes the matching FT8 LDPC source and corrected JS8 helper build flags. The ARM executables are unchanged. See the [V1.1.8 file inventory](docs/LICENSE-AUDIT-v1.1.8.md).
 
-L'archivio della V1.1.7 include il sorgente LDPC corrispondente al decoder FT8 e le istruzioni aggiornate per compilare i due programmi di supporto JS8. Gli eseguibili ARM sono invariati.
+L'archivio della V1.1.8 include il sorgente LDPC corrispondente al decoder FT8 e le istruzioni aggiornate per compilare i due programmi di supporto JS8. Gli eseguibili ARM sono invariati.
 
 The [release downloads](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases) include the decoder source companion, Debian JS8Call source package, derivative helper code, licence texts and build instructions. The vendor overlay is obtained directly from its provider.
 
 For V1.1.6, see the [release-specific inventory and source mapping](docs/LICENSE-AUDIT-v1.1.6.md), including the exact downloadable source companion, the required FT8 corresponding-source correction, corrected build instructions, rebuild hashes, and outstanding verification items. FT8 preview, MSK144 and both custom JS8 helpers have been reproduced byte-for-byte. The distributed JS8 audio decoder matches the official Raspbian package; the independent source rebuilds pass the reference WAV comparisons, although their hashes differ from the official package.
+
+## CW and QRZ profiles / Profili CW e QRZ
+
+The Spotpear touchscreen uses [libqrencode4](https://packages.debian.org/trixie/libqrencode4) from the operating system to render QR codes. The installer requests the package through APT for display installations. No copy of this library, QRZ credentials, profile database or operator photos is bundled. See the [package copyright file](https://metadata.ftp-master.debian.org/changelogs/main/q/qrencode/trixie_copyright) for credits and licence terms.
+
+Il touch Spotpear genera i codici QR tramite la libreria di sistema libqrencode4. L'installazione con display richiede il pacchetto tramite APT. L'installer non contiene la libreria, credenziali QRZ, archivi di profili o fotografie degli operatori. La figura con due QSO nella documentazione usa segnali simulati, nominativi di fantasia e avatar illustrati.

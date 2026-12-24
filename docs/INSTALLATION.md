@@ -6,7 +6,9 @@
 
 In Raspberry Pi Imager, choose your Raspberry Pi model and Raspberry Pi OS 13 Trixie **32-bit (armhf)**. Set a hostname, local username `ic7300`, your own password, Wi-Fi details and enable SSH. Internet access is needed to install package dependencies.
 
-The installer includes armhf binaries. It has been tested on Raspberry Pi 3 and a fresh microSD installation on Raspberry Pi Zero 2 W Rev 1.0 running Raspberry Pi OS 13 Trixie 32-bit over Wi-Fi. When operating multiple controllers, use distinct hostnames or their individual IP addresses.
+The installer includes armhf binaries. Previous installations were tested on Raspberry Pi 3 and a fresh microSD installation on Raspberry Pi Zero 2 W Rev 1.0 running Raspberry Pi OS 13 Trixie 32-bit over Wi-Fi. When operating multiple controllers, use distinct hostnames or their individual IP addresses.
+
+For V1.1.8 see the [package checks](LICENSE-AUDIT-v1.1.8.md) and [CW and QRZ guide](CW-QRZ-XML.en.md).
 
 ## 2. Download and transfer the installer
 
@@ -52,16 +54,18 @@ Configure your own QRZ Logbook and eQSL accounts in Mini-log if you use these se
 
 Set your amateur-radio callsign before using the official RBN feed. The feed requires a valid login callsign and updates its spot list periodically.
 
+In V1.1.8 the **QRZ** button next to **Wi-Fi** opens XML Callbook settings at `https://PI_IP:8443/qrz`. This is separate from Mini-log and optional. Verify the certificate as described in the [CW and QRZ guide](CW-QRZ-XML.en.md) before entering credentials.
+
 ## Zero 2 W verification (V1.1.5)
 
 A fresh SD installation, reboot, Wi-Fi access and anonymous update checking were successful. Software rendering passed for the 480×320 and 1024×600 layouts. With offline reference WAV files, FT8 decoded 20 messages in 7.22 s, FT4 16 in 3.38 s and WSPR Fast 8 beacons in 10.26 s. CW, RTTY, SSTV, MSK144, all four JS8Call speeds and 300-baud AFSK APRS also produced valid decodes. Physical touchscreen, CI-V and USB audio on Zero 2 W remain to be tested, as does continuous JS8Call MULTI reception under load.
 
-## 5. Verify the download
+## 5. Verify the V1.1.8 download
 
 Expected SHA-256 for `IC-7300_DYE_Controller.run`:
 
 ```text
-219ba5e703c2de565a2f6c6e3424c4008158052bfe6c5d9356b55c9905859446
+7939059ba4e59b0752e4b4e7841305536bb21375c163df68d6de9d488cb9624c
 ```
 
 On Raspberry Pi, `sha256sum IC-7300_DYE_Controller.run` displays the hash. The `--verify` option checks the embedded payload and parses the installation script and Python sources. The installer preserves existing data and leaves RF TX disabled by default.

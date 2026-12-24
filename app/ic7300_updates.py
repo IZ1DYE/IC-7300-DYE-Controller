@@ -12,7 +12,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 
-VERSION = "1.1.7"
+VERSION = "1.1.8"
 REPO = "IZ1DYE/IC-7300-DYE-Controller"
 API = f"https://api.github.com/repos/{REPO}"
 ASSET = "IC-7300_DYE_Controller.run"

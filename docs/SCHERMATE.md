@@ -1,6 +1,20 @@
-# Schermate reali
+# Schermate del controller
 
 [English screenshots](SCREENSHOTS.md) · [README](../README.md)
+
+## CW RX
+
+Le due immagini mostrano il layout Spotpear 1024 × 600 della V1.1.8, generato dal controller con lo stesso audio di prova a 600 e 1.100 Hz. I nominativi sono di fantasia. Le velocità sono stime del decoder.
+
+**Spettro a sinistra e CW RX a destra**
+
+![Spettro a sinistra e CW RX a destra](screenshots/cw-touch-normal.png)
+
+**CW1 e CW2 affiancati dopo lo scorrimento orizzontale**
+
+![CW1 e CW2 affiancati dopo lo scorrimento orizzontale](screenshots/cw-touch-swapped.png)
+
+[Guida a CW e QRZ XML](CW-QRZ-XML.md)
 
 ## FT8 RX e TX
 

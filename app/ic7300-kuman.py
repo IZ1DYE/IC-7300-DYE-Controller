@@ -2399,6 +2399,8 @@ def skimmer_hint(state, pick):
         return ""
     tones = state.get("cwSkimmerTones", [])
     hz = tones[pick - 1] if pick <= len(tones) else None
+    if hz:
+        hz = next((row["hz"] for row in state.get("cwSkimmerRows", []) if row["channel"] == pick), hz)
     return f"CW{pick} · {hz} Hz" if hz else f"CW{pick}: tocca il picco"
 
 
@@ -2614,7 +2616,8 @@ def draw(state, waterfall, signal, elapsed, waterfall_visible=True, cq_only=Fals
             skimmer_font = ImageFont.truetype(FONT, 10)
             for index, row in enumerate(rows[:4]):
                 channel = row.get('channel', index+1)
-                label = f"CW{channel} {row['hz']} Hz {row['wpm'] or '—'} WPM {row.get('call') or row['text'][-28:]}"
+                names = ' '.join(row.get('calls', [])[-2:])
+                label = f"CW{channel} {row['hz']} Hz {row['wpm'] or '—'} WPM {names or row.get('call') or row['text'][-28:]}"
                 out.text((20, 273 + index * 10), fit_text(label, skimmer_font, 350), font=skimmer_font, fill=CW_SKIMMER_COLORS[channel-1])
             if not rows:
                 out.text((20, 279), "CW Skimmer · RX…", font=SMALL, fill=muted)
@@ -2805,6 +2808,12 @@ def main(framebuffer=None, display_transform=None, presenter=None):
                                     pass
                                 continue
                             if presenter is not None:
+                                # Touch retains the first sample until the next press. Keep the
+                                # normal tap duration for long presses and the FT8 gesture path.
+                                if not track_swipe and presenter.cw_layout and touch.origin is not None:
+                                    start = np.array([*touch.origin, 1]) @ transform
+                                    if presenter.cw_swipe(start, (x, y), state):
+                                        continue
                                 if state.get("digitalMode") == "JS8":
                                     peer = presenter.js8_peer_at(x, y)
                                     if peer:
