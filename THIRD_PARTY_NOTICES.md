@@ -35,9 +35,9 @@ The original WSJT-X and JS8Call copyright notices from the distributed Debian JS
 
 ## Source distribution status / Stato dei sorgenti
 
-The [V1.1.8 decoder source archive](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.8/IC-7300_DYE_Controller_decoder_sources.zip) includes the matching FT8 LDPC source and corrected JS8 helper build flags. The ARM executables are unchanged. See the [V1.1.8 file inventory](docs/LICENSE-AUDIT-v1.1.8.md).
+The [V1.1.9 decoder source archive](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.9/IC-7300_DYE_Controller_decoder_sources.zip) includes the matching FT8 LDPC source and corrected JS8 helper build flags. The ARM executables are unchanged. See the [V1.1.9 file inventory](docs/LICENSE-AUDIT-v1.1.9.md).
 
-L'archivio della V1.1.8 include il sorgente LDPC corrispondente al decoder FT8 e le istruzioni aggiornate per compilare i due programmi di supporto JS8. Gli eseguibili ARM sono invariati.
+L'archivio della V1.1.9 include il sorgente LDPC corrispondente al decoder FT8 e le istruzioni aggiornate per compilare i due programmi di supporto JS8. Gli eseguibili ARM sono invariati.
 
 The [release downloads](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases) include the decoder source companion, Debian JS8Call source package, derivative helper code, licence texts and build instructions. The vendor overlay is obtained directly from its provider.
 

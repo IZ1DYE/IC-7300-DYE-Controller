@@ -41,6 +41,47 @@ class SwipeTests(unittest.TestCase):
         self.assertIsNone(self.p.rf)
         self.assertFalse(self.p.tuner_open)
 
+    def test_biography_label_and_late_photo_follow_the_open_callsign(self):
+        from ic7300_spotpear import cw_photo_caption
+        self.p.qrz_open = self.contacts
+        other, first = (dict(p) for p in reversed(self.contacts["stations"]))
+        first["profile"] = dict(photoSource="bio", photo="new")
+        other.update(qrz="IK1ZZZ",call="IK1ZZZ",profile={"name":"Different"})
+        self.s.update(cwSkimmer=True,cwSkimmerRows=[{"contacts":{"stations":[other,first]}}])
+        self.show()
+        a,b = self.p.qrz_open["stations"]
+        self.assertEqual(a["profile"]["photo"],"new")
+        self.assertEqual(cw_photo_caption(a["profile"]), "Bio QRZ")
+        self.assertEqual(cw_photo_caption(a["profile"], compact=True), "Bio QRZ")
+        self.assertEqual(b["qrz"],"I1BBB")
+        self.assertEqual(b["profile"]["name"],"Test")
+        self.assertEqual(cw_photo_caption(b["profile"]), "")
+
+    def test_country_and_flag_on_photo_cards_and_qrz_details(self):
+        import base64
+        import io
+        from PIL import Image, ImageDraw
+        from ic7300_spotpear import cw_country
+        op = self.contacts["stations"][0]
+        op.update(country="Sicily", code="it", call="IT9KQU", qrz="IT9KQU")
+        self.assertEqual([cw_country(op, lang) for lang in ("it","en","fr","de","es")],
+                         ["Sicilia","Sicily","Sicile","Sizilien","Sicilia"])
+        # A distinct test color detects missing icons and overlap with other fields.
+        color = (53, 12, 208)
+        data = io.BytesIO()
+        Image.new("RGB",(12,8),color).save(data,"PNG")
+        op["flag"] = base64.b64encode(data.getvalue()).decode("ascii")
+        for skim in (False, True):
+            self.s.update(cwSkimmer=skim, cwSkimmerRows=[dict(channel=1,hz=600,wpm=20,
+                          contacts=self.contacts,transcript="TEST")])
+            self.show()
+            self.assertGreaterEqual(sum(n for n, rgb in self.image.convert("RGB").getcolors(1024*600)
+                                        if rgb == color),18*12)
+        self.p.qrz_open = self.contacts
+        self.p.draw_qrz(self.image, ImageDraw.Draw(self.image))
+        self.assertGreaterEqual(sum(n for n, rgb in self.image.convert("RGB").getcolors(1024*600)
+                                    if rgb == color),21*14)
+
     def test_drag_either_way_and_cards(self):
         for mode in ("CW","CWR"):
             self.s["mode"] = mode

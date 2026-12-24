@@ -1,10 +1,13 @@
-IC-7300 DYE Controller – installer V1.1.8
+IC-7300 DYE Controller – installer V1.1.9
 Raspberry Pi OS 13 Trixie 32-bit/armhf per Raspberry Pi 3 e Zero 2 W.
 In ricezione puoi usare CW Skimmer in Auto o puntare CW1 e CW2.
 Il decoder CW singolo e lo Skimmer mostrano i nominativi del QSO
 separatamente per ciascun segnale. Sul web e sul touch Spotpear da
 10 pollici apri QRZ per configurare il Callbook XML facoltativo.
-Nome, QTH e foto dipendono dai dati disponibili. Sullo Spotpear
+Il controller cerca automaticamente la foto dei nominativi confermati.
+Se manca la copertina e non ci sono immagini già associate, mostra
+la prima immagine adatta della biografia con la dicitura Bio QRZ.
+Nome, QTH e foto dipendono dai dati forniti da QRZ. Sullo Spotpear
 scorri in orizzontale per scambiare CW RX e spettro audio.
 Per il codice QR su un sistema già installato serve libqrencode4.
 La guida è disponibile su GitHub in docs/CW-QRZ-XML.md (IT)

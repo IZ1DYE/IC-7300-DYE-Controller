@@ -27,6 +27,8 @@ QRZ XML is off by default. The controller works without an account and makes no 
 
 The form never sends a saved password back to the browser. To replace the account, also enter the password previously saved on this Pi. To remove it, enter only the saved password and choose **Disable and remove**. If you have lost it, use `--disable` over SSH and set up access again. This only removes the local configuration.
 
+In **CW RX**, **QRZ XML · active** means the service is enabled. **QRZ settings** remains available to open the settings panel. You do not need to enter your credentials again. Photo lookup starts only after the decoder confirms the callsign and displays its card.
+
 ### Set up from the 10-inch Spotpear
 
 Tap **QRZ** between **Wi-Fi** and the update arrow. Use the on-screen keyboard to enter the credentials and check or save them. The touch panel shares the account with the web interface. The password stays masked. Closing with **X** clears the fields. The panel closes automatically after three minutes of inactivity. To remove the account, enter the previously saved password and confirm removal.
@@ -45,13 +47,25 @@ The first prompt may be for the Pi login. Enter QRZ credentials only when prompt
 
 The program stores credentials in plain text in `~/.config/ic7300-web/qrz-xml.json` with mode `0600`. The service user and system administrator can read it. Exclude it from shared backups and exports. When enabled, XML lookup sends confirmed callsigns to QRZ over HTTPS. The in-memory cache holds up to 24 cards for 15 minutes. Anyone who can access the panel may see names, locations and pictures. Use a trusted local network.
 
-## Pictures and thumbnails
+## Automatic photos in CW and Skimmer
 
-The controller uses the main profile picture when QRZ supplies a usable `image` field. With XML enabled, if the picture is missing you can put a public HTTPS link on one line in `~/.config/ic7300-web/qrz-photos/<CALL>.url`. Use the uppercase base callsign. The path on `cdn-bio.qrz.com` must match the callsign. The controller checks the path and does not scrape biography pages. Update the link if the station changes its picture.
+With QRZ XML enabled, the controller looks for a photo for every confirmed callsign, including on free accounts when QRZ supplies the data. No per-station setup is required.
 
-For a local alternative, put an image you can use in `~/.config/ic7300-web/qrz-photos/`. Use an uppercase base callsign and a lowercase extension, such as `Q1DEMO.jpg`. JPEG and PNG files up to 2 MiB and 6 megapixels are supported. These pictures work without XML. The web panel marks them as local and receives a thumbnail without the original metadata. A valid QRZ image takes priority. To remove a local image, delete its file and close the open card. Cached pictures expire within 15 minutes.
+1. The controller first checks the QRZ `image` field for the primary picture. If the picture is missing or unreadable, existing links and local photos take precedence.
+2. If the station still has no picture, the controller requests its biography through the [Callbook API](https://docs.qrz.com/development/xml-spec/#biography-data) using the `html` parameter. It reads image references without running biography content. Only HTTPS files in the station's own folder on QRZ image servers are eligible.
+3. The first suitable picture appears with a **Bio QRZ** label. It can differ from the primary picture and may show a station or antenna. The filters try to skip badges, counters, banners and tiny images. The controller tries up to two candidates. If neither works, the available text remains visible.
+
+Photo lookups run in the background. Single-channel CW and Skimmer share a record for each base callsign. The controller caches results in memory for up to 15 minutes, including lookups with no picture.
 
 Select the thumbnail on the web to enlarge it, then close with **X**. Tap the station row on the Spotpear for the picture and QR code. The image keeps its aspect ratio.
+
+If a biography request times out or a configured link fails with no local image available, the controller retries once after 30 seconds if the card is still visible. It reuses the verified XML record.
+
+## Optional picture settings
+
+To keep a known cover image, you can put its public HTTPS link on one line in `~/.config/ic7300-web/qrz-photos/<CALL>.url`. The path on `cdn-bio.qrz.com` must match the base callsign. The link requires a verified XML record and may change if the operator replaces the picture.
+
+For a local alternative, put an image you can use in `~/.config/ic7300-web/qrz-photos/`. Use an uppercase base callsign and a lowercase extension, such as `Q1DEMO.jpg`. JPEG and PNG files up to 2 MiB and 6 megapixels are supported. These pictures work without XML. The web panel marks them as local and receives a thumbnail without the original metadata. A valid QRZ image takes priority. To remove a local image, delete its file and close the open card. Cached pictures expire within 15 minutes.
 
 ## Check status or disable lookups
 

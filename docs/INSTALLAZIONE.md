@@ -8,7 +8,7 @@ Utilizzare Raspberry Pi Imager e selezionare Raspberry Pi OS 13 Trixie a 32 bit.
 
 Il pacchetto include binari armhf. I precedenti test di installazione sono stati eseguiti su Raspberry Pi 3 e su Raspberry Pi Zero 2 W Rev 1.0 con microSD nuova, Raspberry Pi OS 13 Trixie 32 bit e connessione Wi-Fi. Se si utilizzano più controller, scegliere un nome host diverso per ogni Raspberry oppure accedere tramite il suo indirizzo IP.
 
-Per la V1.1.8 consulta le [verifiche del pacchetto](LICENSE-AUDIT-v1.1.8.md) e la [guida a CW e QRZ](CW-QRZ-XML.md).
+Per la V1.1.9 consulta le [verifiche del pacchetto](LICENSE-AUDIT-v1.1.9.md) e la [guida a CW e QRZ](CW-QRZ-XML.md).
 
 ## 2. Trasferimento e installazione
 
@@ -56,18 +56,18 @@ Configura eQSL e la chiave QRZ Logbook nel Mini-log.
 
 Per il feed RBN ufficiale impostare il proprio nominativo radioamatoriale. Il feed attende il login valido e gli spot vengono aggiornati periodicamente.
 
-Nella V1.1.8 il pulsante **QRZ** vicino a **Wi-Fi** apre il Callbook XML su `https://IP_RASPBERRY:8443/qrz`. È facoltativo e separato dal Mini-log. Prima di inserire credenziali verifica il certificato come indicato nella [guida a CW e QRZ](CW-QRZ-XML.md).
+Nella V1.1.9 il pulsante **QRZ** vicino a **Wi-Fi** apre il Callbook XML su `https://IP_RASPBERRY:8443/qrz`. È facoltativo e separato dal Mini-log. Prima di inserire credenziali verifica il certificato come indicato nella [guida a CW e QRZ](CW-QRZ-XML.md).
 
 ## Collaudo Zero 2 W (V1.1.5)
 
 Installazione da nuova SD, riavvio, accesso Wi-Fi e verifica degli aggiornamenti senza token completati. Il rendering software è stato verificato sia a 480×320 sia a 1024×600. Su campioni WAV offline, FT8 ha decodificato 20 messaggi in 7,22 s, FT4 16 messaggi in 3,38 s e WSPR Fast 8 beacon in 10,26 s. Anche CW, RTTY, SSTV, MSK144, JS8Call nelle quattro velocità e APRS AFSK 300 baud hanno prodotto decodifiche valide. Il collaudo RF/CI-V, audio USB e touch fisico sullo Zero 2 W è ancora da effettuare; le prestazioni MULTI JS8Call in ascolto continuo richiedono una verifica dedicata.
 
-## 5. Integrità della V1.1.8
+## 5. Integrità della V1.1.9
 
 SHA-256 dell'installer:
 
 ```text
-7939059ba4e59b0752e4b4e7841305536bb21375c163df68d6de9d488cb9624c
+b703aeb0a1876d078335e3d369e86dc3d2ef610a5d66d77af138c78065d5559c
 ```
 
 La modalità --verify verifica il payload incorporato. L'installazione conserva i dati già presenti e non abilita automaticamente la trasmissione RF.

@@ -2,9 +2,9 @@
 
 [Italiano](AGGIORNAMENTI.md) · [GitHub releases](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases)
 
-## Upgrading to V1.1.8
+## Upgrading to V1.1.9
 
-Follow the steps below from V1.1.6 or V1.1.7. After rebooting, confirm **V1.1.8** and reload the web panel with **Ctrl+F5**. CW cards work without an account. For optional data open **QRZ** next to Wi-Fi and follow the [Callbook guide](CW-QRZ-XML.en.md).
+Follow the steps below from V1.1.6, V1.1.7 or V1.1.8. After rebooting, confirm **V1.1.9** and reload the web panel with **Ctrl+F5**. CW cards work without an account. For optional data open **QRZ** next to Wi-Fi and follow the [Callbook guide](CW-QRZ-XML.en.md).
 
 The application update preserves settings and leaves system packages unchanged. On the Spotpear, if you see only the profile link in place of its QR code, you can run `sudo apt update && sudo apt install libqrencode4` and reboot. Full installations with a display already include this library. Close RBN, DX Cluster and the RF scope before swapping CW RX and the spectrum.
 

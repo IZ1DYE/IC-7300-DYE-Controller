@@ -15,7 +15,7 @@ ALIASES = {
     'Republic of Korea': 'kr', 'South Korea': 'kr', 'North Korea': 'kp',
     'England': 'gb-eng', 'Scotland': 'gb-sct', 'Wales': 'gb-wls',
     'Northern Ireland': 'gb-nir', 'Isle of Man': 'im', 'Kaliningrad': 'ru',
-    'Canary Islands': 'es', 'Balearic Islands': 'es', 'Sardinia': 'it',
+    'Canary Islands': 'es', 'Balearic Islands': 'es', 'Sardinia': 'it', 'Sicily': 'it',
     'Madeira Islands': 'pt', 'Azores': 'pt', 'Crete': 'gr',
     'Dodecanese': 'gr', 'European Turkey': 'tr', 'Asiatic Turkey': 'tr',
     'Czech Republic': 'cz', 'Slovak Republic': 'sk', 'Viet Nam': 'vn',

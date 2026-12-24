@@ -734,7 +734,8 @@ function showCwQrzCalls(node,contacts){
   if(flag){
    const icon=document.createElement('img');icon.src='data:image/png;base64,'+flag;icon.alt='';place.append(icon);
   }
-  const name=/^[a-z]{2}$/i.test(code||'')?countryNames.of(code.toUpperCase()):null;
+  const name=country==='Sicily'?t('Sicilia'):
+   (/^[a-z]{2}$/i.test(code||'')?countryNames.of(code.toUpperCase()):null);
   place.append(document.createTextNode(name||country||'—'));
   const summary=document.createElement('div');summary.className='station-summary';
   summary.append(label,link,place);
@@ -746,14 +747,15 @@ function showCwQrzCalls(node,contacts){
    if(/^\/cw-qrz-photo\/[0-9a-f]{24}$/.test(profile.photo||'')){
     const img=document.createElement('img');img.className='portrait';
     const local=profile.photoSource==='local';
-    const source=local?(uiLocale==='it'?'Foto locale':'Local photo'):'QRZ';
+    const bio=profile.photoSource==='bio';
+    const source=bio?'Bio QRZ':local?(uiLocale==='it'?'Foto locale':'Local photo'):'QRZ';
     img.alt=source+' '+call;
     const item=document.createElement('button');item.type='button';item.className='photo-button';
-    item.title=(uiLocale==='it'?'Ingrandisci foto':'Enlarge photo')+' · '+call;
+    item.title=(uiLocale==='it'?'Ingrandisci foto':'Enlarge photo')+' · '+call+' · '+source;
     item.setAttribute('aria-label',item.title);
     item.onclick=()=>zoomCwPhoto(img,call,source);
     item.append(img);
-    if(local){item.classList.add('local-photo');item.append(source);}
+    if(local||bio){item.classList.add(local?'local-photo':'bio-photo');item.append(source);}
     img.onerror=()=>{item.remove();if(!details.childElementCount)details.remove();};
     img.src=profile.photo;details.append(item);
    }
@@ -4046,7 +4048,10 @@ class Station:
 
     def station_country(self, call):
         label, code = self.geography.country(call)
-        country = self.geography.country_names.get(code) or (label.decode() if label != b"---" else None)
+        # Preserve the operating entity on CW cards while using Italy's flag.
+        country = "Sicily" if label == b"Sicily" else self.geography.country_names.get(code)
+        if not country and label != b"---":
+            country = label.decode()
         return country, code, self.flags.get(code)
 
     def qso_geography(self, record):

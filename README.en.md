@@ -1,4 +1,4 @@
-# IC-7300 DYE Controller V1.1.8
+# IC-7300 DYE Controller V1.1.9
 
 <!-- traffic:start -->
 **Installer downloads:** 8 · **Stars:** 0
@@ -18,18 +18,24 @@
 
 [Official project website](https://iz1dye.github.io/IC-7300-DYE-Controller/en/) · **[Download the installer (.run)](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest/download/IC-7300_DYE_Controller.run)** · [Release notes](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) · [Updates and rollback](docs/UPDATES.md)
 
-[V1.1.8 decoder source companion](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.8/IC-7300_DYE_Controller_decoder_sources.zip) · [Licences, credits and source audit](docs/LICENSE-AUDIT-v1.1.8.md) · [WSJT-X and JS8Call acknowledgements](licenses/wsjtx-js8call-acknowledgements.txt)
+[V1.1.9 decoder source companion](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.9/IC-7300_DYE_Controller_decoder_sources.zip) · [Licences, credits and source audit](docs/LICENSE-AUDIT-v1.1.9.md) · [WSJT-X and JS8Call acknowledgements](licenses/wsjtx-js8call-acknowledgements.txt)
 
 Open-source Icom IC-7300 radio controller for Raspberry Pi Zero 2 W and Raspberry Pi 3, with USB CI-V control, digital audio, FT8 RX/TX, CW, RBN, SSTV, FT4, WSPR, MSK144 and transverter support. Use a local touchscreen or the web interface on a PC, tablet or smartphone.
 
-## What’s new in V1.1.8
+## What’s new in V1.1.9
+
+- **Automatic QRZ photos** on the web and the 10-inch Spotpear touchscreen. Enable **QRZ XML** once. In single-channel CW and on each Skimmer channel, the controller looks up a picture for every confirmed callsign, including both stations in a QSO.
+- **Bio QRZ** identifies the first suitable image from a station’s biography. The controller checks the biography when neither the QRZ cover nor a previously associated image is available. This also works with a free account when QRZ supplies the data. Cards still show available details if there is no photo.
+- **CW card fixes**. The touchscreen updates an open card when the image arrives. If a biography request times out, the controller retries after 30 seconds while the callsign is still visible. Sicily now appears with the Italian flag.
+
+### Introduced in V1.1.8
 
 - **Single-channel CW and Skimmer** now use the same Morse decoder. Software AFC follows the received tone. Each channel keeps its own transcript, with better separation of callsigns from `DE`, `K` and `KN`.
 - **Two station cards per QSO**. A CQ shows the caller. A directed exchange can show both stations on each channel, including country, an eQSL badge when matched and a QRZ link.
 - **Optional QRZ XML**. Open **QRZ** next to **Wi-Fi** to check and save the account. Name, QTH and photos depend on the profile and available data. Local images are also supported.
 - **10-inch Spotpear touchscreen**. Swipe horizontally or tap **⇄** to swap CW RX and the audio spectrum. Tap a card for details and a QR code. On the 3.5-inch Kuman, each Skimmer row can show two callsigns.
 
-[CW and QRZ XML guide](docs/CW-QRZ-XML.en.md) · [Both touch layouts](docs/SCREENSHOTS.md#cw-rx) · [Upgrade from V1.1.6 or V1.1.7](docs/UPDATES.md)
+[CW and QRZ XML guide](docs/CW-QRZ-XML.en.md) · [Both touch layouts](docs/SCREENSHOTS.md#cw-rx) · [Upgrade from V1.1.6, V1.1.7 or V1.1.8](docs/UPDATES.md)
 
 ### Features introduced in V1.1.7
 
@@ -37,7 +43,7 @@ Open-source Icom IC-7300 radio controller for Raspberry Pi Zero 2 W and Raspberr
 - **RBN and DX Cluster** on the web and 10-inch touchscreen. Use **⇄** to swap the panel with the audio spectrum. Select **Full** for full screen and the **X** in the upper right to restore the previous layout.
 - **IC-7300 band menu**. The controller stops requesting RF spectrum data when you close the scope. To use the radio’s MHz menu, switch the touchscreen back to the audio spectrum and close the RF scope in every browser tab.
 
-After rebooting, refresh the browser with **Ctrl+F5**. The [V1.1.8 installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.8/IC-7300_DYE_Controller.run) is available only from GitHub Releases.
+After rebooting, refresh the browser with **Ctrl+F5**. The [V1.1.9 installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.9/IC-7300_DYE_Controller.run) is available only from GitHub Releases.
 
 <a href="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg"><img src="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg" alt="Real photograph of the DYE Controller prototype with IC-7300, CW decoder and RBN" width="520"></a>
 

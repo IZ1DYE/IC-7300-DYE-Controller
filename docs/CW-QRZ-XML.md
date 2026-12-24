@@ -16,7 +16,7 @@ Il Paese deriva dal prefisso e dalla tabella locale del controller. Il badge eQS
 
 ## Nome, QTH e immagine facoltativi
 
-Il servizio XML è spento alla prima installazione. Il programma funziona anche senza credenziali e non effettua acquisti. Per i dati aggiuntivi usa l'account QRZ Callbook XML separato dalla chiave API del Logbook. QRZ può restituire un record parziale, specialmente per gli account gratuiti. La foto è l'immagine principale del profilo quando QRZ fornisce il relativo campo e la risorsa è leggibile via HTTPS. Non tutte le stazioni hanno una foto. Vedi la [specifica di QRZ](https://docs.qrz.com/development/xml-spec/) e il [servizio Callbook](https://www.qrz.com/page/xml_data.html).
+Il servizio XML è spento alla prima installazione. Il programma funziona anche senza credenziali e non effettua acquisti. Per i dati aggiuntivi usa l'account QRZ Callbook XML separato dalla chiave API del Logbook. QRZ può restituire un record parziale, specialmente per gli account gratuiti. **Bio QRZ** identifica una foto trovata nella biografia. Può essere diversa dalla copertina. Vedi la [specifica di QRZ](https://docs.qrz.com/development/xml-spec/) e il [servizio Callbook](https://www.qrz.com/page/xml_data.html).
 
 ### Dal menu web
 
@@ -26,6 +26,8 @@ Il servizio XML è spento alla prima installazione. Il programma funziona anche 
 4. Chiudi con la **X**. Dopo pochi secondi il controller rileva la nuova configurazione. Il decoder mostra **Name** e **QTH** quando presenti e una miniatura quando disponibile, sia in CW singolo sia sulle tracce dello Skimmer.
 
 Il modulo non restituisce la password salvata al browser. Per sostituire le credenziali inserisci anche la password precedentemente salvata sul Raspberry. Per rimuoverle digita soltanto quella password e scegli **Disattiva e rimuovi**. Se non ricordi la vecchia password usa `--disable` via SSH e configura di nuovo l'accesso. Rimuovere il file sul Raspberry non modifica l'account QRZ.
+
+In **CW RX**, **QRZ XML · attivo** indica che il servizio è abilitato. **Configura QRZ** resta sempre disponibile per aprire le impostazioni. Non occorre reinserire le credenziali. Il controller cerca la foto solo quando il decoder conferma il nominativo e mostra la scheda.
 
 ### Dal touch Spotpear
 
@@ -47,13 +49,23 @@ L'attivazione verifica l'accesso e salva le credenziali sul Raspberry nel file l
 
 Lo stato **QRZ XML** è visibile in CW RX. Il modulo non richiede comandi di sintonia o trasmissione.
 
-## Immagine principale della stazione
+## Foto automatiche in CW e Skimmer
 
-Il controller usa il campo `image` del record QRZ XML. Se il campo manca o la foto non è disponibile, con XML attivo puoi associare a quel singolo nominativo un collegamento pubblico alla sua immagine principale. Sul Raspberry inserisci il collegamento HTTPS in una sola riga nel file `~/.config/ic7300-web/qrz-photos/<CALL>.url`, con il nominativo base in maiuscolo. Il percorso dell'immagine su `cdn-bio.qrz.com` deve corrispondere al nominativo. Il controller verifica il percorso e non interroga il codice HTML della biografia. Il collegamento è specifico della foto selezionata e va aggiornato se il titolare la sostituisce. Le immagini restano nella cache in memoria fino a 15 minuti.
+Con QRZ XML attivo il controller cerca una foto per ogni nominativo confermato. La ricerca funziona anche con un account gratuito, nei limiti dei dati forniti da QRZ. Non occorre preparare un file per ogni stazione.
+
+1. Il controller cerca la copertina nel campo `image` della scheda QRZ. Se manca o non è leggibile, dà precedenza ai collegamenti e alle immagini locali già configurati.
+2. Se manca ancora la foto, richiede la biografia tramite il [servizio Callbook](https://docs.qrz.com/development/xml-spec/#biography-data) con il parametro `html`. Legge i riferimenti alle immagini senza eseguire il contenuto della biografia. Considera solo file HTTPS ospitati da QRZ nella cartella del nominativo.
+3. La prima foto adatta appare con la dicitura **Bio QRZ**. I filtri cercano di saltare stemmi, contatori, banner e immagini molto piccole. Il controller prova al massimo due immagini candidate. Il risultato può raffigurare, ad esempio, l'antenna o la stazione. Se manca una foto adatta, restano visibili i dati disponibili.
+
+La ricerca avviene in background. CW singolo e Skimmer condividono la stessa scheda per lo stesso nominativo base. Il controller conserva in memoria anche gli esiti senza foto per un massimo di 15 minuti.
 
 Nel browser premi la miniatura per ingrandirla e la **X** per chiuderla. Sul display Spotpear tocca la riga del nominativo per aprire i dettagli, con foto e codice QR. Il controller conserva le proporzioni dell'immagine.
 
+In caso di timeout della biografia o di un collegamento configurato senza copia locale, il controller riprova una sola volta dopo 30 secondi se la scheda è ancora visibile. Il secondo tentativo usa il profilo XML già verificato.
+
 ## Foto locali facoltative
+
+Per conservare una copertina già nota puoi indicare il suo collegamento HTTPS su una sola riga in `~/.config/ic7300-web/qrz-photos/<CALL>.url`. Il percorso su `cdn-bio.qrz.com` deve corrispondere al nominativo base. Il collegamento opzionale richiede un record XML verificato e può cambiare se il titolare sostituisce la foto.
 
 Se il profilo non fornisce un'immagine, puoi usare una tua foto associata al nominativo base. Sul Raspberry inseriscila in `~/.config/ic7300-web/qrz-photos/` con il nominativo in maiuscolo e l'estensione in minuscolo, per esempio `Q1DEMO.jpg`. Sono accettati file JPEG e PNG di massimo 2 MiB e 6 megapixel. Per una stazione portatile usa lo stesso nominativo base del link QRZ.
 

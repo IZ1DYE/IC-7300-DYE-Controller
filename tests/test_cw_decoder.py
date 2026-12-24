@@ -25,6 +25,7 @@ def load_cw():
             peak = next(m for m in node.body if getattr(m, "name", "") == "rbn_cw_peak_samples")
             peak.decorator_list.clear()
             nodes.append(peak)
+            nodes.append(next(m for m in node.body if getattr(m, "name", "") == "station_country"))
     scope = dict(np=np, collections=collections, statistics=statistics, re=re)
     exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), "exec"), scope)
     return scope

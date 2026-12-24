@@ -15,6 +15,7 @@ _language = None
 # Italian source followed by English, French, German and Spanish.
 LABELS = """
 Lingua|Language|Langue|Sprache|Idioma
+Sicilia|Sicily|Sicile|Sizilien|Sicilia
 Lingua del pannello|Panel language|Langue du panneau|Bedienfeldsprache|Idioma del panel
 Apri pannello|Open panel|Ouvrir le panneau|Bedienfeld öffnen|Abrir panel
 Calibra touch|Calibrate touch|Calibrer le tactile|Touch kalibrieren|Calibrar pantalla táctil

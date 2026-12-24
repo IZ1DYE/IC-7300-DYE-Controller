@@ -14,8 +14,25 @@ class ContactTests(unittest.TestCase):
         cls.geo = geography(app / "FT8-geografia.zip", "")
 
     def lookup(self, call):
-        _, code = self.geo.country(call)
-        return self.geo.country_names.get(code), code, self.geo.flags.get(code)
+        self.geography, self.flags = self.geo, self.geo.flags
+        return cw["station_country"](self, call)
+
+    def test_sicily_uses_operating_prefix_and_keeps_region_with_italian_flag(self):
+        raw = "IT9KQU DE E72U K "
+        single = self.single(raw)
+        self.assertEqual(single["kind"], "QSO")
+        a, b = single["stations"]
+        self.assertEqual((a["call"], a["country"], a["code"], a["flag"]),
+                         ("IT9KQU", "Sicily", "it", self.geo.flags["it"]))
+        self.assertEqual((b["call"], b["code"], b["flag"]), ("E72U", "ba", self.geo.flags["ba"]))
+        self.assertNotEqual(a["flag"], b["flag"])
+        self.assertEqual(self.lookup("IT9KQU/P"), self.lookup("IT9/IK0TUJ"))
+        self.assertEqual(self.lookup("F/IT9KQU")[1], "fr")
+        self.assertEqual(self.lookup("IZ1DYE")[:2], ("Italy", "it"))
+        state = dict(mode="CW", transmitting=False, cwSkimmer=True,
+                     cwSkimmerRows=[dict(transcript=raw, calls=["IT9KQU", "E72U"])])
+        self.enrich(state)
+        self.assertEqual(state["cwSkimmerRows"][0]["contacts"], single)
 
     def enrich(self, state):
         cw["cw_contacts_for_state"](state, self.lookup, {"DK1WI", "IK5LSR"})

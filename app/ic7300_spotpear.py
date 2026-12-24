@@ -54,6 +54,17 @@ def bounded(text, font, max_width):
     return text + "…"
 
 
+def cw_photo_caption(profile, *, compact=False):
+    source = profile.get("photoSource")
+    if source == "bio":
+        return "Bio QRZ"
+    if source == "local":
+        if compact:
+            return "Locale" if current_language() == "it" else "Local"
+        return "Foto locale" if current_language() == "it" else "Local photo"
+    return ""
+
+
 def cw_profile_fields(profile):
     return [(label, profile[key]) for label, key in (("Name:", "name"), ("QTH:", "qth"))
             if profile.get(key)]
@@ -82,6 +93,13 @@ def fitted_photo(photo, width, height):
 @lru_cache(maxsize=5)
 def country_labels(language):
     return gettext.translation("iso_3166-1", languages=[language], fallback=True)
+
+
+def cw_country(person, language):
+    country = person.get("country") or "—"
+    if country == "Sicily":
+        return tr("Sicilia", language)
+    return country_labels(language).gettext(country)
 
 
 @lru_cache(maxsize=8)
@@ -1540,7 +1558,7 @@ class SpotpearPanel:
             self.qrz_regions.append(((right-151,top-23,right+5,min(bottom,top+9)),info))
             return top
         y = top
-        lang = country_labels(current_language())
+        language = current_language()
         heights = []
         for person in people:
             profile = person.get("profile") or {}
@@ -1554,30 +1572,45 @@ class SpotpearPanel:
             profile = person.get("profile") or {}
             expanded = height > 26
             out.rounded_rectangle((x,y,right,y+height-3),5,fill="#142e43")
-            country = lang.gettext(person.get("country") or "—")
-            label = f"{info['kind']}  {person['call']} · {country}"
+            country = cw_country(person, language)
+            flag = person.get("flag")
             photo = self.profile_photo(profile) if expanded else None
             left = x + 6
             if photo:
-                local = profile.get("photoSource") == "local"
-                area = height - (19 if local else 3)
+                caption = cw_photo_caption(profile,compact=True)
+                area = height - (19 if caption else 3)
                 small = fitted_photo(photo, 90, area-6)
                 image.paste(small, (left+(90-small.width)//2, y+(area-small.height)//2))
-                if local:
-                    out.text((left+45,y+area+6),"Locale" if current_language()=="it" else "Local",
-                             fill=MUTED,font=SMALL,anchor="mm")
+                if caption:
+                    out.text((left+45,y+area+6),caption,fill=MUTED,font=SMALL,anchor="mm")
                 left += 98
-            inset = max(0,(height-60)//2)
             available = right - left - (103 if person["eqsl"] else 53)
+            # Keep the entire call visible even alongside a portrait and both badges.
+            # A full photo row has room for a dedicated flag and region line.
+            separate = height == 76
+            start = left
+            if flag:
+                image.paste(self.native["globe_flag"](flag, (18,12)), (left,y+(22 if separate else 6)))
+                if not separate:
+                    start += 22
+                    available -= 22
+            suffix = "" if separate else " · " + country
+            label = f"{info['kind']}  {person['call']}{suffix}"
             if SMALL.getlength(label) > available:
-                label = f"{person['call']} · {country}"
-            out.text((left,y+12+inset),bounded(label,SMALL,available),
+                label = person["call"] + suffix
+            if SMALL.getlength(label) > available:
+                label = person["call"]
+            out.text((start,y+12),bounded(label,SMALL,available),
                      fill=MINT,font=SMALL,anchor="lm")
+            if separate:
+                region_x = left + (22 if flag else 0)
+                out.text((region_x,y+28),bounded(country,SMALL,right-6-region_x),
+                         fill=MUTED,font=SMALL,anchor="lm")
             if person['eqsl']:
-                self.eqsl_badge(out,right-100,y+3+inset)
-            out.text((right-25,y+12+inset),"QRZ",fill=CYAN,font=SMALL,anchor="mm")
+                self.eqsl_badge(out,right-100,y+3)
+            out.text((right-25,y+12),"QRZ",fill=CYAN,font=SMALL,anchor="mm")
             if expanded:
-                draw_cw_fields(out,cw_profile_fields(profile),left,y+30+inset,right-6-left,SMALL,16)
+                draw_cw_fields(out,cw_profile_fields(profile),left,y+(44 if separate else 30),right-6-left,SMALL,16)
             y += height
         self.qrz_regions.append(((x-4,top-3,right+5,y),info))
         return y + 1
@@ -1643,7 +1676,7 @@ class SpotpearPanel:
         out.rounded_rectangle(self.QRZ_CLOSE,8,fill="#184b7b",outline="#599bc5")
         out.text((926,107),"X",font=TITLE,fill=TEXT,anchor="mm")
         people = info["stations"][:2]
-        lang = country_labels(current_language())
+        language = current_language()
         for x,person in zip([512] if len(people)==1 else [290,734],people):
             profile = person.get("profile") or {}
             photo = self.profile_photo(profile)
@@ -1655,15 +1688,21 @@ class SpotpearPanel:
                 w,h,px,py = (468,338,326,337) if wide else (192,180,x-99,355)
                 photo = fitted_photo(photo,w,h)
                 image.paste(photo,(px-photo.width//2,py-photo.height//2))
-                if profile.get("photoSource") == "local":
-                    out.text((px,py+h//2+12),"Foto locale" if current_language()=="it" else "Local photo",
-                             fill=MUTED,font=SMALL,anchor="mm")
+                caption = cw_photo_caption(profile)
+                if caption:
+                    out.text((px,py+h//2+12),caption,fill=MUTED,font=SMALL,anchor="mm")
             center, width = (750, 354) if wide else (x, 394)
             out.text((center,163),person["call"],font=TITLE,fill=TEXT,anchor="mm")
-            label = lang.gettext(person.get("country") or "—")
+            label = cw_country(person, language)
             if person['eqsl']:
                 label += "  ·  eQSL AG"
-            out.text((center,184),bounded(label,LABEL,width),font=LABEL,fill=MINT,anchor="mm")
+            flag = person.get("flag")
+            pad = 26 if flag else 0
+            label = bounded(label,LABEL,width-pad)
+            if flag:
+                xflag = center - round((LABEL.getlength(label)+pad)/2)
+                image.paste(self.native["globe_flag"](flag, (21,14)), (xflag,177))
+            out.text((center+pad//2,184),label,font=LABEL,fill=MINT,anchor="mm")
             fields = cw_profile_fields(profile)
             if fields:
                 longest = max(LABEL.getlength(v) for _,v in fields)
@@ -2024,6 +2063,16 @@ class SpotpearPanel:
         if not self.cw_layout or self.tuner_open or state.get("transmitting"):
             self.qrz_open = None
         if self.qrz_open:
+            # A tap may precede the XML/photo response. Update only the same stations,
+            # keeping this QSO open even if the decoder has since moved to another one.
+            groups = ([row.get("contacts") for row in state.get("cwSkimmerRows", [])]
+                      if state.get("cwSkimmer") else [state.get("cwContacts")])
+            profiles = {p["qrz"]:p["profile"] for group in groups if group
+                        for p in group["stations"] if p.get("profile")}
+            if profiles:
+                self.qrz_open = {**self.qrz_open, "stations":[
+                    {**p,"profile":profiles[p["qrz"]]} if p["qrz"] in profiles else p
+                    for p in self.qrz_open["stations"]]}
             self.draw_qrz(image,out)
             return image
         if self.tuner_open:
