@@ -61,7 +61,7 @@ A fresh SD installation, reboot, Wi-Fi access and anonymous update checking were
 Expected SHA-256 for `IC-7300_DYE_Controller.run`:
 
 ```text
-d3069908d11289620ae07225eb92a6dd60f8857c13acf6c81d9eef41fc535a2e
+219ba5e703c2de565a2f6c6e3424c4008158052bfe6c5d9356b55c9905859446
 ```
 
 On Raspberry Pi, `sha256sum IC-7300_DYE_Controller.run` displays the hash. The `--verify` option checks the embedded payload and parses the installation script and Python sources. The installer preserves existing data and leaves RF TX disabled by default.

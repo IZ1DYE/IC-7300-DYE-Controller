@@ -63,7 +63,7 @@ Installazione da nuova SD, riavvio, accesso Wi-Fi e verifica degli aggiornamenti
 SHA-256 dell'installer:
 
 ```text
-d3069908d11289620ae07225eb92a6dd60f8857c13acf6c81d9eef41fc535a2e
+219ba5e703c2de565a2f6c6e3424c4008158052bfe6c5d9356b55c9905859446
 ```
 
 La modalità --verify verifica il payload incorporato. L'installazione conserva i dati già presenti e non abilita automaticamente la trasmissione RF.

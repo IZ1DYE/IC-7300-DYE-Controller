@@ -134,7 +134,32 @@ table{width:100%;border-collapse:collapse;font:14px monospace}td,th{text-align:l
 #rbn-cw-slot .rbn-band{margin:.3rem 0;gap:.25rem;font-size:.8rem}
 #rbn-cw-slot .rbn-band select{max-width:7rem;font-size:.8rem;padding:.3rem}
 #rbn-cw-slot #rbn-spots{max-height:17rem}
-.live-panel[data-cw][data-rbn-open] #cw-transcript{min-height:6rem;max-height:10rem}
+.receiver-right,.audio-pane,.spot-slot{min-width:0}
+.spot-slot:empty{display:none}
+.audio-pane>.ft8-heading{margin:.5rem 0}
+.spot-panel{position:relative;min-width:0}
+.spot-panel[open]>summary{padding-right:10rem;min-height:2.2rem;display:flex;align-items:center}
+.spot-panel .spot-actions{position:absolute;right:.65rem;top:.5rem;display:flex;gap:.35rem}
+.spot-panel:not([open]) .spot-actions{display:none}
+.spot-actions button{padding:.35rem .65rem;font-size:.8rem}
+.spot-actions button[aria-pressed="true"]{background:#184b7b;border-color:#65aaff;color:#fff}
+.live-panel[data-spot-open] .decoder-pane{position:static;max-height:none;overflow:visible}
+.live-panel[data-cw][data-spot-open] .cw-transcript{min-height:6rem;max-height:10rem}
+.live-panel[data-spot-open] #dx-home:has(> #dx-cluster:not([open])),.live-panel[data-spot-open] #rbn-home:has(> #dx-rbn:not([open])){display:none}
+.live-panel[data-spot-swapped] .receiver-right .audio-pane .plots{padding:.75rem}
+.live-panel[data-spot-swapped] .receiver-right .audio-pane .plot-controls{font-size:.85rem}
+.live-panel[data-spot-swapped] .receiver-right .audio-pane #spectrum{max-height:100px}
+.live-panel[data-spot-swapped] .receiver-right .audio-pane #waterfall{max-height:180px}
+#spot-full-dialog{box-sizing:border-box;width:calc(100vw - 1.5rem);max-width:none;height:calc(100dvh - 1.5rem);max-height:none;padding:1rem;overflow:auto}
+#spot-full-dialog::backdrop{background:#08111be8}
+#spot-full-dialog .spot-full-title{display:flex;align-items:center;justify-content:space-between;gap:1rem;color:var(--cyan);position:sticky;top:0;background:var(--panel);z-index:2;padding:.35rem 0 .75rem}
+#spot-full-dialog .spot-full-title h2{margin:0;font-size:1.25rem}
+#spot-full-dialog .spot-panel{margin:0;padding:1rem;border:none}
+#spot-full-dialog .spot-panel>summary,#spot-full-dialog .spot-actions{display:none}
+#spot-full-dialog #rbn-spots,#spot-full-dialog #dx-cluster .scroll{max-height:calc(100dvh - 15rem);overflow:auto}
+#spot-full-dialog #dx-cluster table{width:100%}
+@media(max-width:550px){.spot-panel[open]>summary{padding-right:7.7rem}.spot-actions button{padding:.3rem .45rem}#spot-full-dialog{width:calc(100vw - .5rem);height:calc(100dvh - .5rem);padding:.5rem}}
+.live-panel[data-cw][data-spot-open] #cw-transcript{min-height:6rem;max-height:10rem}
 @media(max-width:480px){#rbn-spots button,#rbn-official-spots button,.rbn-columns{grid-template-columns:2.7rem minmax(0,1fr) minmax(0,1fr) 3rem 5.3rem;font-size:.74rem;gap:.2rem}}
 #dx-cluster .dx-controls,#dx-source-form:not([hidden]),#dx-manual:not([hidden]){display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
 #dx-cluster .dx-controls{margin-top:.7rem}
@@ -149,6 +174,11 @@ tr.ft8-directed{background:#173651} .ft8-directed-label{white-space:nowrap;color
 .waterfall-wrap,.audio-plot{position:relative}
 .rtty-marker{position:absolute;inset-block:0;left:var(--tone-position);width:2px;background:currentColor;box-shadow:0 0 0 1px #0b1520;pointer-events:none}
 .rtty-marker span{position:absolute;top:.3rem;left:50%;transform:translateX(-50%);padding:.12rem .25rem;border-radius:3px;background:#0b1520;font:700 .75rem monospace}
+#cw-skimmer-markers{position:absolute;inset:0;pointer-events:none}
+.cw-skimmer-marker{position:absolute;inset-block:0;left:var(--tone-position);width:2px;background:currentColor;box-shadow:0 0 0 1px #0b1520;pointer-events:none}
+.cw-skimmer-marker span{position:absolute;top:.15rem;left:50%;transform:translateX(-50%);padding:.1rem .22rem;border-radius:3px;background:#0b1520;font:700 .75rem monospace;white-space:nowrap}
+#cw-skimmer-controls[hidden]{display:none}
+#cw-skimmer-controls button[aria-pressed="true"]{background:#166abb;border-color:#64b7ff;color:white}
 #rtty-mark{color:#ffcf73}#rtty-space{color:#5cd8ff}
 .audio-plot[data-rtty-center] canvas{cursor:crosshair}
 #rtty-center[hidden]{display:none}
@@ -156,7 +186,7 @@ tr.ft8-directed{background:#173651} .ft8-directed-label{white-space:nowrap;color
 #sstv-image{display:block;width:min(100%,480px);height:auto;margin:.5rem auto;background:var(--well);image-rendering:auto}
 #sstv-image[hidden]{display:none}
 #sstv-lock[aria-pressed="true"],#sstv-wait[aria-pressed="true"]{background:#166abb;border-color:#64b7ff;color:white}
-#cw-auto[aria-pressed="true"],#rtty-afc[aria-pressed="true"]{background:#166abb;border-color:#64b7ff;color:white}
+#cw-auto[aria-pressed="true"],#rtty-afc[aria-pressed="true"],#cw-skimmer-toggle[aria-pressed="true"]{background:#166abb;border-color:#64b7ff;color:white}
 #ft8-tone-preview{position:absolute;inset-block:0;width:1.67%;border:1px dashed #6de5ff;background:#6de5ff25;pointer-events:none}
 #ft8-tone-preview[hidden]{display:none}
 #ft8-rx-marker{position:absolute;inset-block:0;width:2px;transform:translateX(-50%);background:#4cf19a;pointer-events:none}
@@ -264,6 +294,7 @@ button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focu
 .cw-transcript[data-waiting]{color:var(--muted);font-weight:400}
 @media(min-width:901px){
  .live-panel .decoder-pane{position:sticky;top:.5rem;align-self:start;max-height:calc(100vh - 1rem);overflow:auto}
+ .live-panel:not([data-spot-open]) .receiver-right{position:sticky;top:.5rem}
 }
 .live-panel[data-cw] .cw-transcript{min-height:22rem;max-height:34rem}
 @media(max-width:900px){.live-panel[data-cw] .cw-transcript{min-height:12rem;max-height:24rem}}
@@ -292,33 +323,33 @@ button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focu
 .vfo-readout .meter-track{width:100%;height:12px;position:relative;border-radius:2px}
 .vfo-readout .meter-track::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 8px,#070e16 8px 10px)}
 @media(min-width:901px){
- .live-panel[data-cw][data-rbn-open] .radio-card,
- .live-panel[data-cw][data-rbn-open] .plots{padding:.65rem;margin-bottom:.5rem}
- .live-panel[data-cw][data-rbn-open] .vfo-readout{padding:.7rem;margin-bottom:.55rem}
- .live-panel[data-cw][data-rbn-open] .vfo-readout #vfo{font-size:clamp(2.4rem,5vw,4.4rem)}
- .live-panel[data-cw][data-rbn-open] .vfo-readout .radio-indicators{margin-bottom:.35rem;gap:.35rem}
- .live-panel[data-cw][data-rbn-open] .receiver-controls{gap:.35rem;margin-bottom:.45rem}
- .live-panel[data-cw][data-rbn-open] #tune{margin-top:.4rem}
- .live-panel[data-cw][data-rbn-open] .receiver-stack>.rf-panel:not([open]){padding:.45rem .7rem;margin:.5rem 0}
- .live-panel[data-cw][data-rbn-open] .receiver-stack>.ft8-heading{margin:.5rem 0}
- .live-panel[data-cw][data-rbn-open] .plot-controls{margin-bottom:.3rem;gap:.35rem}
- .live-panel[data-cw][data-rbn-open] #spectrum{max-height:80px}
- .live-panel[data-cw][data-rbn-open] #waterfall{max-height:130px}
- .live-panel[data-cw][data-rbn-open] #rbn-home:empty{display:none}
- .live-panel[data-cw][data-rbn-open] .receiver-stack:has(>#dx-cluster:not([open])):has(>#rf-panel:not([open]))>.rf-panel:not([open]){display:inline-block;width:calc(50% - .4rem);box-sizing:border-box}
- .live-panel[data-cw][data-rbn-open] .receiver-stack button,
- .live-panel[data-cw][data-rbn-open] .receiver-stack select{font-size:.8rem;padding:.3rem .5rem}
- .live-panel[data-cw][data-rbn-open] .receiver-stack #vfo{padding:0}
- .live-panel[data-cw][data-rbn-open] .vfo-readout .frequency-line{margin:.25rem 0}
- .live-panel[data-cw][data-rbn-open] .vfo-readout .meter{margin:.25rem 0}
- .live-panel[data-cw][data-rbn-open] .plot-controls{font-size:.8rem}
- .live-panel[data-cw][data-rbn-open] .plots{margin-top:.35rem}
+ .live-panel[data-cw][data-spot-open] .radio-card,
+ .live-panel[data-cw][data-spot-open] .plots{padding:.65rem;margin-bottom:.5rem}
+ .live-panel[data-cw][data-spot-open] .vfo-readout{padding:.7rem;margin-bottom:.55rem}
+ .live-panel[data-cw][data-spot-open] .vfo-readout #vfo{font-size:clamp(2.4rem,5vw,4.4rem)}
+ .live-panel[data-cw][data-spot-open] .vfo-readout .radio-indicators{margin-bottom:.35rem;gap:.35rem}
+ .live-panel[data-cw][data-spot-open] .receiver-controls{gap:.35rem;margin-bottom:.45rem}
+ .live-panel[data-cw][data-spot-open] #tune{margin-top:.4rem}
+ .live-panel[data-cw][data-spot-open] .receiver-stack>.rf-panel:not([open]){padding:.45rem .7rem;margin:.5rem 0}
+ .live-panel[data-cw][data-spot-open] .receiver-stack>.ft8-heading{margin:.5rem 0}
+ .live-panel[data-cw][data-spot-open] .plot-controls{margin-bottom:.3rem;gap:.35rem}
+ .live-panel[data-cw][data-spot-open] #spectrum{max-height:80px}
+ .live-panel[data-cw][data-spot-open] #waterfall{max-height:130px}
+ .live-panel[data-cw][data-spot-open] #rbn-home:empty{display:none}
+ .live-panel[data-cw][data-spot-open] .receiver-stack:has(>#dx-cluster:not([open])):has(>#rf-panel:not([open]))>.rf-panel:not([open]){display:inline-block;width:calc(50% - .4rem);box-sizing:border-box}
+ .live-panel[data-cw][data-spot-open] .receiver-stack button,
+ .live-panel[data-cw][data-spot-open] .receiver-stack select{font-size:.8rem;padding:.3rem .5rem}
+ .live-panel[data-cw][data-spot-open] .receiver-stack #vfo{padding:0}
+ .live-panel[data-cw][data-spot-open] .vfo-readout .frequency-line{margin:.25rem 0}
+ .live-panel[data-cw][data-spot-open] .vfo-readout .meter{margin:.25rem 0}
+ .live-panel[data-cw][data-spot-open] .plot-controls{font-size:.8rem}
+ .live-panel[data-cw][data-spot-open] .plots{margin-top:.35rem}
 }
 @media(min-width:901px) and (max-height:800px){
- .live-panel[data-cw][data-rbn-open] .vfo-readout #vfo{font-size:clamp(2.4rem,4vw,3.8rem)}
- .live-panel[data-cw][data-rbn-open] #spectrum{max-height:55px}
- .live-panel[data-cw][data-rbn-open] #waterfall{max-height:100px}
- .live-panel[data-cw][data-rbn-open] #rbn-cw-slot #rbn-spots{max-height:13rem}
+ .live-panel[data-cw][data-spot-open] .vfo-readout #vfo{font-size:clamp(2.4rem,4vw,3.8rem)}
+ .live-panel[data-cw][data-spot-open] #spectrum{max-height:55px}
+ .live-panel[data-cw][data-spot-open] #waterfall{max-height:100px}
+ .live-panel[data-cw][data-spot-open] #rbn-cw-slot #rbn-spots{max-height:13rem}
 }
 #controller-standby{position:fixed;inset:0;z-index:2147483647;background:#080f17;color:#e5f5ff;display:grid;place-content:center;text-align:center;gap:18px}#controller-standby[hidden]{display:none}#controller-on{font-size:22px;background:#176649;color:white;padding:14px 40px}
 .panel-title{display:grid!important;grid-template-columns:1fr;gap:.65rem!important;padding:1rem!important}.panel-title .title-row,.panel-title .title-meta{display:flex;align-items:center;justify-content:space-between;gap:.7rem}.panel-title h1{margin:0!important;font-size:clamp(1rem,2.4vw,1.3rem)!important;line-height:1.3}.panel-title .title-nav{display:flex;flex-wrap:wrap;gap:.5rem}.panel-title .title-nav>*{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:.5rem .75rem;box-sizing:border-box;text-decoration:none}.panel-title #controller-off{margin-left:auto;background:#a3273d;color:#fff;border:1px solid #ff7b8c;white-space:nowrap;font-weight:700;min-height:40px}.panel-title .title-meta time{margin:0;font: .85rem monospace;text-align:right}.panel-title .title-meta select{max-width:45%;min-height:36px}@media(max-width:480px){.panel-title .title-nav>*{flex:1 1 43%}.panel-title .title-meta time{font-size:.72rem}}
@@ -356,7 +387,7 @@ button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focu
 <form id="tune"><input id="mhz" type="number" step="0.000001" min="0.03" max="74.8" required aria-label="Frequenza in MHz" placeholder="MHz">
 <button>Sintonizza</button><button type="button" id="ft8" hidden>14.074 MHz · FT8</button>
 <button type="button" id="rtty-preset" hidden></button></form><p id="feedback" role="status"></p></div>
-<details class="rf-panel" id="dx-cluster"><summary>DX Cluster</summary>
+<div id="dx-home"><details class="rf-panel spot-panel" id="dx-cluster"><summary>DX Cluster</summary><div class="spot-actions"><button type="button" data-spot-swap aria-pressed="false" aria-label="Scambia DX Cluster e spettro audio">⇄ Swap</button><button type="button" data-spot-full aria-label="DX Cluster a tutto schermo">Full</button></div>
 <form id="dx-source-form" class="dx-controls">
 <label>Sorgente <select id="dx-source">
 <option value="auto">G6NHU-2 / EA4RCH-5</option><option value="summit">DX Summit</option><option value="manual">Manuale</option>
@@ -371,8 +402,8 @@ button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focu
 <span id="dx-status" role="status"></span></div>
 <p id="dx-feedback" role="status"></p><div class="scroll"><table>
 <thead><tr><th>UTC</th><th>DX</th><th>MHz</th><th>Modo</th><th>Spotter</th><th>Commento</th></tr></thead>
-<tbody id="dx-rows"></tbody></table></div><p id="dx-mode-note" hidden>* Modo stimato dalla frequenza</p></details>
-<div id="rbn-home"><button type="button" class="rf-panel" id="rbn-home-link" hidden>▾ RBN ufficiale · Aperto</button><details class="rf-panel" id="dx-rbn"><summary>RBN ufficiale</summary>
+<tbody id="dx-rows"></tbody></table></div><p id="dx-mode-note" hidden>* Modo stimato dalla frequenza</p></details></div>
+<div id="rbn-home"><button type="button" class="rf-panel" id="rbn-home-link" hidden>▾ RBN ufficiale · Aperto</button><details class="rf-panel spot-panel" id="dx-rbn"><summary>RBN ufficiale</summary><div class="spot-actions"><button type="button" data-spot-swap aria-pressed="false" aria-label="Scambia RBN e spettro audio">⇄ Swap</button><button type="button" data-spot-full aria-label="RBN a tutto schermo">Full</button></div>
 <label class="rbn-band">Banda <select id="rbn-band"><option value="">Tutte</option></select></label>
 <label class="rbn-band">Velocità <select id="rbn-speed"><option value="">Tutte</option></select> WPM</label>
 <label class="rbn-band">Call <select id="rbn-region"><option>Global</option><option>ITA</option><option>EUR</option><option>USA</option><option>EST</option><option>ASIA</option></select></label>
@@ -388,7 +419,7 @@ button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focu
 <canvas id="rf-spectrum" width="640" height="100" aria-label="Spettro RF della radio"></canvas>
 <canvas id="rf-waterfall" width="640" height="220" aria-label="Waterfall RF della radio"></canvas>
 <div class="scale" id="rf-scale"><span>—</span><span>—</span><span>—</span></div></details>
-<div class="ft8-heading"><h2 id="rx-heading">Spettro audio RX</h2>
+<div id="left-spot-slot" class="spot-slot"></div><div id="audio-pane" class="audio-pane"><div class="ft8-heading"><h2 id="rx-heading">Spettro audio RX</h2>
 <div class="ft8-identity" id="ft8-identity" hidden>
 <label>Nominativo <input id="ft8-mycall" form="ft8-tx-form" maxlength="11" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
 <button type="button" id="ft8-config-open">Locator FT8</button>
@@ -464,8 +495,9 @@ button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focu
 <label for="cw-pitch">Tono CW</label><select id="cw-pitch"><option value="500">500 Hz</option><option value="550">550 Hz</option><option value="600" selected>600 Hz</option><option value="650">650 Hz</option><option value="700">700 Hz</option><option value="750">750 Hz</option><option value="800">800 Hz</option><option value="850">850 Hz</option><option value="900">900 Hz</option></select>
 <label for="cw-side">Lato CW</label><output id="cw-side">—</output> <button type="button" id="cw-reverse">CW-R</button>
 <button type="button" id="cw-auto" aria-pressed="false">AFC OFF</button>
-<small>Clicca sul picco per portarlo sulla linea gialla.</small>
+<small id="cw-standard-hint">Clicca sul picco per portarlo sulla linea gialla.</small>
 <small id="cw-center-status" role="status"></small></div>
+<div class="plot-controls" id="cw-skimmer-controls" hidden><button type="button" id="cw-skimmer-pick1" aria-pressed="false">CW1</button><button type="button" id="cw-skimmer-pick2" aria-pressed="false">CW2</button><button type="button" id="cw-skimmer-auto" aria-pressed="true">Auto</button><small id="cw-skimmer-pick-status" role="status"></small></div>
 <div class="plot-controls" id="rtty-center" hidden>
 <label for="rtty-profile">Baud / Shift</label><select id="rtty-profile">
 <option value="AUTO">Auto baud</option><option value="45/170">45.45 / 170</option>
@@ -478,7 +510,7 @@ button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focu
 <div class="waterfall-wrap"><canvas id="waterfall" width="640" height="140" aria-label="Waterfall RX, righe nuove in alto"></canvas>
 <span id="ft8-tone-preview" aria-hidden="true" hidden></span><span id="ft8-tx-marker" aria-hidden="true" hidden></span><span id="ft8-rx-marker" aria-hidden="true" hidden></span></div>
 <span id="rtty-mark" class="rtty-marker" aria-hidden="true" hidden><span>M</span></span>
-<span id="rtty-space" class="rtty-marker" aria-hidden="true" hidden><span>S</span></span></div>
+<span id="rtty-space" class="rtty-marker" aria-hidden="true" hidden><span>S</span></span><div id="cw-skimmer-markers" aria-hidden="true" hidden></div></div>
 <div class="scale" id="audio-scale"><span>0 Hz</span><span>750</span><span>1500</span><span>2250</span><span>3000 Hz</span></div>
 <section id="rpr-results" hidden><h2>RPR RX</h2><p role="status">Ascolto USB · modem RPR necessario per decodificare</p></section>
 <section id="aprs-results" hidden><h2>APRS RX</h2>
@@ -516,16 +548,16 @@ button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focu
 <button id="sstv-wait" type="button" aria-pressed="true">Wait Sync</button>
 <button id="sstv-lock" type="button" aria-pressed="false">Parti subito</button>
 <p id="sstv-status" role="status"></p><div id="sstv-eqsl-calls"></div><img id="sstv-image" alt="Immagine SSTV ricevuta" hidden></section>
-</div></div><aside class="decoder-pane" aria-label="Decoder e stato radio">
+</div></div></div><div class="receiver-right"><aside class="decoder-pane" aria-label="Decoder e stato radio">
 <h2 id="decoder-title">Stato radio</h2>
 <dl id="radio-summary"><dt>Modo</dt><dd id="summary-mode">—</dd><dt>Filtro</dt><dd id="summary-filter">—</dd>
 <dt>Potenza impostata</dt><dd id="summary-power">—</dd><dt>CI-V</dt><dd id="summary-civ">—</dd><dt>Orologio controller</dt><dd id="summary-clock">—</dd></dl>
 <div id="cw-display" hidden>
-<div class="ft8-heading"><strong>Messaggio</strong><div class="cw-readouts">
+<div class="ft8-heading"><strong>Messaggio</strong><button id="cw-skimmer-toggle" type="button" hidden aria-pressed="false">CW Skimmer</button><div class="cw-readouts">
 <span id="cw-speed">— WPM</span><span id="decoder-tones">600 Hz</span></div></div>
 <div id="cw-eqsl-calls"></div><div id="cw-transcript" class="cw-transcript" role="log" tabindex="0" data-waiting></div>
+<div id="cw-skimmer" hidden><table><thead><tr><th>Decoder</th><th>Hz</th><th>WPM</th><th>Call / Text</th></tr></thead><tbody id="cw-skimmer-rows"></tbody></table><p id="cw-skimmer-status"></p></div>
 </div>
-<div id="rbn-cw-slot"></div>
 <div class="slot-progress" id="ft8-progress-panel" hidden>
 <progress id="ft8-progress" value="0" max="15" aria-label="Audio FT8 acquisito nello slot"></progress>
 <div class="slot-progress-text"><span id="ft8-slot">Attesa slot UTC</span>
@@ -535,7 +567,8 @@ button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focu
 <div><button id="cq-only" type="button" aria-pressed="false">Solo CQ</button>
 <button id="globe-open" type="button" hidden>Globo FT8</button>
 <button id="rx-mini-log" type="button" hidden>Mini-log</button></div></div><div class="scroll"><table>
-<thead><tr><th>UTC</th><th>dB</th><th>DT</th><th id="decoded-frequency">Hz</th><th id="decoded-message">Messaggio</th><th>Paese</th><th>km</th></tr></thead><tbody id="rows"></tbody></table></div></div></aside></section>
+<thead><tr><th>UTC</th><th>dB</th><th>DT</th><th id="decoded-frequency">Hz</th><th id="decoded-message">Messaggio</th><th>Paese</th><th>km</th></tr></thead><tbody id="rows"></tbody></table></div></div></aside><div id="rbn-cw-slot" class="spot-slot"></div></div></section>
+<dialog id="spot-full-dialog" aria-labelledby="spot-full-title"><div class="spot-full-title"><h2 id="spot-full-title"></h2><button type="button" id="spot-full-close" aria-label="Chiudi tutto schermo">X</button></div><div id="spot-full-content"></div></dialog>
 <dialog id="ft8-globe" aria-labelledby="globe-title"><div class="globe-title"><h2 id="globe-title">Globo FT8</h2>
 <button type="button" id="globe-close" aria-label="Close">×</button></div>
 <div id="globe-summary" role="status"></div>
@@ -620,14 +653,8 @@ const t=label=>uiLabels[label]||label;
 const el=id=>document.getElementById(id);
 function eqslBadge(){const b=document.createElement('span');b.className='eqsl-badge eqsl-inline';b.textContent='eQSL';b.title='eQSL Authenticity Guaranteed';return b;}
 function showEqslCalls(id,calls){const node=el(id),key=(calls||[]).join(' ');if(node.dataset.calls===key)return;node.dataset.calls=key;node.replaceChildren(...(calls||[]).map(call=>{const span=document.createElement('span');span.textContent=call+' ';span.append(eqslBadge());return span;}));}
-function showCwQrzCalls(text,certified,own){
- const words=(String(text||'').toUpperCase().match(/[A-Z0-9/]+/g)||[]);
- const ag=new Set(certified||[]), calls=new Set(ag);
- for(let i=0;i<words.length;i++){
-  const call=words[i];
-  if(call===String(own||'').toUpperCase()||! /^(?:[A-Z0-9]{1,3}\/)?(?:[A-Z]{1,2}|[0-9][A-Z]|[A-Z][0-9])[0-9][A-Z]{1,4}(?:\/[A-Z0-9]{1,4})?$/.test(call))continue;
-  if(words.filter(word=>word===call).length>=2||words[i-1]==='DE'||words[i-1]==='CQ'||(words[i-1]==='DX'&&words[i-2]==='CQ'))calls.add(call);
- }
+function showCwQrzCalls(recognized,certified){
+ const ag=new Set(certified||[]), calls=new Set(recognized||[]);
  const node=el('cw-eqsl-calls'),key='qrz:'+JSON.stringify([...calls].map(call=>[call,ag.has(call)]));
  if(node.dataset.calls===key)return;
  node.dataset.calls=key;
@@ -685,15 +712,40 @@ const rbnRegion=el('rbn-region'), rbnSort=el('rbn-sort'), rbnDirection=el('rbn-d
 let rbnTimer, rbnRevision=0, rbnKey='', rbnDescending=true, rbnSelection=null;
 let rbnInCw=null;
 const rbnOpen=el('rbn-open'), rbnLayout=document.querySelector('.live-panel');
+const receiverStack=document.querySelector('.receiver-stack'), audioPane=el('audio-pane');
+const spotLeft=el('left-spot-slot'),spotRight=el('rbn-cw-slot'),spotDialog=el('spot-full-dialog');
+let spotSwapped=false,fullSpotPanel=null;
+function movePanel(node,target){if(node.parentElement!==target)target.append(node);}
 function updateRbnLayout(cw){
  rbnInCw=cw;
- const split=cw&&window.innerWidth>900&&rbnPanel.open;
- const target=el(split?'rbn-cw-slot':'rbn-home');
- if(rbnPanel.parentElement!==target)target.append(rbnPanel);
- el('rbn-home-link').hidden=!split;
- rbnLayout.toggleAttribute('data-rbn-open',split);
+ const panel=rbnPanel.open?rbnPanel:dxDialog.open?dxDialog:null;
+ const swapped=!!panel&&spotSwapped;
+ for(const [item,home] of [[rbnPanel,el('rbn-home')],[dxDialog,el('dx-home')]]){
+  if(item===fullSpotPanel)continue;
+  movePanel(item,item===panel?(swapped?spotLeft:spotRight):home);
+ }
+ movePanel(audioPane,swapped?spotRight:receiverStack);
+ el('rbn-home-link').hidden=true;
+ rbnLayout.toggleAttribute('data-spot-open',!!panel);
+ rbnLayout.toggleAttribute('data-spot-swapped',swapped);
+ rbnLayout.toggleAttribute('data-rbn-open',cw&&window.innerWidth>900&&rbnPanel.open);
  rbnOpen.setAttribute('aria-pressed',String(rbnPanel.open));
+ el('dx-open').setAttribute('aria-pressed',String(dxDialog.open));
+ for(const button of document.querySelectorAll('[data-spot-swap]'))button.setAttribute('aria-pressed',String(swapped));
 }
+for(const button of document.querySelectorAll('[data-spot-swap]'))button.onclick=()=>{
+ spotSwapped=!spotSwapped;updateRbnLayout(rbnInCw===true);
+};
+for(const button of document.querySelectorAll('[data-spot-full]'))button.onclick=()=>{
+ const panel=button.closest('details');
+ fullSpotPanel=panel;el('spot-full-title').textContent=panel.querySelector('summary').textContent;
+ movePanel(panel,el('spot-full-content'));spotDialog.showModal();el('spot-full-close').focus();
+};
+el('spot-full-close').onclick=()=>spotDialog.close();
+spotDialog.addEventListener('close',()=>{
+ const panel=fullSpotPanel;fullSpotPanel=null;updateRbnLayout(rbnInCw===true);
+ if(panel?.open)panel.querySelector('[data-spot-full]').focus({preventScroll:true});
+});
 el('rbn-home-link').onclick=()=>rbnPanel.scrollIntoView({block:'nearest'});
 window.addEventListener('resize',()=>updateRbnLayout(rbnInCw===true));
 rbnOpen.onclick=()=>{
@@ -775,6 +827,7 @@ async function refreshRbn(){
 }
 
 rbnPanel.addEventListener('toggle',()=>{
+ if(rbnPanel.open&&dxDialog.open)dxDialog.open=false;
  updateRbnLayout(rbnInCw===true);
  if(rbnPanel.open)void refreshRbn();
  else{clearTimeout(rbnTimer);rbnRevision++;}
@@ -869,8 +922,10 @@ async function tuneDX(spot,frequency){
   if(response.ok)void refresh();
  }catch(error){el('dx-feedback').textContent='Sintonia DX non disponibile';}
 }
-el('dx-open').onclick=()=>{dxDialog.open=true;dxDialog.scrollIntoView({block:'start'});};
+el('dx-open').onclick=()=>{rbnPanel.open=false;dxDialog.open=true;updateRbnLayout(rbnInCw===true);dxDialog.scrollIntoView({block:'nearest'});};
 dxDialog.ontoggle=()=>{
+ if(dxDialog.open&&rbnPanel.open)rbnPanel.open=false;
+ updateRbnLayout(rbnInCw===true);
  if(dxDialog.open)void updateDX();
  else{clearTimeout(dxTimer);dxRevision++;dxEditing=false;dxConfigKey='';}
 };
@@ -1877,8 +1932,34 @@ async function refresh(){
   el('waterfall').toggleAttribute('data-tx-tone',ft8&&(!followCQTone.checked||(s.ft8TxBusy&&!s.transmitting)));
   updateTxButtons();
   el('cw-display').hidden=!cw&&!rtty;
+  el('cw-skimmer-toggle').hidden=!cw;
+  el('cw-skimmer-toggle').setAttribute('aria-pressed',String(!!s.cwSkimmer));
+  el('cw-skimmer').hidden=!cw||!s.cwSkimmer;
+  el('cw-standard-hint').hidden=cw&&!!s.cwSkimmer;
+  el('cw-skimmer-controls').hidden=!cw||!s.cwSkimmer;
+  updateSkimmerControls(s);
+  el('cw-skimmer-markers').hidden=!cw||!s.cwSkimmer;
+  el('cw-transcript').hidden=cw&&!!s.cwSkimmer;
+  if(cw&&s.cwSkimmer){
+   const channels=s.cwSkimmerRows||[];
+   const markerColors=['#4cf19a','#69baff','#f8ca64','#f58fd4'];
+   el('cw-skimmer-markers').replaceChildren(...channels.map((channel,index)=>{
+    const marker=document.createElement('span');marker.className='cw-skimmer-marker';marker.style.color=markerColors[(channel.channel??index+1)-1];
+    marker.style.setProperty('--tone-position',(100*channel.hz/audioWidth)+'%');
+    const label=document.createElement('span');label.textContent='CW'+(channel.channel??index+1);marker.append(label);return marker;
+   }));
+   el('cw-skimmer-rows').replaceChildren(...channels.map((channel,index)=>{
+    const row=document.createElement('tr');
+    for(const value of ['CW'+(channel.channel??index+1),channel.hz,channel.wpm??'—',channel.call?channel.call+' · '+channel.text:channel.text||'…']){
+     const cell=document.createElement('td');cell.textContent=value;row.append(cell);
+    }
+    row.firstElementChild.style.color=markerColors[(channel.channel??index+1)-1];
+    return row;
+   }));
+   el('cw-skimmer-status').textContent=channels.length+((s.cwSkimmerTones||[]).some(Boolean)?'/2 · Manual':'/4 · Auto')+' · '+(s.transmitting?'TX — paused':'RX');
+  }
   if(cw||rtty){
-   if(cw)showCwQrzCalls(s.cwText,s.eqslTextCalls,s.callsign);
+   if(cw)showCwQrzCalls(s.cwSkimmer?(s.cwSkimmerRows||[]).map(row=>row.call).filter(Boolean):s.cwRecognizedCalls,s.eqslTextCalls);
    else showEqslCalls("cw-eqsl-calls",s.eqslTextCalls);
    el('cw-speed').textContent=rtty?(s.rttyBaud==null?t('Auto baud · ricerca'):s.rttyBaud+' baud · '+s.rttyShift+' Hz'):(s.cwWpm??'—')+' WPM';
    const upperTone=2125+(s.rttyShift||170);
@@ -2084,7 +2165,9 @@ async function radioCommand(path,data){
  radioBusy=true;
  try{
   const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-  const result=await response.json();el('feedback').textContent=result.message;
+  const result=await response.json();
+  // The shared skimmer state drives the tone label, including changes made on the touch panel.
+  el('feedback').textContent=path==='/cw-skimmer-tone'&&response.ok?'':result.message;
   if(response.ok && result.hz!=null){
    currentState={...currentState,hz:result.hz,rfHz:result.rfHz};
    el('vfo').textContent=formatVfo(result.rfHz??result.hz);
@@ -2499,7 +2582,22 @@ const waterfallPalette=Array.from({length:256},(_,index)=>{
 let sequence='';
 const plotLevel=el('plot-level');
 
-let cwLevels=null, cwLevelsAt=0;
+let cwLevels=null, cwLevelsAt=0, skimmerPick=0, skimmerRevision=null;
+function updateSkimmerControls(s){
+ const active=s.cwSkimmer&&(s.mode==='CW'||s.mode==='CWR');
+ const tones=s.cwSkimmerTones||[];
+ // Keep a pending local pick until a client commits a tone or explicitly selects Auto.
+ if(!active||skimmerRevision!==s.cwSkimmerRevision){
+  skimmerRevision=active?s.cwSkimmerRevision:null;
+  skimmerPick=active&&tones.some(Boolean)?s.cwSkimmerChannel||1:0;
+ }
+ el('cw-skimmer-auto').setAttribute('aria-pressed',String(!skimmerPick&&!tones.some(Boolean)));
+ for(const n of [1,2])el('cw-skimmer-pick'+n).setAttribute('aria-pressed',String(skimmerPick===n));
+ const hz=tones[skimmerPick-1];
+ const label=skimmerPick?'CW'+skimmerPick+' · '+(hz?hz+' Hz':'seleziona il picco'):'';
+ const status=el('cw-skimmer-pick-status');
+ if(status.textContent!==label)status.textContent=label;
+}
 function cwPeak(levels){
  if(!levels||performance.now()-cwLevelsAt>=600)return null;
  const step=rate/fftSize, start=Math.ceil(350/step), end=Math.floor(1100/step);
@@ -2517,6 +2615,10 @@ async function centerCw(tone){
  if(!state?.hz || !trace.hasAttribute('data-cw') || radioBusy)return;
  const status=el('cw-center-status');
  if(state.transmitting||state.rfHz!=null){status.textContent=t('Centratura CW solo in RX, fuori TRV');return;}
+ if(state.cwSkimmer){
+  await radioCommand('/cw-skimmer-tone',{channel:skimmerPick||1,hz:tone});
+  return;
+ }
  if(tone===null){status.textContent=t('Nessun tono CW netto tra 350 e 1100 Hz');return;}
  const pitch=state.cwPitchHz??600;
  if(Math.abs(tone-pitch)<=3){status.textContent='Tono già centrato a '+pitch+' Hz';return;}
@@ -2535,9 +2637,16 @@ el('cw-reverse').onclick=()=>{
 };
 el('cw-pitch').onchange=event=>{cwLevels=null;void radioCommand('/cw-pitch',{hz:Number(event.target.value)});};
 el('cw-auto').onclick=()=>void radioCommand('/cw-afc',{enabled:!currentState?.cwAfc});
+el('cw-skimmer-toggle').onclick=()=>void radioCommand('/cw-skimmer',{enabled:!currentState?.cwSkimmer});
+for(const n of [1,2])el('cw-skimmer-pick'+n).onclick=()=>{skimmerPick=n;updateSkimmerControls(currentState);};
+el('cw-skimmer-auto').onclick=()=>void radioCommand('/cw-skimmer-tone',{channel:0});
 trace.addEventListener('click',event=>{
  const bounds=trace.getBoundingClientRect();
  void centerCw(Math.round((event.clientX-bounds.left)/bounds.width*audioWidth));
+});
+falls.addEventListener('click',event=>{
+ if(!currentState?.cwSkimmer||!trace.hasAttribute('data-cw'))return;
+ const bounds=falls.getBoundingClientRect();void centerCw(Math.round((event.clientX-bounds.left)/bounds.width*audioWidth));
 });
 try{
  const saved=localStorage.getItem('ic7300-plot-level');
@@ -2595,7 +2704,7 @@ function draw(samples){
   const nearby=levels.slice(start,end+1);
   const peak=start+nearby.indexOf(Math.max(...nearby));
   const neighbors=nearby.filter((_,index)=>Math.abs((start+index-peak)*binHz)>=30).sort((a,b)=>a-b);
-  if(neighbors.length&&levels[peak]-neighbors[Math.floor(neighbors.length/2)]>=7)toneBin=peak;
+  if(!currentState?.cwSkimmer&&neighbors.length&&levels[peak]-neighbors[Math.floor(neighbors.length/2)]>=7)toneBin=peak;
  }
  traceContext.fillStyle='#0b1722';traceContext.fillRect(0,0,width,trace.height);
  traceContext.strokeStyle='#30485a';traceContext.beginPath();
@@ -2613,7 +2722,7 @@ function draw(samples){
   }else row.data.set(waterfallPalette[Math.round(level*255)],x*4);
  }
  traceContext.stroke();
- if(trace.hasAttribute('data-cw')){
+ if(trace.hasAttribute('data-cw')&&!currentState?.cwSkimmer){
   const pitch=(currentState?.cwAfc?currentState.cwAfcDecodeHz:null)??currentState?.cwPitchHz??600;
   const x=pitch/audioWidth*(width-1);
   traceContext.strokeStyle='#ffcf73';
@@ -2739,7 +2848,6 @@ for(const canvas of [rfSpectrum,rfWaterfall]){
   finally{rfTuning=false;}
  });
 }
-rfPanel.addEventListener('toggle',()=>{if(!rfPanel.open)rfTuneFrame=null;});
 function drawRf(frame){
  const {low,high,levels}=frame, w=rfSpectrum.width, h=rfSpectrum.height;
  if(rfRange){
@@ -2770,20 +2878,49 @@ function drawRf(frame){
  rfFall.drawImage(rfWaterfall,0,0,w,rfWaterfall.height-2,0,2,w,rfWaterfall.height-2);
  rfFall.putImageData(rfRow,0,0);rfFall.putImageData(rfRow,0,1);
 }
-async function followRf(){
- if(rfPanel.open){
-  try{
-   const response=await fetch('/rf-scope',{cache:'no-store'});
-   const data=await response.json();
-   el('rf-status').textContent=data.status;
-   if(data.frame && data.sequence!==rfSequence){drawRf(data.frame);rfSequence=data.sequence;}
-   rfTuneFrame=rfPanel.open && data.frame && data.frame.high>data.frame.low
-    ? {low:data.frame.low,high:data.frame.high,at:performance.now()} : null;
-  }catch(e){rfTuneFrame=null;el('rf-status').textContent='Panorama RF non raggiungibile';}
- }
- setTimeout(followRf,850);
+let rfTimer,rfRequest;
+function rfVisible(){
+ return rfPanel.open && !document.hidden && !spotDialog.open && rfSpectrum.getClientRects().length>0;
 }
-followRf();
+function stopRf(){
+ clearTimeout(rfTimer);
+ rfTimer=null;
+ rfRequest?.abort();
+ rfRequest=null;
+ rfTuneFrame=null;
+}
+async function followRf(){
+ rfTimer=null;
+ if(!rfVisible() || rfRequest)return;
+ const request=rfRequest=new AbortController();
+ try{
+  const response=await fetch('/rf-scope',{cache:'no-store',signal:request.signal});
+  const data=await response.json();
+  if(request!==rfRequest || !rfVisible())return;
+  el('rf-status').textContent=data.status;
+  if(data.frame && data.sequence!==rfSequence){drawRf(data.frame);rfSequence=data.sequence;}
+  rfTuneFrame=data.frame && data.frame.high>data.frame.low
+   ? {low:data.frame.low,high:data.frame.high,at:performance.now()} : null;
+ }catch(e){
+  if(request===rfRequest){rfTuneFrame=null;el('rf-status').textContent='Panorama RF non raggiungibile';}
+ }finally{
+  if(request===rfRequest){
+   rfRequest=null;
+   if(rfVisible())rfTimer=setTimeout(followRf,850);
+  }
+ }
+}
+function syncRf(){
+ if(!rfVisible())stopRf();
+ else if(!rfRequest && !rfTimer)followRf();
+}
+rfPanel.addEventListener('toggle',syncRf);
+document.addEventListener('visibilitychange',syncRf);
+window.addEventListener('pagehide',stopRf);
+window.addEventListener('pageshow',syncRf);
+new MutationObserver(syncRf).observe(spotDialog,{attributes:true,attributeFilter:['open']});
+if(window.ResizeObserver)new ResizeObserver(syncRf).observe(rfSpectrum);
+syncRf();
 </script>"""
 
 
@@ -2856,7 +2993,10 @@ class CWDecoder:
 
     alphabet.update({"-..-.": "/", ".-.-.-": ".", "--..--": ",", "..--..": "?", "-...-": "=", ".-.-.": "+"})
 
-    def __init__(self, pitch=600):
+    def __init__(self, pitch=600, block_samples=None, weak_signal=False):
+        if block_samples is not None:
+            self.block_samples = block_samples
+        self.weak_signal = weak_signal
         self.pending = bytearray()
         self.noise = collections.deque(maxlen=80)
         self.slow_noise = collections.deque(maxlen=180)
@@ -2916,7 +3056,7 @@ class CWDecoder:
         ratio = spectrum[peak] / max(1.0, np.median(spectrum[flank]))
         # A filtered noise burst can pass the fast detector. Require a narrow
         # peak across several longer observations before accepting marks.
-        self.detected = ratio >= (7 if self.detected else 10)
+        self.detected = ratio >= ((4.5 if self.detected else 6.5) if self.weak_signal else (7 if self.detected else 10))
         return self.detected
 
     def feed(self, pcm):
@@ -2942,8 +3082,13 @@ class CWDecoder:
             stable = self.speed is not None and 25 <= self.speed <= 30 and len(self.dash_lengths) >= 3
             threshold = max(((2.1 if stable else 2.3) if self.key else 4.0) * floor,
                             (2.7 if self.key else 4.5) * guard_floor, 120**2)
+            guard_ratio = (1.5 if stable else 1.7) if self.key else 2.8
+            if self.weak_signal:
+                threshold = max((1.7 if self.key else 2.8) * floor,
+                                (1.8 if self.key else 2.8) * guard_floor, 120**2)
+                guard_ratio = 1.25 if self.key else 1.8
             self.detections.append(qualified and len(self.noise) >= 16 and tone > threshold
-                                   and tone > ((1.5 if stable else 1.7) if self.key else 2.8) * guard)
+                                   and tone > guard_ratio * guard)
             detected = sum(self.detections) >= 2
             # At slow speeds, reject brief transitions in either direction.
             # Replay confirmed transitions at their original time to preserve spacing.
@@ -3035,6 +3180,111 @@ class CWDecoder:
                 self.acquisition_text = ""
 
 
+class SkimmerCWDecoder(CWDecoder):
+    """Coherent narrowband detector with adaptive keying envelope."""
+
+    def __init__(self, pitch):
+        super().__init__(pitch, block_samples=360, weak_signal=True)
+        self.envelope_bank = np.hanning(self.block_samples) * np.exp(
+            -2j * np.pi * pitch * np.arange(self.block_samples) / RATE)
+        self.envelope = collections.deque(maxlen=200)
+        self.levels = (0.0, 0.0)
+        self.level_counter = 0
+
+    def feed(self, pcm):
+        qualified = self.qualify(pcm)
+        self.pending.extend(pcm)
+        size = self.block_samples * 2
+        hop = self.hop_samples * 2
+        if len(self.pending) < size:
+            return self.text
+        samples = np.frombuffer(bytes(self.pending), dtype="<i2")
+        windows = np.lib.stride_tricks.sliding_window_view(samples, self.block_samples)[::self.hop_samples]
+        for level in abs(windows @ self.envelope_bank):
+            self.envelope.append(float(level))
+            self.level_counter += 1
+            if self.level_counter % 5 == 0:
+                ordered = sorted(self.envelope)
+                self.levels = (ordered[len(ordered)//5], ordered[int((len(ordered)-1)*0.85)])
+            floor, peak = self.levels
+            threshold = floor + (peak-floor) * (0.26 if self.key else 0.40)
+            self.detections.append(qualified and len(self.envelope) > 25
+                                   and peak > max(1.7*floor, 1.0) and level > threshold)
+            self.tick(sum(self.detections) >= 2)
+        del self.pending[:len(windows)*hop]
+        return self.text
+
+
+def cw_recognized_calls(message, own=""):
+    """Confirm calls from repeated complete Morse tokens, preserving the raw transcript."""
+    pattern = re.compile(r"(?:[A-Z0-9]{1,3}/)?(?:[A-Z]{1,2}|[0-9][A-Z]|[A-Z][0-9])[0-9][A-Z]{1,4}(?:/[A-Z0-9]{1,4})?")
+    words = [word.strip(".,?=+") for word in str(message or "").upper().split()]
+    counts = collections.Counter(word for word in words
+                                 if word != str(own or "").upper() and pattern.fullmatch(word))
+    return [word for word in counts if counts[word] >= 2]
+
+
+class CWSkimmer:
+    """Track and decode up to four separated CW tones within the received audio passband."""
+
+    max_channels = 4
+    scan_samples = RATE // 2
+    separation_hz = 150
+
+    def __init__(self, pitch=600, filter_hz=None, manual_tones=()):
+        self.pending = bytearray()
+        self.channels = {}
+        self.window = np.hanning(self.scan_samples)
+        self.hz = np.fft.rfftfreq(self.scan_samples, 1 / RATE)
+        half_width = filter_hz / 2 if filter_hz else 3000
+        self.band = (self.hz >= max(150, pitch - half_width - 50)) & (self.hz <= min(2800, pitch + half_width + 50))
+        self.manual = {tone: index+1 for index, tone in enumerate(manual_tones) if tone}
+        self.elapsed = 0.0
+        for tone in self.manual:
+            self.channels[tone] = (SkimmerCWDecoder(tone), 0)
+
+    def feed(self, pcm):
+        self.elapsed += len(pcm) / (2 * RATE)
+        if not self.manual:
+            self.pending.extend(pcm)
+        while len(self.pending) >= self.scan_samples * 2:
+            samples = np.frombuffer(bytes(self.pending[:self.scan_samples * 2]), dtype="<i2")
+            del self.pending[:self.scan_samples * 2]
+            power = np.square(np.abs(np.fft.rfft(samples * self.window)))
+            band = self.band
+            floor = max(1.0, float(np.median(power[band])))
+            peaks = np.flatnonzero(band & (power > 20 * floor))
+            peaks = peaks[(power[peaks] > power[peaks - 1]) & (power[peaks] >= power[peaks + 1])]
+            for index in sorted(peaks, key=lambda i: power[i], reverse=True):
+                tone = int(self.hz[index])
+                # Compare with nearby noise, including when the radio uses a narrow CW filter.
+                neighbours = (abs(self.hz - tone) >= 35) & (abs(self.hz - tone) <= 165) & band
+                local_floor = max(1.0, float(np.median(power[neighbours])))
+                if power[index] < 10 * local_floor:
+                    continue
+                nearest = min(self.channels, key=lambda hz: abs(hz - tone), default=None)
+                if nearest is not None and abs(nearest - tone) < self.separation_hz:
+                    if abs(nearest - tone) <= 35:
+                        decoder, _ = self.channels[nearest]
+                        self.channels[nearest] = (decoder, self.elapsed)
+                    continue
+                if len(self.channels) < self.max_channels:
+                    # A shorter analysis window preserves short Morse gaps at higher speeds.
+                    self.channels[tone] = (SkimmerCWDecoder(tone), self.elapsed)
+            self.channels = {tone: (decoder, seen) for tone, (decoder, seen) in self.channels.items()
+                             if self.elapsed - seen < 12}
+        rows = []
+        for tone, (decoder, _) in sorted(self.channels.items()):
+            message = decoder.feed(pcm)
+            if self.manual or decoder.detected or message:
+                calls = cw_recognized_calls(message)
+                rows.append({"hz": tone, "wpm": decoder.wpm, "text": message[-80:],
+                             "call": calls[-1] if calls else "", "channel": self.manual.get(tone, len(rows)+1)})
+        if self.manual:
+            rows.sort(key=lambda row: row['channel'])
+        return rows
+
+
 class Station:
     def __init__(self, port, audio, decoder, baud_file, tx_enabled=False):
         self.port = port
@@ -3098,7 +3348,7 @@ class Station:
         self.audio_chunks = collections.deque(maxlen=25)
         self.audio_sequence = 0
         self.audio_clients = threading.BoundedSemaphore(4)
-        self.rf_watch_until = 0.0
+        self.rf_sampled_at = -float("inf")
         self.rf_scope = {"sequence": 0, "frame": None, "status": "Attesa dati CI-V"}
         self.capture_slot = ""
         self.capture_elapsed = 0.0
@@ -3126,7 +3376,8 @@ class Station:
         self.antenna_compare = None
         self.js8_chat_file = baud_file.with_name("js8-chat.json")
         self.state = dict(controllerStandby=False, js8Chat=ic7300_js8.load_chat(self.js8_chat_file), antennaOn=None, antennaBaseline=None, antennaComparing=False, antennaMeasuring=False, antennaSwr=last_swr, sstvLastMode=last_sstv_mode, hz=None, rfHz=None, rfPower=None, dataMod=None, transmitting=False, mode=None, filterHz=None, strength=None, ft8=False, rx={}, baud=self.baud, ntp=False, ntpServer="", radio="Lettura CI-V", slot=None, decoding=None, locator=self.locator, callsign=callsign, messages=[],
-                          seconds=0, missed=0, audio="Attesa audio", cwText="", cwWpm=None, cwPitchHz=600, cwAfc=True, cwAfcStatus="AFC SW · attesa nota", cwAfcTone=None, cwAfcDecodeHz=None, cwAfcVfoHz=None, wsprProfile="Fast", js8Speed="Normal", js8CqOnly=False, js8TxBusy=False,
+                          seconds=0, missed=0, audio="Attesa audio", cwText="", cwWpm=None, cwSkimmer=False, cwSkimmerRows=[], cwSkimmerTones=[None,None], cwPitchHz=600, cwAfc=True, cwAfcStatus="AFC SW · attesa nota", cwAfcTone=None, cwAfcDecodeHz=None, cwAfcVfoHz=None, wsprProfile="Fast", js8Speed="Normal", js8CqOnly=False, js8TxBusy=False,
+                          cwSkimmerChannel=0, cwSkimmerRevision=0,
                           js8TxRfAvailable=self.js8_tx.rf_available, js8TxStatus="",
                           rttyText="", rttyAfc=True, rttyOffsetHz=0, rttyProfile="AUTO",
                           rttyBaud=None, rttyShift=170, digitalMode=None,
@@ -3584,34 +3835,42 @@ class Station:
                 metadata = None
         raise ValueError("Nessun frame RF. Controlla SCOPE e la velocità CI-V USB.")
 
-    def poll_rf_scope(self):
-        while True:
-            with self.lock:
-                watching = time.monotonic() < self.rf_watch_until
-            if watching and self.serial.acquire(blocking=False):
-                try:
-                    with self.civ_link() as link:
-                        if self.civ_request(link, b"\x27\x10") != b"\x01":
-                            raise ValueError("Apri MENU → SCOPE sulla radio.")
-                        active = self.civ_request(link, b"\x27\x11")
-                        if active not in (b"\x00", b"\x01"):
-                            raise ValueError("Stato dell’uscita RF CI-V non riconosciuto")
+    def rf_snapshot(self):
+        """One frame per visible client request, with no pending work after it returns."""
+        with self.lock:
+            age = time.monotonic() - self.rf_sampled_at
+            if age < .8:
+                return self.rf_scope.copy()
+            # Share frames across web and touch. Never queue a request behind the VFO.
+            if not self.serial.acquire(blocking=False):
+                if age < 2:
+                    return self.rf_scope.copy()
+                return {**self.rf_scope, "frame": None, "status": "Attesa dati CI-V"}
+        try:
+            try:
+                with self.civ_link() as link:
+                    if self.civ_request(link, b"\x27\x10") != b"\x01":
+                        raise ValueError("Apri MENU → SCOPE sulla radio.")
+                    active = self.civ_request(link, b"\x27\x11")
+                    if active not in (b"\x00", b"\x01"):
+                        raise ValueError("Stato dell’uscita RF CI-V non riconosciuto")
+                    if active == b"\x00":
+                        self.civ_request(link, b"\x27\x11", b"\x01")
+                    try:
+                        frame = self.read_scope_frame(link)
+                    finally:
                         if active == b"\x00":
-                            self.civ_request(link, b"\x27\x11", b"\x01")
-                        try:
-                            frame = self.read_scope_frame(link)
-                        finally:
-                            if active == b"\x00":
-                                self.civ_request(link, b"\x27\x11", b"\x00")
-                    with self.lock:
-                        self.rf_scope = {"sequence": self.rf_scope["sequence"] + 1, "frame": frame,
-                                         "status": f"CI-V USB · {len(frame['levels'])} punti"}
-                except (OSError, ValueError) as error:
-                    with self.lock:
-                        self.rf_scope = {**self.rf_scope, "frame": None, "status": str(error)}
-                finally:
-                    self.serial.release()
-            time.sleep(.8)
+                            self.civ_request(link, b"\x27\x11", b"\x00")
+                status = f"CI-V USB · {len(frame['levels'])} punti"
+            except (OSError, ValueError) as error:
+                frame, status = None, str(error)
+            with self.lock:
+                self.rf_sampled_at = time.monotonic()
+                self.rf_scope = {"sequence": self.rf_scope["sequence"] + int(frame is not None),
+                                 "frame": frame, "status": status}
+                return self.rf_scope.copy()
+        finally:
+            self.serial.release()
 
     def read_data_tx_passband(self, link):
         raw = self.civ_request(link, ic7300_ft8_tx.DATA_TBW, timeout=.35)
@@ -3786,6 +4045,50 @@ class Station:
                     raise ValueError("La radio non ha confermato DATA MOD.")
             return DATA_MOD_SOURCES[source]
 
+    @staticmethod
+    def civ_mode(selected):
+        """Decode command 26 00 for the selected VFO, using rigctl mode names."""
+        if len(selected) != 3 or selected[1] not in (0, 1) or selected[2] not in (1, 2, 3):
+            raise ValueError("Modo o filtro CI-V non valido")
+        code, data, number = selected
+        modes = {0: "LSB", 1: "USB", 2: "AM", 3: "CW", 4: "RTTY", 5: "FM", 7: "CWR", 8: "RTTYR"}
+        if code not in modes:
+            raise ValueError("Modo CI-V sconosciuto")
+        mode = modes[code]
+        if data:
+            mode = {0: "PKTLSB", 1: "PKTUSB", 2: "AM-D", 5: "FM-D"}.get(code, mode)
+        # Match the existing display defaults if the variable-width query fails.
+        width = (15000, 10000, 7000)[number-1] if code == 5 else (
+            6000 if code == 2 else 2400 if code in (0, 1) else 500)
+        return mode, width
+
+    @staticmethod
+    def civ_strength(raw):
+        """Convert IC-7300 S-meter BCD to dB relative to S9 (Hamlib IC7300_STR_CAL)."""
+        if len(raw) != 2 or not raw.hex().isdecimal() or int(raw.hex()) > 255:
+            raise ValueError("Risposta S-meter CI-V non valida")
+        level = int(raw.hex())
+        curve = ((0, -54), (10, -48), (30, -36), (60, -24), (90, -12), (120, 0), (241, 64))
+        for (lo, start), (hi, stop) in zip(curve, curve[1:]):
+            if level <= hi:
+                return start + round((level - lo) * (stop - start) / (hi - lo))
+        return curve[-1][1]
+
+    def civ_rx_status(self, link):
+        """Read front-panel values on the same connection without a rigctl startup probe."""
+        strength = self.civ_strength(self.civ_request(link, b"\x15\x02", timeout=.35))
+        rx = {}
+        for name, command, choices in (
+                ("ATT", b"\x11", {0: 0, 0x20: 20}),
+                ("PREAMP", b"\x16\x02", {0: 0, 1: 1, 2: 2}),
+                ("NB", b"\x16\x22", {0: 0, 1: 1}),
+                ("NR", b"\x16\x40", {0: 0, 1: 1})):
+            raw = self.civ_request(link, command, timeout=.35)
+            if len(raw) != 1 or raw[0] not in choices:
+                raise ValueError(f"Risposta {name} CI-V non valida")
+            rx[name] = choices[raw[0]]
+        return strength, rx
+
     def poll(self):
         telemetry_at = 0.0
         while True:
@@ -3841,23 +4144,22 @@ class Station:
                                     self.write_rf_power(link, limit)
                             except ValueError:
                                 self.update(rfPower=None)
-                            direct_width = None
-                            if len(selected) == 3:
-                                self.update(filter=selected[2])
-                                try:
-                                    direct_width = self.civ_filter_width(link, selected[0])
-                                except ValueError:
-                                    pass
-                    if not comparing and time.monotonic() >= telemetry_at:
-                        telemetry_at = time.monotonic() + 2
-                        mode, width, strength, *values = self.rig(
-                            "m", "l", "STRENGTH", "l", "ATT", "l", "PREAMP", "u", "NB", "u", "NR",
-                        ).splitlines()
-                        if mode != "PKTUSB" and not (self.digital_mode == "RPR" and mode == "USB"):
-                            self.set_digital_mode(None)
-                        rx = dict(zip(("ATT", "PREAMP", "NB", "NR"), map(int, values)))
-                        self.update(mode=mode, filterHz=direct_width if direct_width is not None else int(width),
-                                    strength=int(strength), rx=rx, ft8=self.ft8)
+                            mode, width = self.civ_mode(selected)
+                            try:
+                                width = self.civ_filter_width(link, selected[0]) or width
+                            except ValueError:
+                                pass
+                            # Do not open rigctl on each refresh. Even for a read it probes
+                            # the other VFO (25 01) while the operator is using the MHz menu.
+                            try:
+                                strength, rx = self.civ_rx_status(link)
+                            except ValueError:
+                                strength, rx = None, {}
+                            if mode != "PKTUSB" and not (self.digital_mode == "RPR" and mode == "USB"):
+                                self.set_digital_mode(None)
+                            self.update(mode=mode, filter=selected[2], filterHz=width, strength=strength,
+                                        rx=rx, ft8=self.ft8)
+                            telemetry_at = time.monotonic() + 2
             except (OSError, ValueError, IndexError, subprocess.SubprocessError) as error:
                 self.update(mode=None, filterHz=None, rfPower=None, radio=f"CI-V: {error}")
             time.sleep(.07 if comparing else .35)
@@ -4306,6 +4608,37 @@ class Station:
                     self.state["sstvOcrText"]=text
         except (OSError,subprocess.SubprocessError):pass
 
+    def cw_skimmer_loop(self):
+        """Decode the shared receive stream independently of the USB capture loop."""
+        sequence = 0
+        session = None
+        skimmer = None
+        while True:
+            with self.audio_ready:
+                self.audio_ready.wait_for(lambda: self.audio_sequence > sequence, timeout=.2)
+                chunks = [(number, chunk) for number, chunk in self.audio_chunks if number > sequence]
+                latest = self.audio_sequence
+            with self.lock:
+                state = self.state.copy()
+            active = (state.get("mode"), state.get("hz"), state.get("filterHz"), state.get("cwPitchHz"), tuple(state.get("cwSkimmerTones", ())))
+            if not (state.get("cwSkimmer") and state.get("transmitting") is False and active[0] in ("CW", "CWR")):
+                active = None
+            discontinuity = bool(chunks and chunks[0][0] != sequence + 1)
+            sequence = latest
+            if active != session or discontinuity or not chunks:
+                session = active
+                skimmer = CWSkimmer(active[3] or 600, active[2], active[4]) if active and chunks else None
+                self.update(cwSkimmerRows=[])
+            if active is not None and chunks:
+                if skimmer is None:
+                    skimmer = CWSkimmer(active[3] or 600, active[2], active[4])
+                rows = skimmer.feed(b"".join(chunk for _, chunk in chunks))
+                with self.lock:
+                    current = self.state
+                    if (current.get("cwSkimmer") and current.get("transmitting") is False and
+                            (current.get("mode"), current.get("hz"), current.get("filterHz"), current.get("cwPitchHz"), tuple(current.get("cwSkimmerTones", ()))) == active):
+                        current["cwSkimmerRows"] = rows
+
     def capture_slots(self):
         while True:
             capture = None
@@ -4470,7 +4803,7 @@ class Station:
                                 self.state["missed"] += 1
                     slot += len(pcm) / (RATE * 2)
             except (OSError, RuntimeError) as error:
-                self.update(audio=str(error), cwText="", cwWpm=None, rttyText="", rttyOffsetHz=0)
+                self.update(audio=str(error), cwText="", cwWpm=None, cwSkimmerRows=[], rttyText="", rttyOffsetHz=0)
                 with self.audio_ready:
                     self.audio_chunks.clear()
                 with self.lock:
@@ -4929,11 +5262,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_data(200, "application/octet-stream", self.server.station.ft8_log_contents(),
                            (("Content-Disposition", 'attachment; filename="ic7300-ft8.adi"'),))
         elif self.path == "/rf-scope":
-            station = self.server.station
-            with station.lock:
-                station.rf_watch_until = time.monotonic() + 2.5
-                scope = station.rf_scope.copy()
-            self.send_json(200, scope)
+            scope = self.server.station.rf_snapshot()
+            try:
+                self.send_json(200, scope)
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # The browser closed the panel during this single acquisition.
         elif self.path == "/audio-live":
             self.stream_audio()
         elif self.path == "/spectrum-pcm":
@@ -4967,6 +5300,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 data["ft8AutoSettings"] = station.ft8_auto.settings.copy()
                 data["ft8AutoTotal"] = sum(row.get("MODE") == "FT8" for row in ic7300_minilog.read_records(station.ft8_log_contents()))
                 own=data.get("callsign","")
+                data["cwRecognizedCalls"] = cw_recognized_calls(data.get("cwText", ""), own) if data.get("mode") in ("CW", "CWR") else []
                 data["eqslTextCalls"]=station.eqsl.text_calls(data.get("cwText","") if data.get("mode") in ("CW","CWR") else data.get("rttyText","") if data.get("mode") in RTTY_MODES else "",own)
                 data["eqslJs8Calls"]=station.eqsl.known_calls(" ".join(str(r.get("call","")) for r in data.get("js8Rows",[])),own)
                 data["eqslAprsCalls"]=station.eqsl.known_calls(" ".join(str(r.get("call","")).split("-")[0] for r in data.get("aprsRows",[])),own)
@@ -5021,7 +5355,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except (ValueError, TypeError):
                 self.send_json(400, {"message": "Richiesta non valida o aggiornamento in corso"})
             return
-        if self.path not in ("/tune", "/antenna-tune", "/rf-tune", "/dx-config", "/dx-tune", "/step", "/mode", "/filter", "/rx", "/civ", "/clock", "/locator", "/ft8-tx", "/ft8-callsign", "/rf-power", "/ft8-log", "/data-mod", "/language", "/rtty-afc", "/rtty-profile", "/sstv-sync", "/cw-pitch", "/cw-afc", "/wspr-profile", "/js8-speed", "/js8-chat", "/js8-cq", "/js8-tx", "/msk-tx", "/ft8-peer", "/ft8-auto", "/controller-power", "/radio-tools", "/qrz-log", "/eqsl", "/eqsl-inbox"):
+        if self.path not in ("/tune", "/antenna-tune", "/rf-tune", "/dx-config", "/dx-tune", "/step", "/mode", "/filter", "/rx", "/civ", "/clock", "/locator", "/ft8-tx", "/ft8-callsign", "/rf-power", "/ft8-log", "/data-mod", "/language", "/rtty-afc", "/rtty-profile", "/sstv-sync", "/cw-pitch", "/cw-afc", "/cw-skimmer", "/cw-skimmer-tone", "/wspr-profile", "/js8-speed", "/js8-chat", "/js8-cq", "/js8-tx", "/msk-tx", "/ft8-peer", "/ft8-auto", "/controller-power", "/radio-tools", "/qrz-log", "/eqsl", "/eqsl-inbox"):
             self.send_error(404)
             return
         if self.headers.get_content_type() != "application/json":
@@ -5232,6 +5566,42 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     raise ValueError("Profilo WSPR non valido")
                 station.update(wsprProfile=profile)
                 self.send_json(200, {"message": "WSPR · "+profile})
+                return
+            if self.path == "/cw-skimmer-tone":
+                channel, tone = data.get("channel"), data.get("hz")
+                if type(channel) is not int or channel not in (0, 1, 2):
+                    raise ValueError("Decoder CW non valido")
+                with station.lock:
+                    state = station.state
+                    if not state.get("cwSkimmer") or state.get("mode") not in ("CW", "CWR") or state.get("transmitting") is not False:
+                        raise ValueError("Selezione disponibile in CW Skimmer RX")
+                    if channel == 0:
+                        tones = [None, None]
+                    else:
+                        # Manual markers follow the visible received audio spectrum.
+                        low, high = 150, 2800
+                        if type(tone) is not int or not low <= tone <= high:
+                            raise ValueError(f"Tono fuori spettro CW ({low}–{high} Hz)")
+                        tones = list(state.get("cwSkimmerTones", [None, None]))
+                        other = 2-channel
+                        if tones[other] is None:
+                            candidates = [row['hz'] for row in state.get('cwSkimmerRows', []) if low <= row['hz'] <= high and abs(row['hz']-tone) >= 150]
+                            fallback = max((low, high), key=lambda value: abs(value-tone))
+                            tones[other] = candidates[0] if candidates else fallback
+                        if abs(tones[other]-tone) < 150:
+                            raise ValueError("Separare CW1 e CW2 di almeno 150 Hz")
+                        tones[channel-1] = tone
+                    # A repeated Auto also cancels a pending CW1/CW2 choice on other displays.
+                    state.update(cwSkimmerTones=tones, cwSkimmerRows=[], cwSkimmerChannel=channel,
+                                 cwSkimmerRevision=state["cwSkimmerRevision"]+1)
+                self.send_json(200, {"message": "CW Skimmer Auto" if channel == 0 else f"CW{channel} · {tone} Hz"})
+                return
+            if self.path == "/cw-skimmer":
+                enabled = data.get("enabled")
+                if type(enabled) is not bool:
+                    raise ValueError("Stato CW Skimmer non valido")
+                station.update(cwSkimmer=enabled, cwSkimmerRows=[])
+                self.send_json(200, {"message": "CW Skimmer ON" if enabled else "CW Skimmer OFF"})
                 return
             if self.path == "/cw-afc":
                 enabled=data.get("enabled")
@@ -5503,8 +5873,8 @@ def main():
     signal.signal(signal.SIGTERM, stop_server)
     with http.server.ThreadingHTTPServer((args.bind, args.port), Handler) as server:
         server.station = station
-        for worker in (station.poll, station.capture_slots, station.decode_slots, station.decode_msk_stream, station.decode_js8_stream, station.decode_aprs_stream,
-                       station.poll_clock, station.poll_rf_scope, station.cw_afc_loop, ic7300_updates.service.periodic):
+        for worker in (station.poll, station.capture_slots, station.cw_skimmer_loop, station.decode_slots, station.decode_msk_stream, station.decode_js8_stream, station.decode_aprs_stream,
+                       station.poll_clock, station.cw_afc_loop, ic7300_updates.service.periodic):
             threading.Thread(target=worker, daemon=True).start()
         if args.hotspot_bind:
             threading.Thread(target=serve_hotspot, args=(station, args.hotspot_bind, args.port), daemon=True).start()

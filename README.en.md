@@ -1,4 +1,4 @@
-# IC-7300 DYE Controller V1.1.6
+# IC-7300 DYE Controller V1.1.7
 
 <!-- traffic:start -->
 **Installer downloads:** 7 · **Stars:** 0
@@ -16,9 +16,17 @@
 
 [Official project website](https://iz1dye.github.io/IC-7300-DYE-Controller/en/) · **[Download the installer (.run)](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest/download/IC-7300_DYE_Controller.run)** · [Release notes](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) · [Updates and rollback](docs/UPDATES.md)
 
-[V1.1.6 decoder source companion](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.6/IC-7300_DYE_Controller_decoder_sources.zip) · [Licences, credits and source audit](docs/LICENSE-AUDIT-v1.1.6.md) · [WSJT-X and JS8Call acknowledgements](licenses/wsjtx-js8call-acknowledgements.txt)
+[V1.1.7 decoder source companion](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.7/IC-7300_DYE_Controller_decoder_sources.zip) · [Licences, credits and source audit](docs/LICENSE-AUDIT-v1.1.7.md) · [WSJT-X and JS8Call acknowledgements](licenses/wsjtx-js8call-acknowledgements.txt)
 
 Open-source Icom IC-7300 radio controller for Raspberry Pi Zero 2 W and Raspberry Pi 3, with USB CI-V control, digital audio, FT8 RX/TX, CW, RBN, SSTV, FT4, WSPR, MSK144 and transverter support. Use a local touchscreen or the web interface on a PC, tablet or smartphone.
+
+## What’s new in V1.1.7
+
+- **Multichannel CW Skimmer** on the web and touchscreen. **Auto** tracks up to four signals. To select two manually, choose **CW1** or **CW2** and tap a peak on the audio spectrum or waterfall. The VFO stays on frequency.
+- **RBN and DX Cluster** on the web and 10-inch touchscreen. Use **⇄** to swap the panel with the audio spectrum. Select **Full** for full screen and the **X** in the upper right to restore the previous layout.
+- **IC-7300 band menu**. The controller stops requesting RF spectrum data when you close the scope. To use the radio’s MHz menu, switch the touchscreen back to the audio spectrum and close the RF scope in every browser tab.
+
+To upgrade from V1.1.6, open **↑ Updates** and follow the [update guide](docs/UPDATES.md). Reload the web page after rebooting. The [V1.1.7 installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.7/IC-7300_DYE_Controller.run) is available exclusively through GitHub Releases.
 
 <a href="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg"><img src="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg" alt="Real photograph of the DYE Controller prototype with IC-7300, CW decoder and RBN" width="520"></a>
 
@@ -80,6 +88,10 @@ Receive SSTV images, acquire VIS or line synchronization automatically, view ima
 ## CW decoder with software AFC
 
 Real-time Morse decoding, WPM estimation, selectable 500–900 Hz pitch, CW/CW-R, waterfall click-to-center and software AFC enabled at startup. The AFC follows the audio tone while keeping the physical VFO stable. Recognized callsigns may show an eQSL badge and a direct QRZ link on the web panel.
+
+In CW or CW-R, the **Skimmer** button turns blue when active. Coloured markers identify the channels. Each row shows tone frequency, speed and decoded text. Manual tones range from 150 to 2,800 Hz with a minimum spacing of 150 Hz. CW2 changes appear on both interfaces. **Auto** clears manual selections, including any pending tap.
+
+The Skimmer compares each peak with the surrounding noise. The decoder lists callsigns after receiving the complete call at least twice and keeps the raw text available for review.
 
 ![Live CW: F6ARC decoded on 40 m with FIL2 and software AFC at 602 Hz](docs/screenshots/cw-afc-fil2-touch.png)
 
@@ -163,7 +175,7 @@ HF messaging and reception with Slow, Normal, Fast, Turbo and MULTI speed select
 
 Download [IC-7300_DYE_Controller.run](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest/download/IC-7300_DYE_Controller.run) from GitHub Releases and keep its original filename. The self-extracting installer includes the application, ARM binaries and service configuration. You can install the controller without cloning the repository.
 
-Use Raspberry Pi OS 13 Trixie **32-bit (armhf)**. The package has been tested on Raspberry Pi 3 and Raspberry Pi Zero 2 W with a fresh microSD card, Wi-Fi installation and reference WAV decoder tests. Since V1.1.6, if the display overlay is unavailable, the controller continues in web-only mode. Physical touchscreen, CI-V and USB audio testing on the Zero 2 W remains pending.
+Use Raspberry Pi OS 13 Trixie **32-bit (armhf)**. If the display driver is unavailable, the controller starts in web-only mode. The band menu fix was tested in receive mode on an IC-7300 with the web interface and a 10-inch touchscreen. Testing with CI-V, USB audio and a physical touchscreen on the Zero 2 W is still pending.
 
 ```bash
 bash IC-7300_DYE_Controller.run --verify

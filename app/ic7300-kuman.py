@@ -85,6 +85,8 @@ CW_SPECTRUM = (16, 130, 464, 216)
 CW_SIDE_BUTTON = (385, 237, 458, 257)
 CW_AUTO_BUTTON = (269, 237, 377, 257)
 CW_PITCH_BUTTON = (265, 256, 377, 276)
+CW_SKIMMER_BUTTON = (378, 260, 458, 276)
+CW_SKIMMER_COLORS = ('#4cf19a', '#69baff', '#f8ca64', '#f58fd4')
 RTTY_PRESET_BUTTON = (318, 237, 458, 257)
 RTTY_AFC_BUTTON = (254, 237, 311, 257)
 RTTY_PROFILE_BUTTON = (163, 237, 248, 257)
@@ -2381,6 +2383,25 @@ def sstv_status(state):
     return f"{phase} · {state['sstvMode']}{partial} · {state['sstvLines']}/{state['sstvTotal']}"
 
 
+def skimmer_selection(state, revision, pick, error):
+    """Preserve a pending local pick until a marker or Auto is committed on either display."""
+    if not state.get("cwSkimmer") or state.get("mode") not in ("CW", "CWR"):
+        return None, 0, ""
+    current = state.get("cwSkimmerRevision", 0)
+    if current != revision:
+        pick = (state.get("cwSkimmerChannel") or 1) if any(state.get("cwSkimmerTones", [])) else 0
+        error = ""
+    return current, pick, error
+
+
+def skimmer_hint(state, pick):
+    if not pick:
+        return ""
+    tones = state.get("cwSkimmerTones", [])
+    hz = tones[pick - 1] if pick <= len(tones) else None
+    return f"CW{pick} · {hz} Hz" if hz else f"CW{pick}: tocca il picco"
+
+
 def draw(state, waterfall, signal, elapsed, waterfall_visible=True, cq_only=False):
     background, panel, mint, white, muted = PALETTE
     image = Image.new("RGB", SIZE, background)
@@ -2563,18 +2584,48 @@ def draw(state, waterfall, signal, elapsed, waterfall_visible=True, cq_only=Fals
     elif mode in ("CW", "CWR"):
         pitch = state.get("cwPitchHz", 600)
         decoder_pitch = (state.get("cwAfcDecodeHz") if state.get("cwAfc") else None) or pitch
-        marker = 16 + round(447 * decoder_pitch / 3000)
-        out.line((marker, 130, marker, 215), fill="#ffd077", width=2)
+        if state.get("cwSkimmer"):
+            for index, row in enumerate(state.get("cwSkimmerRows", [])[:4]):
+                marker = 16 + round(447 * row['hz'] / 3000)
+                channel = row.get('channel', index+1)
+                color = CW_SKIMMER_COLORS[channel-1]
+                out.line((marker, 130, marker, 215), fill=color, width=2)
+                out.text((marker+3, 131), f'CW{channel}', font=SMALL, fill=color)
+        else:
+            marker = 16 + round(447 * decoder_pitch / 3000)
+            out.line((marker, 130, marker, 215), fill="#ffd077", width=2)
         speed = state.get("cwWpm")
         heading = (state.get("cwAfcStatus") if state.get("cwAfc") else state.get("cwCenterNotice")) or f"Tocca il picco → {pitch} Hz"
+        if state.get('cwSkimmer'):
+            heading = state.get("cwSkimmerHint", "")
         out.text((20, 242), fit_text(heading, SMALL, 244), font=SMALL, fill="#ffd077")
-        button(out, CW_AUTO_BUTTON, "AFC ON" if state.get("cwAfc") else "AFC OFF",pressed=bool(state.get("cwAfc")))
-        button(out, CW_PITCH_BUTTON, f"Tono {pitch} Hz")
-        button(out, CW_SIDE_BUTTON, "CW" if mode == "CWR" else "CW-R")
+        if state.get("cwSkimmer"):
+            pick = state.get('cwSkimmerPick', 0)
+            button(out, CW_AUTO_BUTTON, 'CW1', pressed=pick==1)
+            button(out, CW_PITCH_BUTTON, 'CW2', pressed=pick==2)
+            button(out, CW_SIDE_BUTTON, 'Auto', pressed=not pick and not any(state.get('cwSkimmerTones', [])))
+        else:
+            button(out, CW_AUTO_BUTTON, "AFC ON" if state.get("cwAfc") else "AFC OFF",pressed=bool(state.get("cwAfc")))
+            button(out, CW_PITCH_BUTTON, f"Tono {pitch} Hz")
+            button(out, CW_SIDE_BUTTON, "CW" if mode == "CWR" else "CW-R")
+        button(out, CW_SKIMMER_BUTTON, "Skimmer", pressed=bool(state.get("cwSkimmer")))
+        if state.get("cwSkimmer"):
+            rows = state.get("cwSkimmerRows", [])
+            skimmer_font = ImageFont.truetype(FONT, 10)
+            for index, row in enumerate(rows[:4]):
+                channel = row.get('channel', index+1)
+                label = f"CW{channel} {row['hz']} Hz {row['wpm'] or '—'} WPM {row.get('call') or row['text'][-28:]}"
+                out.text((20, 273 + index * 10), fit_text(label, skimmer_font, 350), font=skimmer_font, fill=CW_SKIMMER_COLORS[channel-1])
+            if not rows:
+                out.text((20, 279), "CW Skimmer · RX…", font=SMALL, fill=muted)
+            return image
         out.text((20, 260), f"{'CW-R' if mode == 'CWR' else 'CW'} RX · {state.get('cwSide') or '—'} · {speed or '—'} WPM", font=SMALL, fill=mint)
-        message = state.get("cwText", "")[-120:]
+        calls = " ".join(state.get("cwRecognizedCalls", []))
+        if calls:
+            out.text((20, 276), fit_text(calls, SMALL, 440), font=SMALL, fill=mint)
+        message = state.get("cwText", "")[-60 if calls else -120:]
         for index in range(0, len(message), 60):
-            out.text((20, 276 + index // 60 * 15), message[index:index + 60], font=SMALL, fill=white)
+            out.text((20, (291 if calls else 276) + index // 60 * 15), message[index:index + 60], font=SMALL, fill=white)
     else:
         out.text((20, 245), state.get("radio", "")[:59], font=SMALL, fill=muted)
     return image
@@ -2589,6 +2640,7 @@ def main(framebuffer=None, display_transform=None, presenter=None):
         except (OSError, ValueError):
             plot_gain = -20
     state, sequence, signal = {}, None, None
+    skimmer_revision, skimmer_pick, skimmer_error = None, 0, ""
     next_state = 0.0
     elapsed = 0.0
     last_step = -float("inf")
@@ -2719,6 +2771,8 @@ def main(framebuffer=None, display_transform=None, presenter=None):
                                     reply["logged"], reply_status = True, saved
                             except (OSError, ValueError):
                                 reply_status = "Log automatico in attesa"
+                skimmer_revision, skimmer_pick, skimmer_error = skimmer_selection(
+                    state, skimmer_revision, skimmer_pick, skimmer_error)
                 if touch is not None:
                     track_swipe = transform is not None and ft8_page is not None and locator_edit is None and reply is None
                     for contact in touch.taps(gestures=track_swipe):
@@ -3182,6 +3236,33 @@ def main(framebuffer=None, display_transform=None, presenter=None):
                                 next_state = 0
                                 continue
                             if state.get("mode") in ("CW", "CWR"):
+                                if inside(CW_SKIMMER_BUTTON, x, y):
+                                    try:post("/cw-skimmer", {"enabled": not bool(state.get("cwSkimmer"))});next_state=0
+                                    except (OSError,ValueError):cw_center_notice="Skimmer non disponibile"
+                                    continue
+                                if state.get('cwSkimmer'):
+                                    if inside(CW_AUTO_BUTTON,x,y) or inside(CW_PITCH_BUTTON,x,y):
+                                        skimmer_pick = 1 if inside(CW_AUTO_BUTTON,x,y) else 2
+                                        skimmer_error = ""
+                                        continue
+                                    if inside(CW_SIDE_BUTTON,x,y):
+                                        try:
+                                            post("/cw-skimmer-tone", {"channel": 0})
+                                            skimmer_pick, skimmer_error, next_state = 0, "", 0
+                                        except (OSError, ValueError):
+                                            skimmer_error = "Skimmer Auto non disponibile"
+                                        continue
+                                    if inside(CW_SPECTRUM,x,y):
+                                        left, _, right, _ = CW_SPECTRUM
+                                        tone = round((x-left)*3000/(right-left));channel=skimmer_pick or 1
+                                        try:
+                                            post("/cw-skimmer-tone", {"channel": channel, "hz": tone})
+                                            skimmer_pick, skimmer_error, next_state = channel, "", 0
+                                        except urllib.error.HTTPError as error:
+                                            try:skimmer_error=json.load(error).get('message','Tono CW non valido')
+                                            except (ValueError,OSError):skimmer_error='Tono CW non valido'
+                                        except (OSError,ValueError):skimmer_error='Puntamento CW non riuscito'
+                                        continue
                                 if inside(CW_SIDE_BUTTON, x, y):
                                     if state.get("transmitting") or state.get("ft8TxBusy") or state.get("mskTxBusy"):
                                         cw_center_notice = "Cambio CW disponibile solo in RX"
@@ -3397,7 +3478,9 @@ def main(framebuffer=None, display_transform=None, presenter=None):
                 page = "main"
                 count = 3 if waterfall_visible else 3 + WATERFALL_SPACE//14
                 js8_touch_rows = [r["call"] for r in reversed(ic7300_js8.visible_rows(state)[-count:])]
-                state.update(cwCenterNotice=cw_center_notice, rttyCenterNotice=rtty_center_notice, sstvImage=sstv_image)
+                state.update(cwCenterNotice=cw_center_notice, cwSkimmerPick=skimmer_pick,
+                             cwSkimmerHint=skimmer_error or skimmer_hint(state, skimmer_pick),
+                             rttyCenterNotice=rtty_center_notice, sstvImage=sstv_image)
                 image = None if presenter is not None else draw(
                     state, waterfall, signal, elapsed, waterfall_visible, ft8_cq_only)
             if page == "globe" and image is last_globe_frame:

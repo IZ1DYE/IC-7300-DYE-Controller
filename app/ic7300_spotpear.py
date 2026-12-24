@@ -49,6 +49,29 @@ def bounded(text, font, max_width):
     return text + "…"
 
 
+class PanelDraw:
+    """Reflow panel coordinates while preserving text size and stroke widths."""
+
+    def __init__(self, draw, source, target):
+        self.draw = draw
+        self.source = source
+        self.target = target
+
+    def point(self, x, y):
+        l, t, r, b = self.source
+        tl, tt, tr, tb = self.target
+        return tl+(x-l)*(tr-tl)/(r-l), tt+(y-t)*(tb-tt)/(b-t)
+
+    def rect(self, area):
+        return (*self.point(*area[:2]), *self.point(*area[2:]))
+
+    def rounded_rectangle(self, area, *args, **kwargs):
+        self.draw.rounded_rectangle(self.rect(area), *args, **kwargs)
+
+    def text(self, xy, *args, **kwargs):
+        self.draw.text(self.point(*xy), *args, **kwargs)
+
+
 class RbnScreen:
     OPEN = (575, 14, 625, 45)
     CLOSE = (869, 80, 987, 118)
@@ -63,6 +86,8 @@ class RbnScreen:
     MEMBER_FILTERS = (((37,180,145,207),"only_mc","Solo MC"),((153,180,275,207),"only_eqsl","Solo eQSL"))
     SPLIT_MEMBER_FILTERS = (((667,340,826,369),"only_mc","Solo MC"),((832,340,991,369),"only_eqsl","Solo eQSL"))
     SPLIT_CLOSE = (937, 263, 991, 295)
+    SWAP = (872, 263, 930, 295)
+    FULL = (810, 263, 866, 295)
     SPLIT_FIELDS = (
         ((667, 303, 742, 336), "band"),
         ((747, 303, 824, 336), "speed"),
@@ -127,6 +152,8 @@ class RbnScreen:
         out.text((667,279), "RBN ufficiale", fill=CYAN,font=TITLE,anchor="lm")
         noop = (-1,-1,-1,-1)
         presenter.control(out,self.SPLIT_CLOSE,"X",noop)
+        presenter.control(out,self.SWAP,"⇄",noop,accent=presenter.swap_audio)
+        presenter.control(out,self.FULL,"Full",noop)
         titles = (self.band + " m" if self.band else "Banda", self.speed or "WPM", self.region,
                   {"freq":"MHz","utc":"UTC","wpm":"WPM"}[self.sort])
         for (area, _), title in zip(self.SPLIT_FIELDS, titles):
@@ -317,7 +344,7 @@ class RbnScreen:
         out.text((850, 101), f"VFO {((state.get('hz') or 0) / 1e6):.6f} MHz",
                  fill=MINT, font=LABEL, anchor="rm")
         noop = (-1,-1,-1,-1)
-        presenter.control(out, self.CLOSE, "Indietro" if self.chooser else "Chiudi", noop)
+        presenter.control(out, self.CLOSE, "X", noop)
         presenter.control(out, self.BAND, "Banda · " + (self.band + " m" if self.band else "Tutte"), noop)
         presenter.control(out, self.SPEED, "WPM · " + (self.speed or "Tutte"), noop)
         presenter.control(out, self.SORT, "Ordina · " + {"freq":"Frequenza","utc":"UTC","wpm":"WPM"}[self.sort], noop)
@@ -355,8 +382,16 @@ class RbnScreen:
 class LiveDxCluster:
     OPEN=(480,14,569,45)
     CLOSE=(950,398,991,428)
-    HISTORY=(827,398,944,428)
+    HISTORY=(883,398,944,428)
     OPTIONS=(925,430,991,448)
+    FULL=(760,398,821,428)
+    SWAP=(827,398,877,428)
+    FULL_CLOSE=(935,80,987,118)
+    FULL_HISTORY=(710,80,920,118)
+    FULL_OPTIONS=(37,135,180,171)
+    FULL_PREVIOUS=(37,533,170,573)
+    FULL_NEXT=(853,533,987,573)
+    FULL_ROWS=8
     PREVIOUS=(667,549,747,575)
     NEXT=(911,549,991,575)
     PERIODS=(5,10,15,30,60,180,360)
@@ -440,22 +475,64 @@ class LiveDxCluster:
         elif RbnScreen.contains(self.NEXT,x,y): self.page=min(self.page+1,max(0,(len(self.data.get("spots",[]))-1)//self.ROWS))
         elif 667<=x<991 and 460<=y<544:
             index=self.page*self.ROWS+int((y-460)//28)
-            rows=self.data.get("spots",[])
-            if index<len(rows) and not self.tuning:
-                if any(state.get(key) for key in ("transmitting","ft8TxBusy","mskTxBusy","js8TxBusy","rfHz")):
-                    self.notice="Sintonia disponibile in RX e fuori TRV"
-                else:
-                    self.tuning=True
-                    self.notice="Sintonia in corso"
-                    threading.Thread(target=self.tune,args=(rows[index],),daemon=True).start()
+            self.select_row(index,state)
         return True
+
+    def select_row(self,index,state):
+        rows=self.data.get("spots",[])
+        if index<len(rows) and not self.tuning:
+            if any(state.get(key) for key in ("transmitting","ft8TxBusy","mskTxBusy","js8TxBusy","rfHz")):
+                self.notice="Sintonia disponibile in RX e fuori TRV"
+            else:
+                self.tuning=True
+                self.notice="Sintonia in corso"
+                threading.Thread(target=self.tune,args=(rows[index],),daemon=True).start()
+
+    def tap_full(self,x,y,state):
+        if RbnScreen.contains(self.FULL_HISTORY,x,y):
+            self.minutes=self.PERIODS[(self.PERIODS.index(self.minutes)+1)%len(self.PERIODS)]
+            self.reset()
+        elif RbnScreen.contains(self.FULL_PREVIOUS,x,y):
+            self.page=max(0,self.page-1)
+        elif RbnScreen.contains(self.FULL_NEXT,x,y):
+            self.page=min(self.page+1,max(0,(len(self.data.get("spots",[]))-1)//self.FULL_ROWS))
+        elif 37<=x<987 and 209<=y<497:
+            self.select_row(self.page*self.FULL_ROWS+int((y-209)//36),state)
+
+    def draw_full(self,presenter,out):
+        presenter.card(out,(20,68,1004,584))
+        noop=(-1,-1,-1,-1)
+        out.text((37,100),f"DX Cluster · {self.mode or '—'} · {self.band or '—'}",font=TITLE,fill=CYAN,anchor="lm")
+        presenter.control(out,self.FULL_HISTORY,f"{self.minutes} min" if self.minutes<60 else f"{self.minutes//60} h",noop)
+        presenter.control(out,self.FULL_CLOSE,"X",noop)
+        presenter.control(out,self.FULL_OPTIONS,"Opzioni",presenter.native["DX_BUTTON"])
+        rows=self.data.get("spots",[])
+        self.page=min(self.page,max(0,(len(rows)-1)//self.FULL_ROWS))
+        status=self.notice or self.data.get("node") or "Caricamento spot…"
+        out.text((200,153),bounded(status,LABEL,770),font=LABEL,fill=MUTED,anchor="lm")
+        columns=(53,225,465,690)
+        for x,label in zip(columns,("UTC","Nominativo","MHz","Spotter")):
+            out.text((x,193),label,font=LABEL,fill=MUTED,anchor="lm")
+        for i,row in enumerate(rows[self.page*self.FULL_ROWS:(self.page+1)*self.FULL_ROWS]):
+            y=209+i*36
+            selected=row==self.selected
+            out.rounded_rectangle((37,y,987,y+33),5,fill="#184b7b" if selected else INSET,outline="#65aaff" if selected else LINE)
+            for x,width,value,color in zip(columns,(165,230,215,285),(row.get("utc",""),row["call"],f"{row['hz']/1e6:.6f}",row.get("spotter","")),(TEXT,TEXT,MINT,TEXT)):
+                out.text((x,y+16),bounded(value,LABEL,width),font=LABEL,fill=color,anchor="lm")
+        if self.page:presenter.control(out,self.FULL_PREVIOUS,"‹",noop)
+        if (self.page+1)*self.FULL_ROWS<len(rows):presenter.control(out,self.FULL_NEXT,"›",noop)
+        start=self.page*self.FULL_ROWS
+        out.text((512,553),f"{start+1 if rows else 0}–{min(start+self.FULL_ROWS,len(rows))} / {len(rows)}",font=LABEL,fill=MUTED,anchor="mm")
 
     def draw(self,presenter,out):
         presenter.card(out,(654,392,1004,584))
-        out.text((667,413),bounded("DX "+(self.mode or "—")+" · "+(self.band or "—"),LABEL,155),fill=CYAN,font=LABEL,anchor="lm")
+        out.text((667,413),bounded("DX "+(self.mode or "—")+" · "+(self.band or "—"),LABEL,90),fill=CYAN,font=LABEL,anchor="lm")
         noop=(-1,-1,-1,-1)
         presenter.control(out,self.HISTORY,f"{self.minutes} min" if self.minutes<60 else f"{self.minutes//60} h",noop)
         presenter.control(out,self.CLOSE,"X",noop)
+        presenter.control(out,self.FULL,"Full",noop)
+        if presenter.cw_layout:
+            presenter.control(out,self.SWAP,"⇄",noop,accent=presenter.swap_audio)
         rows=self.data.get("spots",[])
         status=self.notice or ("Caricamento storico…" if self.data.get("historyPending") else "Storico non disponibile" if self.data.get("historyError") else ("Nessuno spot "+self.mode) if not rows else f"{self.data.get('node','')} · {len(rows)} spot")
         out.text((667,438),bounded(status,SMALL,252),font=SMALL,fill=MUTED,anchor="lm")
@@ -492,7 +569,6 @@ class RfScreen:
     def refresh(self):
         if not self.polling and time.monotonic() >= self.poll_at:
             self.polling = True
-            self.poll_at = time.monotonic() + .85
             threading.Thread(target=self.poll, daemon=True).start()
 
     def poll(self):
@@ -529,6 +605,7 @@ class RfScreen:
         except (OSError, ValueError, KeyError):
             self.sample = None
         finally:
+            self.poll_at = time.monotonic() + .85
             self.polling = False
 
     def tap(self, x, y, state):
@@ -571,6 +648,8 @@ class RfScreen:
             self.tuning = False
 
     def draw(self, presenter, image, out, state):
+        # Keep the waterfall history, but request frames only while it is on screen.
+        self.refresh()
         presenter.card(out,(20,305,640,580))
         presenter.control(out,self.OPEN,"Panorama RF ↔",(-1,-1,-1,-1),accent=True)
         out.text((625,330),"AFC ON" if state.get("cwAfc") else "AFC OFF",fill=MINT if state.get("cwAfc") else MUTED,font=SMALL,anchor="rm")
@@ -636,6 +715,9 @@ class SpotpearPanel:
         self.rf = None
         self.rf_history = None
         self.main_active = False
+        self.swap_audio = False
+        self.cw_layout = False
+        self.full_panel = False
         self.tuner_open = self.tuner_busy = False
         self.tuner_notice = None
         self.tuner_baseline_confirm = False
@@ -669,12 +751,58 @@ class SpotpearPanel:
                 self.tuner_notice = "Accordatura in corso…"
                 threading.Thread(target=self.start_tuner,daemon=True).start()
             return True
+        if self.main_active and self.full_panel and (self.rbn or self.ft8_cluster):
+            close = RbnScreen.CLOSE if self.rbn else LiveDxCluster.FULL_CLOSE
+            if RbnScreen.contains(close,x,y):
+                self.full_panel = False
+                if self.rbn:
+                    self.rbn.chooser = ""
+                    self.rbn.page = 0
+                else:
+                    self.ft8_cluster.page = 0
+                return True
+            if self.rbn:
+                self.rbn.tap(x,y,state)
+                return True
+            if RbnScreen.contains(LiveDxCluster.FULL_OPTIONS,x,y):return False
+            self.ft8_cluster.tap_full(x,y,state)
+            return True
+        if self.main_active and self.cw_layout and (self.rbn or self.ft8_cluster):
+            source = (654,255,1004,584) if self.rbn else (654,392,1004,584)
+            target = (20,305,640,580)
+            panel = target if self.swap_audio else source
+            if RbnScreen.contains(panel,x,y):
+                if self.swap_audio:
+                    x, y = PanelDraw(None,target,source).point(x,y)
+                swap = RbnScreen.SWAP if self.rbn else LiveDxCluster.SWAP
+                full = RbnScreen.FULL if self.rbn else LiveDxCluster.FULL
+                if RbnScreen.contains(full,x,y):
+                    self.full_panel = True
+                    (self.rbn or self.ft8_cluster).page = 0
+                    return True
+                if RbnScreen.contains(swap,x,y):
+                    self.swap_audio = not self.swap_audio
+                    self.rf = None
+                    return True
+                if self.rbn:
+                    if not self.rbn.tap_split(x,y,state): self.rbn = None
+                    return True
+                if not RbnScreen.contains(LiveDxCluster.OPTIONS,x,y):
+                    if not self.ft8_cluster.tap(x,y,state): self.ft8_cluster = None
+                    return True
+                return False
+            if self.swap_audio and RbnScreen.contains((654,255,1004,584),x,y):
+                return False
         if self.main_active:
             if RbnScreen.contains(LiveDxCluster.OPEN,x,y):
                 self.ft8_cluster = None if self.ft8_cluster else LiveDxCluster(self.native["BASE"])
                 self.rbn = None
                 return True
             if self.ft8_cluster and x >= 654 and y >= 392:
+                if RbnScreen.contains(LiveDxCluster.FULL,x,y):
+                    self.full_panel = True
+                    self.ft8_cluster.page = 0
+                    return True
                 if RbnScreen.contains(LiveDxCluster.OPTIONS,x,y): return False
                 if not self.ft8_cluster.tap(x,y,state): self.ft8_cluster = None
                 return True
@@ -735,6 +863,8 @@ class SpotpearPanel:
         return -1, -1
 
     def control(self, out, area, title, action, *, accent=False, detail=None, tone=None):
+        if isinstance(out, PanelDraw):
+            area, out = out.rect(area), out.draw
         self.regions.append((area, action))
         fill, edge = {
             "mode": ("#234565", "#65b9ff"),
@@ -934,15 +1064,29 @@ class SpotpearPanel:
         if state.get("mode") in ("CW", "CWR"):
             pitch = state.get("cwPitchHz", 600)
             decoder_pitch = (state.get("cwAfcDecodeHz") if state.get("cwAfc") else None) or pitch
-            marker = left+(right-left)*decoder_pitch/3000
-            out.line((marker, top-7, marker, top-1), fill=AMBER, width=2)
             scale_edge = 553 if visible else bottom+1
-            out.line((marker, scale_edge, marker, scale_edge+6), fill=AMBER, width=2)
+            if state.get("cwSkimmer"):
+                for index, row in enumerate(state.get("cwSkimmerRows", [])[:4]):
+                    marker = left+(right-left)*row['hz']/3000
+                    channel = row.get('channel', index+1)
+                    color = self.native['CW_SKIMMER_COLORS'][channel-1]
+                    out.line((marker, top, marker, scale_edge), fill=color, width=2)
+                    out.text((marker+3, top+4), f'CW{channel}', font=SMALL, fill=color)
+            else:
+                marker = left+(right-left)*decoder_pitch/3000
+                out.line((marker, top-7, marker, top-1), fill=AMBER, width=2)
+                out.line((marker, scale_edge, marker, scale_edge+6), fill=AMBER, width=2)
             hint = (state.get("cwAfcStatus") if state.get("cwAfc") else state.get("cwCenterNotice")) or f"Tocca il picco → {pitch} Hz"
+            if state.get('cwSkimmer'):
+                hint = state.get("cwSkimmerHint", "")
             out.text((233,331), bounded(hint,LABEL,190), fill=AMBER, font=LABEL, anchor="lm")
             self.regions.append(((left,top,right,553 if visible else bottom),self.native["CW_SPECTRUM"]))
-            self.control(out, (426,315,546,346), "AFC ON" if state.get("cwAfc") else "AFC OFF", self.native["CW_AUTO_BUTTON"],accent=bool(state.get("cwAfc")))
-            self.control(out, (554,315,624,346), state.get("cwSide","LSB"), self.native["CW_SIDE_BUTTON"])
+            if state.get('cwSkimmer'):
+                self.control(out,(426,315,546,346),'CW1',self.native['CW_AUTO_BUTTON'],accent=state.get('cwSkimmerPick')==1)
+                self.control(out,(554,315,624,346),'Auto',self.native['CW_SIDE_BUTTON'],accent=not state.get('cwSkimmerPick') and not any(state.get('cwSkimmerTones',[])))
+            else:
+                self.control(out, (426,315,546,346), "AFC ON" if state.get("cwAfc") else "AFC OFF", self.native["CW_AUTO_BUTTON"],accent=bool(state.get("cwAfc")))
+                self.control(out, (554,315,624,346), state.get("cwSide","LSB"), self.native["CW_SIDE_BUTTON"])
         elif state.get("ft8"):
             auto=state.get("ft8Automation") or {}
             for name,hz,color in (("RX",auto.get("rxTone") or auto.get("lastRxTone") or state.get("ft8RxTone"),"#4cf19a"),("TX",state.get("ft8TxTone") or (auto.get("settings") or {}).get("tone"),"#ff4d5e")):
@@ -965,6 +1109,54 @@ class SpotpearPanel:
                 marker = left+(right-left)*(hz+afc_offset)/3000
                 out.line((marker,top,marker,552), fill=color, width=2)
                 out.text((marker+4,top+5),name,fill=color,font=SMALL)
+
+    def compact_cw_audio(self, image, out, state, waterfall, signal):
+        """Audio plot reflowed into the right-hand panel with independent CW controls."""
+        self.card(out,(654,255,1004,584))
+        out.text((667,276),"Spettro audio CW",font=TITLE,fill=CYAN,anchor="lm")
+        pitch=state.get("cwPitchHz",600)
+        if state.get("cwSkimmer"):
+            self.control(out,(667,300,770,332),"CW1",self.native["CW_AUTO_BUTTON"],accent=state.get("cwSkimmerPick")==1)
+            self.control(out,(776,300,879,332),"CW2",self.native["CW_PITCH_BUTTON"],accent=state.get("cwSkimmerPick")==2)
+            self.control(out,(885,300,991,332),"Auto",self.native["CW_SIDE_BUTTON"],accent=not state.get("cwSkimmerPick") and not any(state.get("cwSkimmerTones",[])))
+        else:
+            self.control(out,(667,300,816,332),"AFC ON" if state.get("cwAfc") else "AFC OFF",self.native["CW_AUTO_BUTTON"],accent=bool(state.get("cwAfc")))
+            self.control(out,(824,300,991,332),state.get("cwSide","LSB"),self.native["CW_SIDE_BUTTON"])
+        gain=state.get("plotLevel",-20)
+        minimum,maximum=self.native["PLOT_LEVEL_MIN"],self.native["PLOT_LEVEL_MAX"]
+        track_left,track_right,track_y=700,935,351
+        knob=track_left+round((track_right-track_left)*(gain-minimum)/(maximum-minimum))
+        out.line((track_left,track_y,track_right,track_y),fill=LINE,width=6)
+        out.line((track_left,track_y,knob,track_y),fill=CYAN,width=6)
+        out.ellipse((knob-6,track_y-6,knob+6,track_y+6),fill=CYAN)
+        out.text((991,track_y),f"{gain:+d} dB",font=SMALL,fill=TEXT,anchor="rm")
+        self.regions.append(((track_left,338,track_right+1,365),self.native["HDMI_PLOT_LEVEL_TARGET"]))
+        left,top,right,bottom=667,377,991,439
+        fall_bottom=553
+        out.rectangle((left,top,right,bottom),fill=INSET)
+        for i in range(5):
+            x=left+(right-left)*i/4
+            out.line((x,top,x,bottom),fill=LINE)
+            out.text((x,568),str(i*750)+(" Hz" if i==4 else ""),font=SMALL,fill=MUTED,anchor="lm" if i==0 else "rm" if i==4 else "mm")
+        if signal is not None and len(signal)>1:
+            out.line([(left+(right-left)*i/(len(signal)-1),bottom-4-(bottom-top-9)*v) for i,v in enumerate(signal)],fill=TRACE,width=2)
+        colorized=ImageOps.colorize(waterfall.getchannel("B"),"#09102f","#fff1bd","#203cf1",blackpoint=22,whitepoint=174,midpoint=95)
+        red=waterfall.getchannel("R")
+        colorized.paste(AMBER,(0,0,*colorized.size),red.point(lambda v:255 if v==255 else 0))
+        image.paste(colorized.resize((right-left,fall_bottom-bottom),Image.Resampling.BILINEAR),(left,bottom+1))
+        if state.get("cwSkimmer"):
+            for i,row in enumerate(state.get("cwSkimmerRows",[])[:4]):
+                channel=row.get("channel",i+1)
+                marker=left+(right-left)*row["hz"]/3000
+                color=self.native["CW_SKIMMER_COLORS"][channel-1]
+                out.line((marker,top,marker,fall_bottom),fill=color,width=2)
+                out.text((marker+3,top+4),f"CW{channel}",font=SMALL,fill=color)
+        else:
+            tone=(state.get("cwAfcDecodeHz") if state.get("cwAfc") else None) or pitch
+            marker=left+(right-left)*tone/3000
+            out.line((marker,top-5,marker,top-1),fill=AMBER,width=2)
+            out.line((marker,fall_bottom,marker,fall_bottom+5),fill=AMBER,width=2)
+        self.regions.append(((left,top,right,fall_bottom),self.native["CW_SPECTRUM"]))
 
     def js8_table(self,out,state,left,top,width,count):
         offsets = (0, 62, 155, 190, 235)
@@ -1094,17 +1286,32 @@ class SpotpearPanel:
                 out.text((680,(183 if certified else 164)+i*19),line,fill=TEXT,font=MONO)
             return
         if state.get("mode") in ("CW", "CWR"):
-            split = self.rbn is not None and self.main_active
+            split = (self.rbn is not None or (self.ft8_cluster is not None and self.swap_audio)) and self.main_active
             self.card(out,(654,68,1004,245 if split else panel_bottom))
             speed = state.get("cwWpm")
-            out.text((672,97), "CW RX" + (f"  ·  {speed} WPM" if speed else ""), fill=MINT, font=TITLE, anchor="lm")
+            out.text((672,97), "CW RX", fill=MINT, font=TITLE, anchor="lm")
+            self.control(out, (765,79,860,115), "Skimmer", n["CW_SKIMMER_BUTTON"], accent=bool(state.get("cwSkimmer")))
             pitch = state.get("cwPitchHz", 600)
-            self.control(out, (865,79,988,115), f"Tono {pitch} Hz", n["CW_PITCH_BUTTON"])
+            self.control(out, (865,79,988,115), 'CW2' if state.get('cwSkimmer') else f"Tono {pitch} Hz", n["CW_PITCH_BUTTON"],accent=bool(state.get('cwSkimmer') and state.get('cwSkimmerPick')==2))
             out.rounded_rectangle((670,123,988,236 if split else 376 if split_dx else 562),8,fill=INSET)
+            if state.get("cwSkimmer"):
+                rows = state.get("cwSkimmerRows", [])
+                for i, row in enumerate(rows[:4]):
+                    channel = row.get('channel',i+1)
+                    caption = f"CW{channel} {row['hz']} Hz · {row['wpm'] or '—'} WPM"
+                    out.text((680,130+i*25), caption, fill=n['CW_SKIMMER_COLORS'][channel-1], font=SMALL)
+                    message = (row.get('call') or row['text'][-24:] or '…')
+                    out.text((825,130+i*25), bounded(message, SMALL, 154), fill=TEXT, font=SMALL)
+                if not rows:
+                    out.text((680,136), "CW Skimmer · RX…", fill=MUTED, font=LABEL)
+                return
+            calls = " ".join(state.get("cwRecognizedCalls", []))
+            if speed or calls:
+                out.text((680,128), bounded(f"{speed or '—'} WPM {calls}", SMALL, 296), fill=MINT, font=SMALL)
             message = (state.get("cwText") or "").strip() or tr("In attesa di un segnale CW")
-            certified=self.eqsl_calls(out,state.get("eqslTextCalls",[]),680,128,296)
-            for i,line in enumerate(wrap(message,33)[-((4 if split else 11 if split_dx else 21) if certified else (5 if split else 12 if split_dx else 22)):]):
-                out.text((680,(153 if certified else 136)+i*19),line,fill=TEXT,font=MONO)
+            certified=self.eqsl_calls(out,state.get("eqslTextCalls",[]),680,146,296)
+            for i,line in enumerate(wrap(message,33)[-((3 if split else 10 if split_dx else 20) if certified else (4 if split else 11 if split_dx else 21)):]):
+                out.text((680,(171 if certified else 154)+i*19),line,fill=TEXT,font=MONO)
             return
         if not digital:
             self.telemetry(out, state, (654,68,1004,377))
@@ -1321,6 +1528,7 @@ class SpotpearPanel:
             labels["ft8"] = f"{digital} RX"
         self.header(image,out,state,"" if page in ("main","sstv-gallery") else labels.get(page,page))
         self.main_active = page == "main"
+        self.cw_layout = self.main_active and state.get("mode") in ("CW","CWR")
         if self.tuner_open:
             self.card(out,(168,175,856,438))
             out.text((512,221),"Accordatore antenna",fill=CYAN,font=TITLE,anchor="mm")
@@ -1351,10 +1559,25 @@ class SpotpearPanel:
             if not self.tuner_busy:
                 self.control(out,self.TUNE_CLOSE,"Chiudi" if self.tuner_notice else "Annulla",(-1,-1,-1,-1))
             return image
-        if self.rf_history is not None:self.rf_history.refresh()
+        if self.full_panel and page=="main":
+            if self.rbn:
+                self.rbn.refresh()
+                self.rbn.draw(self,out,state)
+                return image
+            if self.ft8_cluster:
+                self.ft8_cluster.refresh(state)
+                self.ft8_cluster.draw_full(self,out)
+                return image
+            self.full_panel = False
         if self.ft8_cluster and page=="main":
             self.rbn = None
             self.vfo(out,state)
+            if self.cw_layout and self.swap_audio:
+                self.compact_cw_audio(image,out,state,waterfall,signal)
+                self.decoder(image,out,state,elapsed,cq_only,True)
+                self.ft8_cluster.refresh(state)
+                self.ft8_cluster.draw(self,PanelDraw(out,(654,392,1004,584),(20,305,640,580)))
+                return image
             if self.rf is not None: self.rf.draw(self,image,out,state)
             else: self.audio(image,out,state,waterfall,signal,True)
             self.decoder(image,out,state,elapsed,cq_only,True)
@@ -1373,6 +1596,11 @@ class SpotpearPanel:
             self.rbn.refresh()
             if state.get("mode") in ("CW", "CWR"):
                 self.vfo(out,state)
+                if self.swap_audio:
+                    self.compact_cw_audio(image,out,state,waterfall,signal)
+                    self.decoder(image,out,state,elapsed,cq_only,visible)
+                    self.rbn.draw_split(self,PanelDraw(out,(654,255,1004,584),(20,305,640,580)),state)
+                    return image
                 self.audio(image,out,state,waterfall,signal,True)
                 self.decoder(image,out,state,elapsed,cq_only,visible)
                 self.rbn.draw_split(self,out,state)

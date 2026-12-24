@@ -1,5 +1,10 @@
-IC-7300 DYE Controller – installer V1.1.6
-Raspberry Pi OS 13 Trixie 32-bit/armhf, testato su Raspberry Pi 3 e Zero 2 W.
+IC-7300 DYE Controller – installer V1.1.7
+Raspberry Pi OS 13 Trixie 32-bit/armhf per Raspberry Pi 3 e Zero 2 W.
+In ricezione puoi usare CW Skimmer in Auto o puntare CW1 e CW2.
+Su web e touch da 10 pollici puoi scambiare RBN e DX Cluster con
+lo spettro audio o aprire ciascun pannello a tutto schermo.
+Chiudere il panorama RF su tutti i client prima di usare il menu MHz
+della radio. Dopo l'aggiornamento ricaricare la pagina web.
 Installazione: sudo bash IC-7300_DYE_Controller.run
 Solo verifica: bash IC-7300_DYE_Controller.run --verify
 Installazione senza display: sudo bash IC-7300_DYE_Controller.run --headless

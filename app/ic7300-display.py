@@ -20,6 +20,7 @@ gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("WebKit2", "4.1")
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, WebKit2
 from ic7300_i18n import LANGUAGES, current_language, flag_image, save_language, tr
+from ic7300_updates import VERSION
 
 HOME = Path.home()
 PROFILE = Path("/run/ic7300-display/profile")
@@ -167,7 +168,7 @@ class HdmiDisplay:
         else:
             menu = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=22,
                            halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
-            menu.add(Gtk.Label(label="IC-7300 DYE-Controller V1.0"))
+            menu.add(Gtk.Label(label=f"IC-7300 DYE-Controller V{VERSION}"))
             menu.add(Gtk.Label(label=tr("Lingua del pannello")))
             choices = Gtk.Box(spacing=10, halign=Gtk.Align.CENTER)
             language = current_language()
