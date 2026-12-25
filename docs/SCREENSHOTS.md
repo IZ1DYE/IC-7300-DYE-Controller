@@ -2,6 +2,14 @@
 
 [English overview](../README.en.md) · [Italian overview](../README.md)
 
+## V1.2.0 · RBN reports and interactive globe
+
+Simulated data from the controller with five receivers at 4× zoom. The triangle marks the DEMO station and dots mark receivers. [RBN reports guide](RBN.en.md)
+
+![Spotpear 1024 × 600](screenshots/rbn-touch-4x-en.png)
+
+![Web · 4×](screenshots/rbn-web-4x-en.png)
+
 ## CW RX
 
 Both images show the V1.1.8 Spotpear 1024 × 600 layout rendered by the controller with the same 600 and 1,100 Hz test audio. The callsigns are fictional. The decoder estimates the speeds.

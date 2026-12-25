@@ -42,6 +42,7 @@ import ic7300_ft8_tone
 import ic7300_ft8_auto
 import ic7300_msk_tx
 import ic7300_globe
+import ic7300_rbn
 from ic7300_i18n import browser_language_script, current_language, save_language
 import ic7300_js8
 import ic7300_aprs
@@ -395,6 +396,77 @@ button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focu
 #rows td:has(.eqsl-badge){position:relative;padding-right:4.8rem}.eqsl-badge{display:inline-block;position:absolute;right:.45rem;top:50%;transform:translateY(-50%);border:1px solid #65d798;border-radius:4px;background:#174d3c;color:#a6f1dc;padding:.1rem .35rem;font-size:.78rem;white-space:nowrap}
 .eqsl-badge.eqsl-inline{position:static;transform:none;margin-left:.4rem}#cw-eqsl-calls>span,#sstv-eqsl-calls>span{display:inline-block;margin:.3rem .6rem .3rem 0;color:#a6f1dc}
 
+/* RBN reception reports. The frequency is the only tuning control. */
+#dx-rbn{container:rbn / inline-size;min-width:0}
+#dx-rbn [hidden]{display:none!important}
+.rn-tools,.rn-filters,.rn-head,.rn-turn,.rn-legend,#rn-footer{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.rn-tools{margin:.65rem 0}
+.rn-filters label{display:flex;gap:.3rem;align-items:center;font-size:.81rem;color:#afd1e5}
+#dx-rbn :is(.rn-tools,.rn-filters,.rn-turn,#rn-footer) button,.rn-filters select{padding:.42rem .6rem;font-size:.84rem;min-height:2.1rem}
+.rn-filters select{max-width:9rem}
+#dx-rbn :is(.rn-tools,.rn-filters) button[aria-pressed=true]{background:#176ab4;color:white;border-color:#65c3ff}
+#dx-rbn .rn-tools button{font-weight:600}
+.rn-head{justify-content:space-between;margin:.8rem 0 .45rem;border-top:1px solid #28465b;padding-top:.7rem}
+.rn-head strong{color:#8bf6d1}
+#rbn-spots .rn-row .rn-more:disabled{opacity:1;color:#bad7eb;background:transparent;border-color:transparent}
+#dx-rbn .rn-tools{margin-top:.25rem}
+#dx-rbn .rn-tools button,#dx-rbn .rn-filters select{cursor:pointer}.rn-head small{color:#bad7eb}
+#rn-body{display:grid;grid-template-columns: minmax(0,1fr);gap:.8rem}
+#rn-body.mapped{grid-template-columns:minmax(18rem,36%) minmax(0,1fr)}
+#rn-world{background:#0b1722;border-radius:12px;border:1px solid #305067;text-align:center;padding:.5rem}
+#rn-disc{display:block;width:min(100%,52vh);height:auto;margin:auto;aspect-ratio:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#rn-disc.dragging{cursor:grabbing}
+#rn-disc:focus-visible{outline:2px solid #65c3ff;outline-offset:2px}
+.rn-turn,.rn-legend{justify-content:center;gap:.65rem;margin:.5rem 0}
+.rn-turn{gap:.3rem}
+#dx-rbn .rn-turn button{padding:.35rem .45rem;min-width:2.1rem;touch-action:manipulation}
+#dx-rbn .rn-turn button:disabled{opacity:.5;cursor:default}
+#rn-zoom{min-width:2.6rem;color:#70e1ff;font-size:.86rem;font-variant-numeric:tabular-nums}
+.rn-legend,#rn-note,#rn-help,#rn-footer{color:#a7c7da;font-size:.79rem;line-height:1.4}
+#rn-help{margin:.45rem 0}
+.rn-legend span{color:#fff1bd}
+.rn-list{min-width:0;container:reports / inline-size}
+#dx-rbn #rbn-spots{display:block;max-height:23rem;overflow:auto;scrollbar-gutter:stable;scrollbar-width:thin}
+#spot-full-dialog #dx-rbn #rbn-spots{max-height:max(14rem,calc(100dvh - 25rem))}
+.rn-cols,#rbn-spots .rn-row{display:grid;align-items:center;gap:.4rem;grid-template-columns:3rem minmax(0,1.1fr) 6.7rem minmax(0,1fr) 5rem 5.2rem;padding:.38rem .55rem}
+.rn-cols{font:600 .75rem system-ui;color:#98c4de;padding-right:1.12rem}
+.rn-cols span:nth-last-child(-n+2){text-align:center}
+#rbn-spots .rn-row{background:#0b1722;border:1px solid #2a4558;border-radius:8px;margin:.25rem 0;font: .85rem ui-monospace,monospace;min-height:2.85rem}
+#rbn-spots .rn-row:has(button[aria-pressed=true]){border-color:#65c3ff}
+#rbn-spots .rn-row button{display:block;padding:.36rem .1rem;min-height:2.3rem;line-height:1.4;text-align:center;font-size:inherit;color:#b5efff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rbn-spots .rn-row .rn-tune{color:#9df6d6;background:transparent;border-color:transparent;text-align:left}
+#rbn-spots .rn-row button.rn-tune:hover{border-color:#65c3ff}
+#rbn-spots .rn-row .rn-tune:disabled{opacity:1;color:#c0d8ec}
+.rn-call{display:grid;grid-template-columns:minmax(0,1fr);gap:.15rem;min-width:0}
+.rn-call b,.rn-call small,.rn-row time{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rn-call b{font-size:.92rem;color:#f1f8fe}
+.rn-call img{width:1.28rem;height:.85rem;vertical-align:-1px;margin-right:.4rem;object-fit:contain}
+.rn-call small,.rn-row time,.rn-tune small,.rn-row button small{color:#abccdf;font: .75rem system-ui;display:block}
+.rn-call small{display:flex;align-items:center}.rn-call i{font-style:normal;text-overflow:ellipsis;overflow:hidden}
+.rn-call em{font-size:.66rem;color:#8ce5c5;margin-left:.35rem}
+.rn-db{font:600 .9rem ui-monospace,monospace;text-align:center;white-space:nowrap}
+.rn-row time small{display:block;color:#89aabf;font:.72rem system-ui;margin-top:.12rem}
+.rn-db small{font:500 .78rem system-ui;display:block;margin:.1rem auto 0;color:#d4e5f4}
+.rn-db i{display:block;margin:.16rem auto 0;background:linear-gradient(to right,currentColor var(--snr),#2c4151 var(--snr));width:80%;height:4px;border-radius:4px}
+.rn-weak{color:#ffba62}.rn-mid{color:#55ceff}.rn-good{color:#6af1ae}
+#rn-footer{justify-content:space-between;margin-top:.35rem}
+#dx-rbn #rn-footer button{font-size:1.1rem;min-width:2.9rem}
+#rbn-status{margin:.45rem 0;color:#ffce90;font-size:.85rem}
+@container rbn (max-width:970px){#rn-body.mapped{grid-template-columns:minmax(0,1fr)}#rn-disc{max-width:22rem}}
+@container reports (max-width:660px){
+.rn-cols{display:none}
+#rbn-spots .rn-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 4.8rem;gap:.3rem;padding:.55rem}
+.rn-row time{grid-area:2/1}.rn-row .rn-call:first-of-type{grid-area:1/1}
+.rn-row .rn-call:nth-of-type(2){grid-area:1/2}
+#rbn-spots .rn-row .rn-tune{grid-area:2/2}
+.rn-db{grid-area:1/3}.rn-row .rn-more{grid-area:2/3}
+.rn-call b::before{content:attr(data-role) ' ';color:#8bc2df;font: .66rem system-ui}
+.rn-call img{margin-right:.2rem;width:1rem}
+}
+@container rbn (max-width:460px){
+#dx-rbn :is(.rn-tools,.rn-filters) button,.rn-filters select,.rn-filters label{padding:.22rem;font-size:.75rem}
+.rn-filters,.rn-tools{gap:.23rem}
+}
 </style><div id="controller-standby" hidden><h1>IC-7300 DYE Controller</h1><p>Controller in standby · Radio accesa</p><button id="controller-on">⏻ ON</button><output id="controller-status"></output></div><main><header class="panel-title"><div class="title-row"><h1>IC-7300 DYE-Controller V1.0</h1><button id="controller-off" type="button">⏻ OFF</button></div><div class="title-meta">
 <div class="language-picker"><span id="language-flag" class="language-flag" data-lang="it" aria-hidden="true"></span><select id="panel-language" aria-label="Lingua">
 <option value="it">Italiano</option><option value="en">English</option><option value="fr">Français</option>
@@ -441,14 +513,31 @@ button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focu
 <thead><tr><th>UTC</th><th>DX</th><th>MHz</th><th>Modo</th><th>Spotter</th><th>Commento</th></tr></thead>
 <tbody id="dx-rows"></tbody></table></div><p id="dx-mode-note" hidden>* Modo stimato dalla frequenza</p></details></div>
 <div id="rbn-home"><button type="button" class="rf-panel" id="rbn-home-link" hidden>▾ RBN ufficiale · Aperto</button><details class="rf-panel spot-panel" id="dx-rbn"><summary>RBN ufficiale</summary><div class="spot-actions"><button type="button" data-spot-swap aria-pressed="false" aria-label="Scambia RBN e spettro audio">⇄ Swap</button><button type="button" data-spot-full aria-label="RBN a tutto schermo">Full</button></div>
-<label class="rbn-band">Banda <select id="rbn-band"><option value="">Tutte</option></select></label>
-<label class="rbn-band">Velocità <select id="rbn-speed"><option value="">Tutte</option></select> WPM</label>
-<label class="rbn-band">Call <select id="rbn-region"><option>Global</option><option>ITA</option><option>EUR</option><option>USA</option><option>EST</option><option>ASIA</option></select></label>
-<label class="rbn-band">Ordina <select id="rbn-sort"><option value="freq">Frequenza</option><option value="utc" selected>UTC</option><option value="wpm">WPM</option></select></label>
+<div class="rn-tools"><button type="button" id="rbn-list" aria-pressed="true">Spot</button><button type="button" id="rbn-map" aria-pressed="false">Mappamondo</button><button type="button" id="rbn-mine" aria-pressed="false">Chi mi riceve?</button><button type="button" id="rbn-back" hidden>← Tutti gli spot</button></div>
+<div class="rn-filters">
+<label>Banda <select id="rbn-band"><option value="">Tutte</option></select></label>
+<label>WPM <select id="rbn-speed"><option value="">Tutte</option></select></label>
+<label>TX <select id="rbn-region"><option>Global</option><option>ITA</option><option>EUR</option><option>USA</option><option>EST</option><option>ASIA</option></select></label>
+<label>Paese RX <select id="rbn-country"><option value="">Tutti</option></select></label>
+<label>SNR <select id="rbn-min"><option value="">Tutti</option></select></label>
+<label>Ordina <select id="rbn-sort"><option value="freq">MHz</option><option value="utc" selected>UTC</option><option value="wpm">WPM</option><option value="snr">SNR</option><option value="rx">RX</option></select></label>
 <button type="button" id="rbn-direction" aria-label="Ordine decrescente. Inverti ordine">↓</button>
-<div class="rbn-members"><button type="button" id="rbn-only-mc" aria-pressed="false">Solo MC</button> <button type="button" id="rbn-only-eqsl" aria-pressed="false">Solo eQSL</button></div><p id="rbn-status" role="status" hidden></p><p id="rbn-tune-state" role="status" hidden></p><p id="rbn-afc-state" role="status"></p>
-<div class="rbn-columns" aria-hidden="true"><span>UTC</span><span>Nominativo</span><span>MHz</span><span>WPM</span><span>eQSL / MC</span></div>
+<button type="button" id="rbn-only-mc" aria-pressed="false">Solo MC</button>
+<button type="button" id="rbn-only-eqsl" aria-pressed="false">Solo eQSL</button>
+</div>
+<div class="rn-head"><strong id="rbn-scope"></strong><small id="rbn-counts"></small></div>
+<p id="rbn-status" role="status" hidden></p><p id="rbn-tune-state" role="status" hidden></p>
+<div id="rn-body">
+<div id="rn-world" hidden>
+<canvas id="rn-disc" width="880" height="880" tabindex="0" role="img" aria-label="Mappamondo RBN" aria-describedby="rn-note"></canvas>
+<div class="rn-turn"><button type="button" id="rn-west" aria-label="Ovest">←</button><button type="button" id="rn-out" disabled>−</button><button type="button" id="rn-center">Centra</button><button type="button" id="rn-in">+</button><button type="button" id="rn-east" aria-label="Est">→</button><output id="rn-zoom">1×</output></div>
+<div class="rn-legend"><span>▲ TX</span> <b class="rn-weak">● &lt;10</b> <b class="rn-mid">● 10–19</b> <b class="rn-good">● ≥20 dB</b></div>
+<small id="rn-note"></small>
+</div>
+<div class="rn-list"><div class="rn-cols" aria-hidden="true"><span>UTC</span><span>TX</span><span>MHz · WPM</span><span>RX</span><span>SNR · ΔS</span><span id="rn-last">RX / Paesi</span></div>
 <div id="rbn-spots"></div>
+<div id="rn-footer"><button id="rn-prev" type="button" aria-label="Precedenti">‹</button><small id="rn-page"></small><button id="rn-next" type="button" aria-label="Successivi">›</button></div></div></div>
+<div id="rn-help"></div><p id="rbn-afc-state" role="status"></p>
 </details></div>
 <details class="rf-panel" id="rf-panel"><summary>Panorama RF · IC-7300</summary>
 <p id="rf-status" role="status">Attesa dati CI-V</p>
@@ -871,7 +960,7 @@ rbnOpen.onclick=()=>{
 function rbnSpotKey(spot){return JSON.stringify([spot.call,spot.hz,spot.utc]);}
 function rbnStationKey(spot){return JSON.stringify([spot.call,spot.hz]);}
 function updateRbnSelection(){
- const buttons=[...el('rbn-spots').querySelectorAll('button')];
+ const buttons=[...el('rbn-spots').querySelectorAll('.rn-tune')];
  const selected=rbnSelection&&(buttons.find(button=>button.dataset.spot===rbnSelection.key)
    ||buttons.find(button=>button.dataset.station===rbnSelection.station));
  for(const button of buttons)button.setAttribute('aria-pressed',String(button===selected));
@@ -903,45 +992,386 @@ async function tuneRbn(spot){
  finally{radioBusy=false;}
 }
 
+const rnMine=el('rbn-mine'),rnCountry=el('rbn-country'),rnMin=el('rbn-min');
+let rnOwn=false,rnFocus='',rnPage=0,rnGlobe=false,rnSaved=null;
+const rnFilters=[rbnBand,rbnSpeed,rbnRegion,rnCountry,rnMin,rbnSort];
+const rnBadges=[el('rbn-only-mc'),el('rbn-only-eqsl')];
+for(const value of [0,5,10,15,20,25,30,40])rnMin.add(new Option('≥ '+value+' dB',value));
+function rnToggle(on){
+ rnGlobe=on;
+ el('rn-world').hidden=!on;el('rn-body').classList.toggle('mapped',on);
+ el('rbn-map').setAttribute('aria-pressed',String(on));
+ el('rbn-list').setAttribute('aria-pressed',String(!on));
+ if(!on)rnResetView();
+ void refreshRbn();
+}
+function rnReset(){
+ rnPage=0;rnResetView();
+ el('rbn-back').hidden=!rnFocus;
+ changeRbnFilters();
+}
+el('rbn-map').onclick=()=>rnToggle(true);
+el('rbn-list').onclick=()=>rnToggle(false);
+el('rbn-back').onclick=()=>{rnFocus='';rnReset();};
+rnMine.onclick=()=>{
+ rnOwn=!rnOwn;rnFocus='';
+ rnMine.setAttribute('aria-pressed',String(rnOwn));
+ if(rnOwn){
+  rnSaved=[rnFilters.map(f=>f.value),rnBadges.map(b=>b.getAttribute('aria-pressed')),rbnDescending];
+  rnFilters.forEach(f=>f.selectedIndex=0);rbnSort.value='utc';rbnDescending=true;
+  rnBadges.forEach(b=>b.setAttribute('aria-pressed','false'));
+ }else{
+  rnFilters.forEach((f,i)=>{
+   const v=rnSaved[0][i];
+   if(f===rnCountry&&v&&![...f.options].some(o=>o.value===v))f.add(new Option(v,v));
+   f.value=v;
+  });
+  rnBadges.forEach((b,i)=>b.setAttribute('aria-pressed',rnSaved[1][i]));
+  rbnDescending=rnSaved[2];
+ }
+ rbnDirection.textContent=rbnDescending?'↓':'↑';
+ rnReset();
+};
+// RBN rotation stays in the client. A normal spot refresh replaces paths, not the view.
+const rnDisc=el('rn-disc'),rnCtx=rnDisc.getContext('2d');
+const rnRad=Math.PI/180;
+let rnScene=null,rnView=null,rnDrag=null,rnFrame=0;
+function rnVector([lat,lon]){
+ const a=lat*rnRad,b=lon*rnRad;
+ return [Math.cos(a)*Math.cos(b), Math.cos(a)*Math.sin(b), Math.sin(a)];
+}
+function rnArc(a,b){
+ const start=rnVector(a),end=rnVector(b);
+ const angle=Math.acos(Math.max(-1,Math.min(1,start.reduce((sum,n,i)=>sum+n*end[i],0))));
+ if(angle<1e-6||Math.PI-angle<1e-6)return [];
+ const count=Math.max(4,Math.ceil(angle/.05));
+ return Array.from({length:count+1},(_,i)=>{
+  const t=i/count,p=Math.sin((1-t)*angle),q=Math.sin(t*angle);
+  return start.map((n,k)=>(n*p+end[k]*q)/Math.sin(angle));
+ });
+}
+function rnOutline(ring){
+ const points=[];
+ for(let i=1;i<ring.length;i++){
+  const [lon,lat]=ring[i-1];
+  const dx=(ring[i][0]-lon+540)%360-180,dy=ring[i][1]-lat,n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/3));
+  for(let j=0;j<n;j++)points.push(rnVector([lat+j*dy/n,lon+j*dx/n]));
+ }
+ points.push(rnVector([...ring[ring.length-1]].reverse()));
+ return {points,closed:ring[0].every((v,k)=>v===ring[ring.length-1][k])};
+}
+function rnSetScene(scene){
+ const grid=[];
+ for(let lat=-60;lat<=60;lat+=30)grid.push(Array.from({length:121},(_,i)=>rnVector([lat,3*i])));
+ for(let lon=0;lon<360;lon+=30)grid.push(Array.from({length:61},(_,i)=>rnVector([3*i-90,lon])));
+ const pins=new Map(),pin=pos=>{
+  const id=pos.join(',');
+  if(!pins.has(id))pins.set(id,{v:rnVector(pos)});
+  return pins.get(id);
+ };
+ const arcs=scene.paths.map(([a,b,k])=>{
+  pin(a).tx=true;pin(b).rx??=scene.colors[k];
+  return {points:rnArc(a,b),color:scene.colors[k]};
+ });
+ rnScene={grid,coast:scene.coast.map(rnOutline),arcs,pins,labels:scene.labels,home:scene.center};
+ rnView??=scene.center;
+ rnPaint();
+}
+function rnPaint(){
+ if(rnFrame)return;
+ rnFrame=requestAnimationFrame(()=>{
+  rnFrame=0;
+  const c=rnCtx;
+  c.clearRect(0,0,880,880);
+  if(!rnScene||!rnView)return;
+  const rnRadius=425*rnZoom;
+  const [a,b]=rnView.map(deg=>deg*rnRad);
+  const sa=Math.sin(a),ca=Math.cos(a),sb=Math.sin(b),cb=Math.cos(b);
+  const project=([x,y,z])=>{
+   const dx=x*cb+y*sb;
+   return [(y*cb-x*sb)*rnRadius,(sa*dx-ca*z)*rnRadius,sa*z+ca*dx];
+  };
+  // Clip each segment at the horizon. Land crossing it follows the rim.
+  function path(points,fill,stroke,width){
+   const ps=points.map(project);
+   let i=ps.findIndex(p=>p[2]>=0);
+   if(i<0)return;
+   if(fill&&i)ps.push(...ps.splice(0,i));
+   c.beginPath();
+   let prev=ps[0],exit=null;
+   if(prev[2]>=0)c.moveTo(prev[0],prev[1]);
+   for(let j=1;j<=ps.length;j++){
+    const p=ps[j]||(fill?ps[0]:null);
+    if(!p)break;
+    if((p[2]<0)!==(prev[2]<0)){
+     const t=prev[2]/(prev[2]-p[2]);
+     const angle=Math.atan2(prev[1]+(p[1]-prev[1])*t,prev[0]+(p[0]-prev[0])*t);
+     const x=rnRadius*Math.cos(angle),y=rnRadius*Math.sin(angle);
+     if(p[2]<0){c.lineTo(x,y);exit=angle;}
+     else if(fill&&exit!==null)c.arc(0,0,rnRadius,exit,angle,Math.sin(angle-exit)<0);
+     else c.moveTo(x,y);
+    }
+    if(p[2]>=0)c.lineTo(p[0],p[1]);
+    prev=p;
+   }
+   if(fill){c.closePath();c.fillStyle=fill;c.fill();}
+   if(stroke){c.lineWidth=width;c.strokeStyle=stroke;c.stroke();}
+  }
+  function dot(x,y,r,fill,border,width){
+   c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=fill;c.fill();
+   c.strokeStyle=border;c.lineWidth=width;c.stroke();
+  }
+  c.save();c.translate(440,440);
+  dot(0,0,rnRadius,'#0c2e45','#3a98c2',4);
+  for(const r of rnScene.coast)if(r.closed)path(r.points,'#20566a');
+  for(const line of rnScene.grid)path(line,null,'#32728b',1.25);
+  for(const r of rnScene.coast)path(r.points,null,'#5e9bb0',2);
+  for(const arc of rnScene.arcs)path(arc.points,null,arc.color,3);
+  const visible=new Map(),used=[];
+  for(const [id,pin] of rnScene.pins){
+   const [x,y,z]=project(pin.v);
+   if(z>=0&&Math.max(Math.abs(x),Math.abs(y))<=439){visible.set(id,{x,y,...pin});used.push([x-16,y-16,x+16,y+16]);}
+  }
+  c.font='bold 31px system-ui';c.textAlign='center';c.textBaseline='middle';
+  for(const [pos,tx,call] of rnScene.labels){
+   const pt=visible.get(pos.join(','));
+   if(!pt)continue;
+   const {x,y}=pt,half=c.measureText(call).width/2+17,side=x<0?-1:1;
+   const options=tx?[[0,111]]:[];
+   for(const sign of [side,-side])for(const dy of [-97,97,0,-180,180])options.push([sign*(half+70),dy]);
+   for(const [dx,dy] of options){
+    const l=x+dx-half,r=l+half*2,t=y+dy-28,b=t+56;
+    if(l<-428||r>428||t<-428||b>428||used.some(([i,u,j,v])=>l<=j+8&&r>=i-8&&t<=v+8&&b>=u-8))continue;
+    c.strokeStyle=tx?'#fff1bd':'#c4eeff';c.lineWidth=3;
+    c.beginPath();c.moveTo(x,y);c.lineTo(x+dx,y+dy);c.stroke();
+    c.beginPath();if(c.roundRect)c.roundRect(l,t,r-l,b-t,12);else c.rect(l,t,r-l,b-t);
+    c.fillStyle='#081b2a';c.fill();c.lineWidth=2;c.stroke();
+    c.fillStyle=c.strokeStyle;c.fillText(call,x+dx,y+dy);
+    used.push([l,t,r,b]);break;
+   }
+  }
+  for(const {x,y,rx,tx} of visible.values()){
+   if(rx)dot(x,y,8,rx,'#071522',3);
+   if(tx){c.beginPath();c.moveTo(x,y-10);c.lineTo(x-9,y+7);c.lineTo(x+9,y+7);c.closePath();
+    c.fillStyle='#fff1bd';c.fill();c.strokeStyle='#182835';c.lineWidth=2;c.stroke();}
+  }
+  c.restore();
+  rnDisc.dataset.view=rnView.map(v=>v.toFixed(2)).join(',');
+ });
+}
+function rnRotate(camera,dlat,dlon){
+ rnView=[Math.min(90,Math.max(-90,camera[0]+dlat)),((camera[1]+dlon+180)%360+360)%360-180];
+ rnPaint();
+}
+const rnLevels=[1,1.5,2,3,4,6,8];
+let rnZoom=1;
+function rnScale(value){
+ rnZoom=value;
+ el('rn-zoom').textContent=rnZoom.toLocaleString(uiLocale)+'×';
+ el('rn-out').disabled=value===rnLevels[0];
+ el('rn-in').disabled=value===rnLevels[rnLevels.length-1];
+ rnPaint();
+}
+// Retain the geographic point under the wheel for an orthographic view.
+// Fall back to the center if the point would go over the horizon or a pole.
+function rnAnchor(x,y,scale){
+ const x0=x/rnZoom,y0=y/rnZoom,x1=x/scale,y1=y/scale;
+ if(Math.hypot(x0,y0)>=1||Math.hypot(x1,y1)>=1)return;
+ const z0=Math.sqrt(1-x0*x0-y0*y0),z1=Math.sqrt(1-x1*x1-y1*y1);
+ const a=rnView[0]*rnRad,forward=z0*Math.cos(a)-y0*Math.sin(a);
+ const ratio=(z0*Math.sin(a)+y0*Math.cos(a))/Math.hypot(z1,y1);
+ if(Math.abs(ratio)>1)return;
+ let angle=Math.asin(ratio);
+ if(forward<0)angle=Math.sign(angle)*Math.PI-angle;
+ const lat=angle-Math.atan2(y1,z1);
+ if(Math.abs(lat)>Math.PI/2)return;
+ const turn=Math.atan2(x0,forward)-Math.atan2(x1,z1*Math.cos(lat)-y1*Math.sin(lat));
+ rnRotate(rnView,lat/rnRad-rnView[0],turn/rnRad);
+}
+function rnZoomBy(step,point){
+ if(!rnView||rnDrag)return;
+ const next=rnLevels[rnLevels.indexOf(rnZoom)+step];
+ if(!next)return;
+ if(point)rnAnchor(point[0],point[1],next);
+ rnScale(next);
+}
+function rnHome(){
+ rnView=rnScene.home;
+ rnScale(1);
+}
+el('rn-in').onclick=()=>rnZoomBy(1);
+el('rn-out').onclick=()=>rnZoomBy(-1);
+for(const [id,key] of [['rn-in','Ingrandisci il globo'],['rn-out','Riduci il globo']])
+ el(id).setAttribute('aria-label',t(key));
+let rnWheelSum=0,rnWheelTime=0;
+rnDisc.addEventListener('wheel',e=>{
+ if(!rnView||!e.deltaY||e.ctrlKey||e.metaKey)return;
+ const box=rnDisc.getBoundingClientRect(),radius=box.width*425/880;
+ const x=(e.clientX-box.left-box.width/2)/radius,y=(box.top+box.height/2-e.clientY)/radius;
+ if(Math.hypot(x,y)>rnZoom)return;
+ e.preventDefault();e.stopPropagation();
+ if(rnDrag)return;
+ // Group fine trackpad deltas into steps. A mouse notch moves one level.
+ if(e.timeStamp-rnWheelTime>180||rnWheelSum*e.deltaY<0)rnWheelSum=0;
+ rnWheelTime=e.timeStamp;
+ rnWheelSum+=e.deltaY;
+ if(e.deltaMode===0&&Math.abs(rnWheelSum)<30)return;
+ rnWheelSum=0;
+ rnZoomBy(e.deltaY<0?1:-1,[x,y]);
+},{passive:false});
+function rnResetView(){
+ rnScene=rnView=rnDrag=null;
+ rnDisc.classList.remove('dragging');
+ delete rnDisc.dataset.view;
+ rnScale(1);
+}
+rnDisc.onpointerdown=e=>{
+ if(!rnView||rnDrag||e.button!==0||!e.isPrimary)return;
+ const box=rnDisc.getBoundingClientRect();
+ const x=e.clientX-box.left-box.width/2,y=e.clientY-box.top-box.height/2;
+ if(Math.hypot(x,y)>box.width*rnZoom/2)return;
+ e.preventDefault();
+ rnDrag={id:e.pointerId,x:e.clientX,y:e.clientY,view:rnView,scale:180/(box.width*rnZoom),moved:false};
+ rnDisc.setPointerCapture(e.pointerId);
+ rnDisc.classList.add('dragging');
+};
+rnDisc.onpointermove=e=>{
+ if(rnDrag?.id!==e.pointerId)return;
+ const dx=e.clientX-rnDrag.x,dy=e.clientY-rnDrag.y;
+ if(!rnDrag.moved&&Math.hypot(dx,dy)<5)return;
+ rnDrag.moved=true;
+ rnRotate(rnDrag.view,dy*rnDrag.scale,-dx*rnDrag.scale);
+};
+function rnEndDrag(e){
+ if(rnDrag?.id!==e.pointerId)return;
+ if(e.type==='pointerup')rnDisc.onpointermove(e);
+ rnDrag=null;
+ rnDisc.classList.remove('dragging');
+}
+rnDisc.onpointerup=rnDisc.onpointercancel=rnDisc.onlostpointercapture=rnEndDrag;
+rnDisc.onkeydown=e=>{
+ if(!rnView)return;
+ const delta={ArrowLeft:[0,-15],ArrowRight:[0,15],ArrowUp:[15,0],ArrowDown:[-15,0]}[e.key];
+ if(e.ctrlKey||e.metaKey)return;
+ if(e.key==='Home')rnHome();
+ else if(e.key==='+'||e.key==='=')rnZoomBy(1);
+ else if(e.key==='-')rnZoomBy(-1);
+ else if(delta)rnRotate(rnView,delta[0]/rnZoom,delta[1]/rnZoom);
+ else return;
+ e.preventDefault();rnPaint();
+};
+for(const [id,delta] of [['rn-west',-45],['rn-center',0],['rn-east',45]])
+ el(id).onclick=()=>{
+  if(!rnView)return;
+  if(delta)rnRotate(rnView,0,delta/rnZoom);
+  else rnHome();
+ };
+for(const [id,delta] of [['rn-prev',-1],['rn-next',1]])
+ el(id).onclick=()=>{rnPage=Math.max(0,rnPage+delta);el('rbn-spots').scrollTop=0;void refreshRbn();};
+function rnNode(tag,cls,text){
+ const n=document.createElement(tag);n.className=cls;
+ if(text!=null)n.textContent=text;
+ return n;
+}
+function rnCountryName(data,k){
+ return (/^[a-z]{2}$/.test(k)&&countryNames.of(k.toUpperCase()))||data.places[k]?.country||'—';
+}
+function rnStation(data,role,call,code,badges){
+ const n=rnNode('div','rn-call'),title=rnNode('b','',call),sub=rnNode('small','');
+ const country=rnCountryName(data,code),flag=data.places[code]?.flag;
+ n.title=role+' · '+call+' · '+country;title.dataset.role=role;
+ if(flag){
+  const img=rnNode('img','');img.alt='';img.src='data:image/png;base64,'+flag;sub.append(img);
+ }
+ sub.append(rnNode('i','',country));
+ if(badges)sub.append(rnNode('em','',badges));
+ n.append(title,sub);return n;
+}
+function rnRow(data,spot){
+ const row=rnNode('div','rn-row');
+ const utc=rnNode('time','',spot.utc);utc.title=spot.day+' · '+spot.utc+' UTC';
+ if(rnOwn)utc.append(rnNode('small','',spot.day));
+ const tx=rnStation(data,'TX',spot.call,spot.tx,[spot.eqsl?'eQSL':'',spot.mc?'MC':''].filter(Boolean).join(' '));
+ const rx=rnStation(data,'RX',spot.spotter,spot.rx);
+ const tune=rnNode('button','rn-tune',(spot.hz/1e6).toFixed(6));
+ tune.type='button';tune.dataset.spot=rbnSpotKey(spot);tune.dataset.station=rbnStationKey(spot);
+ tune.setAttribute('aria-pressed','false');tune.disabled=rnOwn||!spot.recent;
+ tune.title=tune.disabled?'MHz':t('Sintonia')+' · '+spot.call+' · MHz';
+ tune.append(rnNode('small','',(spot.wpm||'—')+' WPM'));
+ if(!tune.disabled)tune.onclick=()=>void tuneRbn(spot);
+ const db=spot.snr;
+ const meter=rnNode('div','rn-db '+(db==null?'':db>=20?'rn-good':db>=10?'rn-mid':'rn-weak'),db==null?'—':db+' dB');
+ meter.style.setProperty('--snr',db==null?'0%':Math.min(100,Math.max(5,db*2.5))+'%');
+ if(spot.deltaS!=null){
+  const ds=spot.deltaS.toLocaleString(uiLocale,{minimumFractionDigits:1,maximumFractionDigits:1,signDisplay:'exceptZero'});
+  meter.title=t('ΔS stimato sul rumore · 6 dB per punto S');
+  meter.append(rnNode('small','','≈ '+ds+' S'),rnNode('i',''));
+ }
+ const more=rnNode('button','rn-more',rnFocus||rnOwn?spot.band+' m':spot.receivers+' / '+spot.countries);
+ more.type='button';more.disabled=!!rnFocus||rnOwn;
+ if(!rnFocus&&!rnOwn){
+  more.title=t('Rapporti')+' · '+spot.call;
+  more.append(rnNode('small','',t('Dettagli')+' ›'));
+  more.onclick=()=>{rnFocus=spot.call;rnReset();};
+ }
+ row.append(utc,tx,tune,rx,meter,more);
+ return row;
+}
+function rnRender(data){
+ const selected=rnCountry.value;
+ const keys=new Set(data.options);
+ if(selected)keys.add(selected);
+ const countries=Array.from(keys,k=>[rnCountryName(data,k),k]).sort((a,b)=>a[0].localeCompare(b[0]));
+ if(rnCountry.dataset.keys!==JSON.stringify(countries)){
+  rnCountry.replaceChildren(new Option(t('Tutti'),''),...countries.map(([label,k])=>new Option(label==='—'?k:label,k)));
+  rnCountry.value=selected;rnCountry.dataset.keys=JSON.stringify(countries);
+ }
+ rnPage=data.page;
+ const own=data.own||'—';
+ el('rbn-scope').textContent=rnOwn?own+' · '+t('Storico locale')+' · 24 h':
+     (rnFocus?t('Rapporti')+' · '+rnFocus:t('RBN ufficiale'))+' · 20 min';
+ el('rbn-counts').textContent=[data.calls+' TX',data.receivers+' RX',data.countries+' '+t('Paesi'),data.reports+' '+t('rapporti')].join('  ·  ');
+ const status=[];
+ if(!data.own)status.push(t('Imposta il nominativo di stazione'));
+ else if(!data.status.includes('Live'))status.push(t(data.status));
+ if(!data.spots.length)status.push(t(rnOwn?'Nessun rapporto locale con questi filtri':'Nessuno spot con questi filtri'));
+ if(data.historyError)status.push(t('Storico non disponibile'));
+ showRbnStatus(status.join(' · '));
+ if(rnGlobe&&data.scene){
+  rnSetScene(data.scene);
+  el('rn-note').textContent=t('Trascina per ruotare')+' · '+t('Zoom con la rotellina')+' · '+t('Posizioni indicative per entità DXCC')+' · '+data.routes+(data.routes<data.routeCount?'/'+data.routeCount:'')+' '+t('tratte');
+ }
+ el('rn-last').textContent=rnFocus||rnOwn?t('Banda'):'RX / '+t('Paesi');
+ el('rn-help').textContent=rnOwn?t('Rapporti raccolti con RBN attivo')+' · UTC':
+  (rnFocus?t('Rapporti')+' · UTC':t('Ultimo rapporto per TX'))+' · '+t('Tocca la frequenza per la sintonia');
+ el('rn-help').textContent+='  ·  '+t('ΔS stimato sul rumore · 6 dB per punto S');
+ const key=JSON.stringify([rnFocus,rnOwn,data.spots]);
+ if(key!==rbnKey){
+  rbnKey=key;
+  el('rbn-spots').replaceChildren(...data.spots.map(s=>rnRow(data,s)));
+  updateRbnSelection();
+ }
+ el('rn-prev').disabled=!rnPage;el('rn-next').disabled=(rnPage+1)*40>=data.total;
+ el('rn-page').textContent=data.total?(rnPage*40+1)+'–'+(rnPage*40+data.spots.length)+' / '+data.total:'0 / 0';
+}
 async function refreshRbn(){
  clearTimeout(rbnTimer);
  const revision=++rbnRevision;
  try{
-  const response=await fetch('/rbn-spots?'+new URLSearchParams({source:"official",band:rbnBand.value,speed:rbnSpeed.value,region:rbnRegion.value,sort:rbnSort.value,mc:el("rbn-only-mc").getAttribute("aria-pressed")==="true"?"1":"0",eqsl:el("rbn-only-eqsl").getAttribute("aria-pressed")==="true"?"1":"0",dir:rbnDescending?"desc":"asc"}),{cache:'no-store'});
+  const args=new URLSearchParams({source:'official',reports:'1',band:rbnBand.value,speed:rbnSpeed.value,
+   region:rbnRegion.value,sort:rbnSort.value,rx:rnCountry.value,min:rnMin.value,
+   mc:rnBadges[0].getAttribute('aria-pressed')==='true'?'1':'0',
+   eqsl:rnBadges[1].getAttribute('aria-pressed')==='true'?'1':'0',
+   dir:rbnDescending?'desc':'asc',map:+rnGlobe,geometry:"web",mine:+rnOwn,focus:rnFocus,page:rnPage,size:40});
+  const response=await fetch('/rbn-spots?'+args,{cache:'no-store'});
   if(!response.ok)throw Error();
   const data=await response.json();
   if(revision!==rbnRevision||!rbnPanel.open)return;
-  showRbnStatus(data.status||(!data.spots.length?'Nessuno spot recente su questa banda.':''));
-  const key=JSON.stringify(data.spots);
-  if(key!==rbnKey){
-   rbnKey=key;
-   el('rbn-spots').replaceChildren(...data.spots.map(spot=>{
-    const button=document.createElement('button');
-    button.type='button';
-    button.dataset.spot=rbnSpotKey(spot);
-    button.dataset.station=rbnStationKey(spot);
-    button.setAttribute('aria-pressed','false');
-    button.setAttribute('aria-label',spot.call+' · '+(spot.hz/1e6).toFixed(6)+' MHz');
-    for(const value of [spot.utc,spot.call,(spot.hz/1e6).toFixed(6),spot.wpm||'—']){
-     const field=document.createElement('span');
-     field.textContent=value;
-     field.title=value;
-     button.append(field);
-    }
-    const badges=document.createElement("span"); badges.className="rbn-badges";
-    if(spot.eqsl) badges.append(eqslBadge());
-    if(spot.mc){const mc=document.createElement("span");mc.className="mc-badge";mc.textContent="MC";mc.title="Marconi Club · "+spot.mc;badges.append(mc);}
-    button.append(badges);
-    button.onclick=()=>void tuneRbn(spot);
-    return button;
-   }));
-   updateRbnSelection();
-  }
+  rnRender(data);
  }catch{
-  if(revision===rbnRevision)showRbnStatus('Spot RBN non disponibili.');
- }finally{if(revision===rbnRevision&&rbnPanel.open)rbnTimer=setTimeout(refreshRbn,30000);}
+  if(revision===rbnRevision)showRbnStatus(t('Spot RBN non disponibili'));
+ }finally{if(revision===rbnRevision&&rbnPanel.open)rbnTimer=setTimeout(refreshRbn,15000);}
 }
-
 rbnPanel.addEventListener('toggle',()=>{
  if(rbnPanel.open&&dxDialog.open)dxDialog.open=false;
  updateRbnLayout(rbnInCw===true);
@@ -949,13 +1379,14 @@ rbnPanel.addEventListener('toggle',()=>{
  else{clearTimeout(rbnTimer);rbnRevision++;}
 });
 function changeRbnFilters(){
+ rnPage=0;el('rbn-spots').scrollTop=0;el('rbn-tune-state').hidden=true;
  showRbnStatus('');
  rbnKey='';
  el('rbn-spots').replaceChildren();
  void refreshRbn();
 }
 for(const id of ["rbn-only-mc","rbn-only-eqsl"])el(id).onclick=()=>{const b=el(id);b.setAttribute("aria-pressed",String(b.getAttribute("aria-pressed")!=="true"));changeRbnFilters();};
-rbnBand.onchange=rbnSpeed.onchange=rbnRegion.onchange=rbnSort.onchange=changeRbnFilters;
+for(const f of rnFilters)f.onchange=changeRbnFilters;
 rbnDirection.onclick=()=>{
  rbnDescending=!rbnDescending;
  rbnDirection.textContent=rbnDescending?'↓':'↑';
@@ -3677,6 +4108,11 @@ class Station:
         self.dx_cluster = Cluster(config_path=baud_file.with_name("dx-cluster.json"))
         self.rbn = RbnBandmap(self.geography.entity)
         self.official_rbn = OfficialRbn(self.geography.entity)
+        self.rbn_reports = ic7300_rbn.Reports(
+            self.official_rbn, self.geography, self.flags,
+            ic7300_rbn.PersonalHistory(pathlib.Path.home() / ".local/state/dye-rbn/mine.json"))
+        self.official_rbn.on_report = lambda row: self.rbn_reports.history.append(
+            row, (self.state.get("callsign") or "").upper())
         self.lock = threading.Lock()
         self.transmitter = ic7300_ft8_tx.Transmitter(self, tx_enabled)
         self.msk_tx = ic7300_msk_tx.Controller(self)
@@ -5529,8 +5965,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 rbn_source = station.official_rbn if filters.get("source", ["official"])[0] == "official" else station.rbn
                 if rbn_source is station.official_rbn:
                     rbn_source.start((station.state.get('callsign') or '').upper())
-                payload = rbn_source.snapshot(band, speed, filters.get("sort", ["utc"])[0],
-                                               direction == "desc", filters.get("region", ["Global"])[0], membership)
+                if rbn_source is station.official_rbn and filters.get("reports") == ["1"]:
+                    with station.lock:
+                        own = (station.state.get("callsign") or "").upper()
+                        locator = station.locator
+                    payload = station.rbn_reports.query(filters, own, locator, membership)
+                else:
+                    payload = rbn_source.snapshot(band, speed, filters.get("sort", ["utc"])[0],
+                                                  direction == "desc", filters.get("region", ["Global"])[0], membership)
             except ValueError as error:
                 self.send_json(400, {"message": str(error)})
                 return

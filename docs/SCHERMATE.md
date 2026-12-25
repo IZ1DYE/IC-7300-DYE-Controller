@@ -2,6 +2,14 @@
 
 [English screenshots](SCREENSHOTS.md) · [README](../README.md)
 
+## V1.2.0 · Rapporti RBN e mappamondo interattivo
+
+Dati simulati del controller con cinque ricevitori e zoom 4×. Il triangolo indica la stazione DEMO. I punti indicano i ricevitori. [Guida ai rapporti RBN](RBN.md)
+
+![Spotpear 1024 × 600](screenshots/rbn-touch-4x-it.png)
+
+![Web · 4×](screenshots/rbn-web-4x-it.png)
+
 ## CW RX
 
 Le due immagini mostrano il layout Spotpear 1024 × 600 della V1.1.8, generato dal controller con lo stesso audio di prova a 600 e 1.100 Hz. I nominativi sono di fantasia. Le velocità sono stime del decoder.

@@ -1,4 +1,4 @@
-# IC-7300 DYE Controller V1.1.9
+# IC-7300 DYE Controller V1.2.0
 
 <!-- traffic:start -->
 **Download installer:** 11 · **Stelle:** 0
@@ -9,6 +9,7 @@
 
 | Versione | Data UTC | Download installer | Scarica |
 | --- | --- | ---: | --- |
+| [v1.2.0](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.2.0) | 2026-12-25 | 0 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.0/IC-7300_DYE_Controller.run) |
 | [v1.1.9](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.1.9) | 2026-12-24 | 1 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.9/IC-7300_DYE_Controller.run) |
 | [v1.1.8](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.1.8) | 2026-12-24 | 2 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.8/IC-7300_DYE_Controller.run) |
 | [v1.1.7](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.1.7) | 2026-12-24 | 1 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.7/IC-7300_DYE_Controller.run) |
@@ -19,11 +20,23 @@
 
 [Sito ufficiale del progetto](https://iz1dye.github.io/IC-7300-DYE-Controller/) · **[Scarica l'installer (.run)](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest/download/IC-7300_DYE_Controller.run)** · [Note di rilascio](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) · [Aggiornamenti e ripristino](docs/AGGIORNAMENTI.md)
 
-[Sorgenti decoder V1.1.9](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.9/IC-7300_DYE_Controller_decoder_sources.zip) · [Licenze, attribuzioni e verifica dei sorgenti](docs/LICENSE-AUDIT-v1.1.9.md) · [Riconoscimenti WSJT-X e JS8Call](licenses/wsjtx-js8call-acknowledgements.txt)
+[Sorgenti decoder V1.2.0](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.0/IC-7300_DYE_Controller_decoder_sources.zip) · [Licenze, attribuzioni e verifica dei sorgenti](docs/LICENSE-AUDIT-v1.2.0.md) · [Riconoscimenti WSJT-X e JS8Call](licenses/wsjtx-js8call-acknowledgements.txt)
 
 Console autonoma open source per Icom IC-7300 e Raspberry Pi Zero 2 W / Raspberry Pi 3, con controllo radio via CI-V USB, audio digitale, FT8 RX/TX, CW, RBN, SSTV, FT4, WSPR, MSK144 e supporto transverter. Interfaccia touch locale e pannello web per PC, tablet e smartphone.
 
-## Novità della V1.1.9
+## V1.2.0 · Rapporti RBN e mappamondo interattivo
+
+In CW apri **RBN** sul web o sullo Spotpear da 10 pollici. Con **Chi mi riceve?** puoi vedere quali ricevitori hanno segnalato il tuo nominativo nelle ultime 24 ore. Per ogni rapporto trovi ora UTC, frequenza, velocità, Paese, SNR e stima dei punti S sopra il rumore.
+
+Apri **Mappamondo** e trascina il globo per ruotarlo. Per lo zoom da **1× a 8×**, usa la rotellina sul web o **+** e **−** sul touch. **Centra** ripristina la vista iniziale. Il VFO resta fermo.
+
+[Guida RBN e interpretazione dei rapporti](docs/RBN.md) · [Aggiornamento e ripristino](docs/AGGIORNAMENTI.md)
+
+![Chi mi riceve sul touch Spotpear con il globo a 4×](docs/screenshots/rbn-touch-4x-it.png)
+
+*Esempio con cinque rapporti simulati. Lo zoom e la rotazione restano invariati al rinnovo degli spot.*
+
+### Funzioni introdotte nella V1.1.9
 
 - **Foto QRZ automatiche** sul web e sul touch Spotpear da 10 pollici. Attiva **QRZ XML** una volta. In CW singolo e su ogni canale dello Skimmer, il controller cerca una foto per ciascun nominativo confermato, compresi entrambi i corrispondenti di un QSO.
 - **Bio QRZ** indica la prima immagine adatta della biografia. Il controller la cerca se manca la copertina QRZ e non è disponibile un’immagine già associata. Funziona anche con account gratuito quando QRZ fornisce i dati. Se la foto manca, la scheda mostra comunque i dati disponibili.
@@ -36,7 +49,7 @@ Console autonoma open source per Icom IC-7300 e Raspberry Pi Zero 2 W / Raspberr
 - **QRZ XML facoltativo**. Apri **QRZ** accanto a **Wi-Fi** per verificare e salvare l’account. Nome, QTH e foto dipendono dal profilo e dai dati accessibili. Puoi usare anche immagini locali.
 - **Touch Spotpear da 10 pollici**. Scorri in orizzontale o tocca **⇄** per scambiare CW RX e spettro audio. Tocca una scheda per i dettagli e il codice QR. Sul Kuman da 3,5 pollici le righe dello Skimmer mostrano fino a due nominativi.
 
-[Guida a CW e QRZ XML](docs/CW-QRZ-XML.md) · [Esempi dei due layout touch](docs/SCHERMATE.md#cw-rx) · [Aggiornamento dalla V1.1.6, V1.1.7 o V1.1.8](docs/AGGIORNAMENTI.md)
+[Guida a CW e QRZ XML](docs/CW-QRZ-XML.md) · [Esempi dei due layout touch](docs/SCHERMATE.md#cw-rx) · [Aggiornamento dalla serie V1.1.x](docs/AGGIORNAMENTI.md)
 
 ### Funzioni introdotte nella V1.1.7
 
@@ -44,7 +57,7 @@ Console autonoma open source per Icom IC-7300 e Raspberry Pi Zero 2 W / Raspberr
 - **RBN e DX Cluster** sul web e sul touch da 10 pollici. Con **⇄** scambi il pannello e lo spettro audio. **Full** apre la vista a tutto schermo e la **X** in alto a destra ripristina la disposizione precedente.
 - **Menu bande dell’IC-7300**. Il controller interrompe le richieste dello spettro RF quando chiudi il panorama. Per usare il menu MHz della radio, torna allo spettro audio sul touch e chiudi il panorama in tutte le schede web.
 
-Dopo il riavvio aggiorna il browser con **Ctrl+F5**. L’[installer V1.1.9](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.9/IC-7300_DYE_Controller.run) è disponibile solo nelle Release GitHub.
+Dopo il riavvio aggiorna il browser con **Ctrl+F5**. L’[installer V1.2.0](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.0/IC-7300_DYE_Controller.run) è disponibile solo nelle Release GitHub.
 
 <a href="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg"><img src="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg" alt="Foto reale del prototipo DYE Controller con IC-7300, decoder CW e RBN" width="520"></a>
 
@@ -135,7 +148,12 @@ Spot in diretta da DX Summit, nodi G6NHU-2 / EA4RCH-5 e cluster configurabile ma
 
 ## RBN ufficiale per il CW
 
-Reverse Beacon Network in diretta con filtri banda, velocità WPM e area geografica, ordinamento per frequenza, UTC o WPM. Selezione dello spot per sintonizzare il VFO in CW, stato AFC e badge eQSL/Marconi Club con filtri Solo eQSL e Solo MC.
+Sul web e sul touch da 10 pollici, apri **RBN** in CW. La lista mostra l’ultimo rapporto per nominativo negli ultimi 20 minuti. **RX / Paesi** indica il numero di ricevitori distinti e di Paesi riceventi. Apri **Dettagli** sul web oppure tocca il nominativo sul touch per leggere i singoli rapporti. Solo il comando della frequenza di uno spot in diretta può sintonizzare il VFO.
+
+- **Chi mi riceve?** mostra i rapporti del nominativo configurato raccolti localmente nelle ultime 24 ore, fino a 2.048 spot. Apri RBN dopo ogni avvio per avviare la raccolta. I rapporti personali restano consultabili dopo il riavvio. La consultazione non richiede trasmissioni.
+- **SNR** è il rapporto segnale/rumore pubblicato dal ricevitore. **ΔS** lo esprime in punti S relativi al rumore, con la convenzione di 6 dB per punto. Ad esempio 14 dB corrispondono a circa +2,3 punti S. La lettura assoluta dello S-meter e il livello in dBµV richiedono il livello di rumore del ricevitore.
+- **Mappamondo** mostra le tratte in base ai filtri, con un massimo di 240 tratte distinte. Le posizioni sono indicative, basate sull’entità DXCC e sul locator configurato per la propria stazione. Trascina il globo con il dito o il mouse in orizzontale e in verticale. Per ingrandire da **1× a 8×**, usa la rotellina sul globo nel browser o i pulsanti **+** e **−** sul touch. Lo zoom e l’orientamento restano invariati durante l’aggiornamento degli spot. Usa le frecce per ruotare a scatti e **Centra** per tornare alla vista iniziale.
+- Filtra per banda, WPM, area TX, Paese RX, soglia SNR, eQSL o Marconi Club. Puoi ordinare per UTC, MHz, WPM, SNR o numero di ricevitori. **Full** apre la vista estesa sul touch. **X** riporta alla vista compatta.
 
 ![RBN ufficiale sul touch insieme a decoder CW e waterfall](docs/screenshots/rbn-official-touch-live.png)
 

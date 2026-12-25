@@ -18,6 +18,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 from ic7300_i18n import tr, current_language, flag_image, LANGUAGES
 from ic7300_dx_cluster import RBN_BANDS, RBN_SPEEDS, RBN_REGIONS, BANDS
 import ic7300_js8
+import ic7300_rbn
 from ic7300_updates import VERSION
 from ic7300_bands import SLOT_SECONDS, display_mhz
 from ic7300_rtty import MARK_HZ, RTTY_MODES
@@ -156,17 +157,6 @@ class PanelDraw:
 
 class RbnScreen:
     OPEN = (575, 14, 625, 45)
-    CLOSE = (869, 80, 987, 118)
-    BAND = (37, 135, 223, 175)
-    SPEED = (234, 135, 424, 175)
-    SORT = (435, 135, 628, 175)
-    REGION = (709, 135, 860, 175)
-    DIRECTION = (639, 135, 700, 175)
-    PREVIOUS = (37, 533, 170, 573)
-    NEXT = (853, 533, 987, 573)
-    ROWS = 7
-    MEMBER_FILTERS = (((37,180,145,207),"only_mc","Solo MC"),((153,180,275,207),"only_eqsl","Solo eQSL"))
-    SPLIT_MEMBER_FILTERS = (((667,340,826,369),"only_mc","Solo MC"),((832,340,991,369),"only_eqsl","Solo eQSL"))
     SPLIT_CLOSE = (937, 263, 991, 295)
     SWAP = (872, 263, 930, 295)
     FULL = (810, 263, 866, 295)
@@ -186,40 +176,226 @@ class RbnScreen:
             x, y = 667 + index % 3 * 109, 346 + index // 3 * 39
             yield (x, y, x + 104, y + 34), value, label
 
-    def tap_split(self, x, y, state):
-        if self.contains(self.SPLIT_CLOSE, x, y):
+    # Each row represents a TX. Only its frequency tunes the radio.
+    LIST = (222, 79, 292, 116)
+    MAP = (299, 79, 436, 116)
+    MINE = (443, 79, 625, 116)
+    BACK = (632, 79, 833, 116)
+    CLOSE = (926, 79, 986, 116)
+    FIELDS = (((37,126,133,162),"band"), ((139,126,240,162),"speed"),
+              ((246,126,346,162),"region"), ((352,126,540,162),"rx"),
+              ((546,126,668,162),"minimum"), ((674,126,755,162),"sort"))
+    DIRECTION = (760,126,800,162)
+    MEMBER_FILTERS = (((806,126,879,162),"only_mc","Solo MC"),((884,126,987,162),"only_eqsl","Solo eQSL"))
+    SPLIT_MAP = (667,340,752,372)
+    SPLIT_MINE = (757,340,906,372)
+    SPLIT_FILTERS = (911,340,991,372)
+    PREVIOUS = (850,535,912,573)
+    NEXT = (921,535,986,573)
+    TURNS = (((37,532,87,576),-45), ((152,532,241,576),0), ((306,532,356,576),45))
+    ZOOM_OUT = (94,532,145,576)
+    ZOOM_IN = (248,532,299,576)
+    ZOOM_LEVELS = (1, 1.5, 2, 3, 4, 6, 8)
+    ROWS = 7
+    DISC_X, DISC_Y, DISC_SIZE = 49, 205, 296
+
+    def init_reports(self):
+        self.map_on = self.mine = self.expand = False
+        self.focus = self.rx = self.minimum = ""
+        self.turn = self.choice_page = self.total = 0
+        self.info = {}
+        self.saved_filters = None
+        self.center_globe()
+
+    def show_mine(self):
+        fields = ("band","speed","region","rx","minimum","sort","descending","only_mc","only_eqsl")
+        if not self.mine:
+            self.saved_filters = {k:getattr(self,k) for k in fields}
+            self.band = self.speed = self.rx = self.minimum = ""
+            self.region, self.sort, self.descending = "Global", "utc", True
+            self.only_mc = self.only_eqsl = False
+        else:
+            for k,v in self.saved_filters.items():
+                setattr(self,k,v)
+        self.center_globe()
+        self.mine = not self.mine
+        self.focus, self.chooser, self.turn = "", "", 0
+        self.reset_list()
+
+    def detail(self, spot):
+        self.focus = spot["call"]
+        self.center_globe()
+        self.turn = 0
+        self.reset_list()
+
+    def set_map(self, enabled):
+        self.map_on, self.turn = enabled, 0
+        self.center_globe()
+        self.next_fetch = 0
+
+    def center_globe(self):
+        self.camera = self.drag_origin = self.map_image = None
+        self.zoom_index = 0
+
+    @property
+    def zoom(self):
+        return self.ZOOM_LEVELS[self.zoom_index]
+
+    def zoom_step(self, delta):
+        index = max(0, min(len(self.ZOOM_LEVELS)-1, self.zoom_index+delta))
+        if self.zoom_index != index:
+            self.zoom_index = index
+            self.drag_origin = self.map_image = None
+
+    def rotate(self, view, dlat, dlon):
+        lat,lon = view
+        camera = (round(max(-90., min(90., lat+dlat)), 1), round((lon+dlon+180.)%360.-180., 1))
+        if camera != self.camera:
+            self.camera = camera
+            self.map_image = None
+
+    def drag(self, start, end, release):
+        # Capture the gesture at its origin, including a release over a spot or X.
+        if not self.map_on or self.chooser:
+            self.drag_origin = None
+            return False
+        sx,sy = start
+        r = self.DISC_SIZE / 2
+        if self.drag_origin is None and not (self.DISC_X <= sx < self.DISC_X+self.DISC_SIZE and
+                                             self.DISC_Y <= sy < self.DISC_Y+self.DISC_SIZE):
+            return False
+        if self.drag_origin is None and (sx-self.DISC_X-r)**2 + (sy-self.DISC_Y-r)**2 > r*r and self.zoom == 1:
+            return False
+        scene = self.info.get("scene")
+        dx,dy = float(end[0]-sx), float(end[1]-sy)
+        if scene and (self.drag_origin is not None or dx*dx+dy*dy >= 25):
+            if self.drag_origin is None:
+                self.drag_origin = self.camera or tuple(scene["center"])
+            scale = 180. / (self.DISC_SIZE * self.zoom)
+            self.rotate(self.drag_origin, dy*scale, -dx*scale)
+        if release:
+            self.drag_origin = None
+        return True
+
+    def draw_globe(self, out):
+        scene = self.info.get("scene")
+        if scene and self.map_image is None:
+            # Keep the geometry on the display. Reproject only when it changes.
+            paths = [(tuple(a),tuple(b),color) for a,b,color in scene["paths"]]
+            labels = [(tuple(pos),tx,call) for pos,tx,call in scene["labels"]]
+            view = self.camera or scene["center"]
+            image = ic7300_rbn.globe_image(*view, paths, labels, zoom=self.zoom)
+            self.map_image = image.resize((self.DISC_SIZE,)*2, Image.Resampling.BILINEAR)
+        if self.map_image is not None:
+            out._image.paste(self.map_image, (self.DISC_X,self.DISC_Y))
+
+    def leave_full(self):
+        self.chooser = ""
+        self.focus = ""
+        self.set_map(False)
+        self.reset_list()
+
+    def choose(self, key):
+        self.chooser = "" if self.chooser==key else key
+        self.choice_page = 0
+
+    def items(self):
+        if self.chooser == "rx":
+            countries = self.info.get("options",[])
+            return [("",tr("Tutti"))]+sorted(((k,self.country(k)) for k in countries),key=lambda p:p[1])
+        if self.chooser == "minimum":
+            return [("",tr("Tutti"))]+[(str(k),"≥ "+str(k)+" dB") for k in (0,5,10,15,20,25,30,40)]
+        if self.chooser == "sort":
+            return [("freq","MHz"),("utc","UTC"),("wpm","WPM"),("snr","SNR"),("rx","RX")]
+        if self.chooser == "band":
+            return [("",tr("Tutte"))]+[(k,k+" m") for k in RBN_BANDS]
+        if self.chooser == "region":
+            return [(k,k) for k in RBN_REGIONS]
+        return [("",tr("Tutte"))]+[(k,k+" WPM") for k in RBN_SPEEDS]
+
+    def choices(self):
+        for i,(value,label) in enumerate(self.items()[self.choice_page*20:][:20]):
+            x,y = 38+i%4*238,216+i//4*61
+            yield (x,y,x+226,y+51),value,label
+
+    def tap_split(self,x,y,state):
+        if self.contains(self.SPLIT_CLOSE,x,y):
             if self.chooser:
-                self.chooser = ""
+                self.chooser=""
                 return True
             return False
-        for rect, field in self.SPLIT_FIELDS:
-            if self.contains(rect, x, y):
-                self.chooser = "" if self.chooser == field else field
+        for rect,field in self.SPLIT_FIELDS:
+            if self.contains(rect,x,y):
+                self.choose(field)
                 return True
         if self.chooser:
-            for rect, value, _ in self.split_choices():
-                if self.contains(rect, x, y):
-                    setattr(self, self.chooser, value)
-                    self.chooser = ""
+            for rect,value,_ in self.split_choices():
+                if self.contains(rect,x,y):
+                    setattr(self,self.chooser,value)
+                    self.chooser=""
                     self.reset_list()
                     break
             return True
-        for rect, field, _ in self.SPLIT_MEMBER_FILTERS:
-            if self.contains(rect,x,y):
-                setattr(self,field,not getattr(self,field)); self.reset_list(); return True
-        if self.contains(self.SPLIT_DIRECTION, x, y):
-            self.descending = not self.descending
+        if self.contains(self.SPLIT_DIRECTION,x,y):
+            self.descending=not self.descending
             self.reset_list()
-        elif self.contains(self.SPLIT_PREVIOUS, x, y):
-            self.page = max(0, self.page - 1)
-        elif self.contains(self.SPLIT_NEXT, x, y):
-            if (self.page + 1) * self.SPLIT_ROWS < len(self.spots):
-                self.page += 1
-        elif 667 <= x < 991 and 396 <= y < 536:
-            i = self.page * self.SPLIT_ROWS + int((y-396)//28)
-            if i < len(self.spots):
-                self.tune(self.spots[i], state)
+        elif self.contains(self.SPLIT_MINE,x,y):
+            self.show_mine()
+            self.expand=True
+        elif self.contains(self.SPLIT_MAP,x,y):
+            self.set_map(True)
+            self.expand=True
+        elif self.contains(self.SPLIT_FILTERS,x,y):
+            self.expand=True
+        elif self.contains(self.SPLIT_PREVIOUS,x,y):
+            self.change_page(-1)
+        elif self.contains(self.SPLIT_NEXT,x,y):
+            self.change_page(1)
+        elif 667<=x<991 and 396<=y<536:
+            i=int((y-396)//28)
+            if i<len(self.spots):
+                spot=self.spots[i]
+                if 789<=x<863 and not self.mine:
+                    self.tune(spot,state)
+                else:
+                    self.detail(spot)
+                    self.expand=True
         return True
+
+    def country(self,key):
+        name=self.info.get("places",{}).get(key,{}).get("country") or key or "—"
+        return country_labels(current_language()).gettext(name)
+
+    @staticmethod
+    @lru_cache(maxsize=256)
+    def icon(encoded):
+        return Image.open(io.BytesIO(base64.b64decode(encoded))).convert("RGB").resize((24,16),Image.Resampling.NEAREST)
+
+    def flag(self,out,key,x,y):
+        encoded=self.info.get("places",{}).get(key,{}).get("flag")
+        if encoded:
+            out._image.paste(self.icon(encoded),(x,y-8))
+
+    @staticmethod
+    def level(spot):
+        db=spot.get("snr")
+        color=MUTED if db is None else "#6af1ae" if db>=20 else "#55ceff" if db>=10 else "#ffba62"
+        return ("—" if db is None else f"{db:g}"),color
+
+    @staticmethod
+    def delta_s(spot):
+        value = spot.get("deltaS")
+        if value is None:
+            return "—"
+        text = f"{value:+.1f}" if value else "0.0"
+        return text if current_language() == "en" else text.replace(".", ",")
+
+    def station(self,out,spot,rx,x,y,width):
+        k=spot["rx" if rx else "tx"]
+        call=spot["spotter" if rx else "call"]
+        self.flag(out,k,x,y)
+        out.text((x+32,y-8),bounded(call,MONO,width-35),fill=TEXT,font=MONO,anchor="lm")
+        out.text((x+32,y+9),bounded(self.country(k),SMALL,width-35),fill=MUTED,font=SMALL,anchor="lm")
 
     @staticmethod
     def draw_badges(out, spot, x, y):
@@ -231,13 +407,13 @@ class RbnScreen:
 
     def draw_split(self, presenter, out, state):
         presenter.card(out, (654, 255, 1004, 584))
-        out.text((667,279), "RBN ufficiale", fill=CYAN,font=TITLE,anchor="lm")
+        out.text((667,279),bounded(tr("RBN ufficiale"),TITLE,138),fill=CYAN,font=TITLE,anchor="lm")
         noop = (-1,-1,-1,-1)
         presenter.control(out,self.SPLIT_CLOSE,"X",noop)
         presenter.control(out,self.SWAP,"⇄",noop,accent=presenter.swap_audio)
         presenter.control(out,self.FULL,"Full",noop)
         titles = (self.band + " m" if self.band else "Banda", self.speed or "WPM", self.region,
-                  {"freq":"MHz","utc":"UTC","wpm":"WPM"}[self.sort])
+                  {"freq":"MHz","utc":"UTC","wpm":"WPM","snr":"SNR","rx":"RX"}[self.sort])
         for (area, _), title in zip(self.SPLIT_FIELDS, titles):
             presenter.control(out,area,title,noop)
         presenter.control(out,self.SPLIT_DIRECTION,"↓" if self.descending else "↑",noop)
@@ -245,38 +421,40 @@ class RbnScreen:
             for rect,value,label in self.split_choices():
                 presenter.control(out,rect,label,noop,accent=value == getattr(self,self.chooser))
             return
-        for rect, field, label in self.SPLIT_MEMBER_FILTERS:
-            presenter.control(out,rect,label,noop,accent=getattr(self,field))
-        columns=(673,716,795,865)
-        for x,label in zip(columns,("UTC","Call","MHz","WPM")):
-            out.text((x,383),label,fill=MUTED,font=SMALL,anchor="lm")
-        self.page=min(self.page,max(0,(len(self.spots)-1)//self.SPLIT_ROWS))
-        start=self.page*self.SPLIT_ROWS
-        for i, spot in enumerate(self.spots[start:start+self.SPLIT_ROWS]):
+        self.size_for(self.SPLIT_ROWS)
+        presenter.control(out,self.SPLIT_MAP,"Globo",noop)
+        presenter.control(out,self.SPLIT_MINE,"Chi mi riceve?",noop,accent=self.mine)
+        presenter.control(out,self.SPLIT_FILTERS,"Filtri",noop,accent=bool(self.rx or self.minimum or self.only_eqsl or self.only_mc))
+        columns=(671,711,790,862,893,916,954)
+        for x,label in zip(columns,("UTC","TX","MHz","WPM","dB","ΔS","RX/P")):
+            out.text((x,384),label,fill=MUTED,font=STAMP,anchor="lm")
+        for i,spot in enumerate(self.spots[:self.SPLIT_ROWS]):
             y=396+i*28
-            selected = self.selection == (spot["call"], spot["hz"])
-            out.rounded_rectangle((667,y,991,y+26),5,
-                                  fill="#184b7b" if selected else INSET,
+            selected=self.selection==(spot["call"],spot["hz"])
+            out.rounded_rectangle((667,y,991,y+26),5,fill="#184b7b" if selected else INSET,
                                   outline="#65aaff" if selected else LINE)
-            values=(spot["utc"],spot["call"],f"{spot['hz']/1e6:.6f}",spot["wpm"] or "—")
-            for x,width,value,color in zip(columns,(41,77,68,46),values,(MUTED,TEXT,MINT,TEXT)):
-                out.text((x,y+13),bounded(value,SMALL,width),fill=color,font=SMALL,anchor="lm")
-            self.draw_badges(out,spot,916,y+13)
+            db,color=self.level(spot)
+            values=(spot["utc"],spot["call"],f"{spot['hz']/1e6:.6f}",spot["wpm"] or "—",db,self.delta_s(spot),
+                    f"{spot['receivers']}/{spot['countries']}")
+            for x,width,value,c in zip(columns,(39,77,71,29,22,37,35),values,(MUTED,TEXT,MINT,TEXT,color,TEXT,CYAN)):
+                out.text((x,y+13),bounded(value,STAMP,width),fill=c,font=STAMP,anchor="lm")
         if self.page:
             presenter.control(out,self.SPLIT_PREVIOUS,"‹",noop)
-        if start+self.SPLIT_ROWS<len(self.spots):
+        if (self.page+1)*self.SPLIT_ROWS<self.total:
             presenter.control(out,self.SPLIT_NEXT,"›",noop)
-        status=self.tune_feedback or (self.status if not self.spots else
-               f"{start+1}–{min(start+self.SPLIT_ROWS,len(self.spots))} / {len(self.spots)}")
-        out.text((829,550),bounded(status,SMALL,215),fill={"ok":MINT,"wait":AMBER,"error":RED}.get(self.tune_state,MUTED),font=SMALL,anchor="mm")
+        start=self.page*self.SPLIT_ROWS
+        status=self.tune_feedback or self.status or f"{start+1}–{start+len(self.spots)} / {self.total}"
+        out.text((829,550),bounded(status,SMALL,170),fill={"ok":MINT,"wait":AMBER,"error":RED}.get(self.tune_state,MUTED),font=SMALL,anchor="mm")
 
         status = str(state.get("cwAfcStatus",""))
         if state.get("cwSkimmer"):
             status = " ".join(f"CW{r['channel']} {r['hz']}" for r in state.get("cwSkimmerRows", [])[:2])
-        out.text((829,570),bounded(("AFC ON · "+status) if state.get("cwAfc") else "AFC OFF",SMALL,215),fill=CYAN,font=SMALL,anchor="mm")
+        out.text((829,570),bounded(("AFC ON · "+status) if state.get("cwAfc") else "AFC OFF",SMALL,171),fill=CYAN,font=SMALL,anchor="mm")
 
     def __init__(self, base):
         self.base = base
+        self.limit=self.SPLIT_ROWS
+        self.init_reports()
         self.source = 'official'
         self.band = self.speed = ""
         self.region = "Global"
@@ -300,48 +478,61 @@ class RbnScreen:
     def contains(rect, x, y):
         return rect[0] <= x < rect[2] and rect[1] <= y < rect[3]
 
+    def size_for(self,n):
+        if self.limit!=n:
+            self.limit=n
+            self.reset_list()
+
     def query(self):
-        return urlencode(dict(source=self.source, band=self.band, speed=self.speed, region=self.region, sort=self.sort,
-                              mc=int(self.only_mc), eqsl=int(self.only_eqsl), cwqrs=int(self.only_cwqrs),
+        return urlencode(dict(source=self.source, reports=1, map=int(self.map_on), mine=int(self.mine),
+                              focus=self.focus, rx=self.rx, min=self.minimum, turn=self.turn, geometry="touch",
+                              page=self.page, size=self.limit, band=self.band, speed=self.speed,
+                              region=self.region, sort=self.sort, mc=int(self.only_mc),
+                              eqsl=int(self.only_eqsl), cwqrs=int(self.only_cwqrs),
                               dir="desc" if self.descending else "asc"))
 
     def fetch(self, query):
         try:
             with urllib.request.urlopen(self.base + "/rbn-spots?" + query, timeout=9) as response:
                 data = json.load(response)
-            self.result = (query, data, None)
-        except (OSError, ValueError):
-            self.result = (query, None, "Spot RBN non disponibili")
+            if "places" not in data:
+                raise ValueError("RBN")
+            image = None
+            if data.get("globe"):
+                image = Image.open(io.BytesIO(base64.b64decode(data.pop("globe")))).convert("RGB")
+                image = image.resize((296,296),Image.Resampling.LANCZOS)
+            self.result = (query,data,image)
+        except (OSError,ValueError):
+            self.result = (query,None,None)
 
     def refresh(self):
         if self.result is not None:
-            query, data, error = self.result
-            self.result = None
-            if query == self.query():
+            query,data,image=self.result
+            self.result=None
+            if query==self.query():
                 if data is not None:
-                    self.spots = data["spots"]
-                    self.page = min(self.page, max(0, (len(self.spots)-1)//self.SPLIT_ROWS))
-                    self.status = data["status"] or ("" if self.spots else "Nessuno spot con questi filtri")
+                    self.info=data
+                    self.spots=data["spots"]
+                    self.page,self.total=data["page"],data["total"]
+                    self.map_image=image
+                    self.status="" if "Live" in data["status"] else data["status"]
+                    if not self.info.get("own"):
+                        self.status=tr("Imposta il nominativo di stazione")
+                    elif self.info.get("historyError"):
+                        self.status=tr("Storico non disponibile")
+                    elif not self.spots and not self.status:
+                        self.status=tr("Nessun rapporto locale con questi filtri" if self.mine else "Nessuno spot con questi filtri")
                 else:
-                    self.status = error
-        now = time.monotonic()
-        if now >= self.next_fetch and (self.worker is None or not self.worker.is_alive()):
-            self.next_fetch = now + 30
-            self.worker = threading.Thread(target=self.fetch, args=(self.query(),), daemon=True)
+                    self.status=tr("Spot RBN non disponibili")
+                    self.spots=[]
+                    self.map_image=None
+                    self.info={}
+                    self.total=0
+        now=time.monotonic()
+        if now>=self.next_fetch and (self.worker is None or not self.worker.is_alive()):
+            self.next_fetch=now+15
+            self.worker=threading.Thread(target=self.fetch,args=(self.query(),),daemon=True)
             self.worker.start()
-
-    def choices(self):
-        if self.chooser == "band":
-            options = [("", "Tutte"), *((band, band + " m") for band in RBN_BANDS)]
-        elif self.chooser == "region":
-            options = [(region, region) for region in RBN_REGIONS]
-        elif self.chooser == "speed":
-            options = [("", "Tutte"), *((speed, speed + " WPM") for speed in RBN_SPEEDS)]
-        else:
-            options = [("freq", "Frequenza"), ("utc", "UTC"), ("wpm", "WPM")]
-        for i, (value, label) in enumerate(options):
-            x, y = 38 + i % 4 * 238, 195 + i // 4 * 58
-            yield (x, y, x + 224, y + 46), value, label
 
     def tune(self, spot, state):
         if self.tune_busy:return
@@ -383,86 +574,205 @@ class RbnScreen:
         if not self.status.startswith("VFO confermato"):
             self.tune_feedback = self.status
 
-    def reset_list(self):
-        self.spots = []
-        self.page = 0
-        self.next_fetch = 0
-        self.status = "Caricamento spot RBN…"
+    def reset_list(self, *, first=True):
+        if first:
+            self.page=0
+        self.spots=[]
+        self.tune_feedback=""
+        self.status="Caricamento spot RBN…"
+        self.next_fetch=0
+        self.map_image=None
 
-    def tap(self, x, y, state):
-        if self.contains(self.CLOSE, x, y):
+    def change_page(self, delta):
+        if self.chooser:
+            self.choice_page=max(0,min(self.choice_page+delta,(len(self.items())-1)//20))
+        elif 0 <= self.page+delta and (self.page+delta)*self.limit < self.total:
+            self.page+=delta
+            self.reset_list(first=False)
+
+    def tap(self,x,y,state):
+        if self.contains(self.CLOSE,x,y):
             if self.chooser:
-                self.chooser = ""
+                self.chooser=""
                 return True
             return False
-        for rect, field in ((self.BAND, "band"), (self.SPEED, "speed"), (self.SORT, "sort"), (self.REGION, "region")):
-            if self.contains(rect, x, y):
-                self.chooser = "" if self.chooser == field else field
+        for rect,field in self.FIELDS:
+            if self.contains(rect,x,y):
+                self.choose(field)
                 return True
+        if self.contains(self.PREVIOUS,x,y) or self.contains(self.NEXT,x,y):
+            self.change_page(-1 if self.contains(self.PREVIOUS,x,y) else 1)
+            return True
         if self.chooser:
-            for rect, value, _ in self.choices():
-                if self.contains(rect, x, y):
-                    setattr(self, self.chooser, value)
-                    self.chooser = ""
+            for rect,value,_ in self.choices():
+                if self.contains(rect,x,y):
+                    setattr(self,self.chooser,value)
+                    self.chooser=""
                     self.reset_list()
                     break
             return True
-        for rect, field, _ in self.MEMBER_FILTERS:
-            if self.contains(rect,x,y):
-                setattr(self,field,not getattr(self,field)); self.reset_list(); return True
-        if self.contains(self.DIRECTION, x, y):
-            self.descending = not self.descending
+        if self.contains(self.MINE,x,y):
+            self.show_mine()
+        elif self.contains(self.LIST,x,y) or self.contains(self.MAP,x,y):
+            self.set_map(self.contains(self.MAP,x,y))
+        elif self.contains(self.BACK,x,y) and self.focus:
+            self.focus=""
+            self.center_globe()
+            self.turn=0
             self.reset_list()
-        elif self.contains(self.PREVIOUS, x, y):
-            self.page = max(0, self.page - 1)
-        elif self.contains(self.NEXT, x, y) and (self.page + 1) * self.ROWS < len(self.spots):
-            self.page += 1
-        elif 37 <= x < 987 and 243 <= y < 502:
-            index = self.page * self.ROWS + int((y - 243) // 37)
-            if index < len(self.spots):
-                self.tune(self.spots[index], state)
+        elif self.contains(self.DIRECTION,x,y):
+            self.descending=not self.descending
+            self.reset_list()
+        elif self.map_on and x<360:
+            if self.contains(self.ZOOM_OUT,x,y) or self.contains(self.ZOOM_IN,x,y):
+                self.zoom_step(1 if self.contains(self.ZOOM_IN,x,y) else -1)
+                return True
+            for rect,delta in self.TURNS:
+                if self.contains(rect,x,y):
+                    scene = self.info.get("scene")
+                    if scene:
+                        if delta:
+                            self.rotate(self.camera or scene["center"], 0, delta / self.zoom)
+                        else:
+                            self.center_globe()
+                    else:
+                        if not delta:
+                            self.center_globe()
+                        self.turn=(self.turn+delta)%360 if delta else 0
+                        self.next_fetch=0
+        elif (382 if self.map_on else 37)<=x<987 and 228<=y<522:
+            i=int((y-228)//42)
+            if i<len(self.spots):
+                spot=self.spots[i]
+                if not self.map_on and 322<=x<452 and not self.mine:
+                    self.tune(spot,state)
+                elif not self.focus and not self.mine:
+                    self.detail(spot)
+        else:
+            for rect,field,_ in self.MEMBER_FILTERS:
+                if self.contains(rect,x,y):
+                    setattr(self,field,not getattr(self,field))
+                    self.reset_list()
+                    break
         return True
 
-    def draw(self, presenter, out, state):
-        presenter.card(out, (20, 68, 1004, 584))
-        out.text((37, 101), "RBN ufficiale", fill=CYAN, font=TITLE, anchor="lm")
-        out.text((850, 101), f"VFO {((state.get('hz') or 0) / 1e6):.6f} MHz",
-                 fill=MINT, font=LABEL, anchor="rm")
-        noop = (-1,-1,-1,-1)
-        presenter.control(out, self.CLOSE, "X", noop)
-        presenter.control(out, self.BAND, "Banda · " + (self.band + " m" if self.band else "Tutte"), noop)
-        presenter.control(out, self.SPEED, "WPM · " + (self.speed or "Tutte"), noop)
-        presenter.control(out, self.SORT, "Ordina · " + {"freq":"Frequenza","utc":"UTC","wpm":"WPM"}[self.sort], noop)
-        presenter.control(out, self.REGION, "Call · " + self.region, noop)
-        presenter.control(out, self.DIRECTION, "↓" if self.descending else "↑", noop)
-        if self.chooser:
-            for rect, value, label in self.choices():
-                presenter.control(out, rect, label, noop, accent=value == getattr(self,self.chooser))
-            return
-        for rect, field, label in self.MEMBER_FILTERS:
-            presenter.control(out,rect,label,noop,accent=getattr(self,field))
-        for x, label in ((53,"UTC"),(236,"Nominativo"),(553,"MHz"),(780,"WPM"),(897,"eQSL / MC")):
-            out.text((x, 225), label, fill=MUTED, font=LABEL, anchor="lm")
-        self.page = min(self.page, max(0, (len(self.spots)-1)//self.ROWS))
-        start = self.page * self.ROWS
-        for i, spot in enumerate(self.spots[start:start + self.ROWS]):
-            y = 243 + i * 37
-            selected = self.selection == (spot["call"], spot["hz"])
-            out.rounded_rectangle((37,y,987,y+33),6,
-                                  fill="#184b7b" if selected else INSET,
-                                  outline="#65aaff" if selected else LINE)
-            values = ((53,spot["utc"],MUTED),(236,spot["call"],TEXT),
-                      (553,f"{spot['hz']/1e6:.6f}",MINT),(780,spot["wpm"] or "—",TEXT))
-            for x, label, color in values:
-                out.text((x,y+16), label, fill=color, font=MONO, anchor="lm")
-            self.draw_badges(out,spot,902,y+16)
-        if self.page:
-            presenter.control(out, self.PREVIOUS, "Precedenti", noop)
-        if start + self.ROWS < len(self.spots):
-            presenter.control(out, self.NEXT, "Successivi", noop)
-        out.text((512,553), bounded(self.tune_feedback or self.status, LABEL, 654),
-                 fill={"ok":MINT,"wait":AMBER,"error":RED}.get(self.tune_state,MUTED), font=LABEL, anchor="mm")
+    def draw(self,presenter,out,state):
+        self.size_for(self.ROWS)
+        noop=(-1,-1,-1,-1)
+        def button(area,text,on=False):
+            presenter.control(out,area,text,noop,accent=on)
 
+        presenter.card(out,(20,68,1004,584))
+        out.text((37,98),bounded(tr("RBN ufficiale"),TITLE,178),fill=CYAN,font=TITLE,anchor="lm")
+        button(self.LIST,"Spot",not self.map_on)
+        button(self.MAP,"Mappamondo",self.map_on)
+        button(self.MINE,"Chi mi riceve?",self.mine)
+        if self.focus:
+            button(self.BACK,"‹  "+tr("Tutti gli spot"))
+        else:
+            out.text((644,98),bounded(self.info.get("own","") if self.mine else
+                     f"VFO  {((state.get('hz') or 0) / 1e6):.6f} MHz",MONO,265),font=MONO,fill=MINT,anchor="lm")
+        button(self.CLOSE,"X")
+        titles=(self.band+" m" if self.band else "Banda",self.speed or "WPM","TX "+self.region,
+                "RX · "+self.country(self.rx) if self.rx else "Paese RX",
+                ("≥ "+self.minimum+" dB") if self.minimum else "SNR · dB",
+                {"freq":"MHz","utc":"UTC","wpm":"WPM","snr":"SNR","rx":"RX"}[self.sort])
+        for (area,key),title in zip(self.FIELDS,titles):
+            button(area,title,self.chooser==key or bool(getattr(self,key)) and key in ("rx","minimum"))
+        button(self.DIRECTION,"↓" if self.descending else "↑")
+        for area,field,label in self.MEMBER_FILTERS:
+            button(area,label,getattr(self,field))
+        if self.chooser:
+            out.text((38,188),dict((k,tr(title)) for (_,k),title in zip(self.FIELDS,titles))[self.chooser],
+                     font=MONO,fill=CYAN,anchor="lm")
+            for area,value,label in self.choices():
+                button(area,label,value==getattr(self,self.chooser))
+            if self.choice_page:
+                button(self.PREVIOUS,"‹")
+            if (self.choice_page+1)*20<len(self.items()):
+                button(self.NEXT,"›")
+            out.text((47,553),"↑  "+tr("Filtri"),font=LABEL,fill=MUTED,anchor="lm")
+            return
+
+        info=self.info
+        context=(self.focus or info.get("own",""))+" · "+tr("Storico locale")+" · 24 h" if self.mine else (
+                self.focus or tr("Ultimo rapporto per TX"))+" · 20 min"
+        out.text((38,183),bounded(context,LABEL,332),fill=MINT,font=LABEL,anchor="lm")
+        totals=f"{info.get('calls',0)} TX     {info.get('receivers',0)} RX     {info.get('countries',0)} {tr('Paesi')}     {info.get('reports',0)} {tr('rapporti')}"
+        out.text((985,183),bounded(totals,MONO,594),fill=CYAN,font=MONO,anchor="rm")
+        if self.map_on:
+            out.rounded_rectangle((36,203,357,526),12,fill=INSET,outline=LINE)
+            self.draw_globe(out)
+            for area, symbol, enabled in ((self.ZOOM_OUT,"−",self.zoom_index>0),
+                                          (self.ZOOM_IN,"+",self.zoom_index<len(self.ZOOM_LEVELS)-1)):
+                x1,y1,x2,y2 = area
+                out.rounded_rectangle(area,8,fill="#15456a" if enabled else INSET,
+                                      outline="#469cce" if enabled else LINE)
+                out.text(((x1+x2)//2,(y1+y2)//2-1),symbol,font=TITLE,
+                         fill=TEXT if enabled else MUTED,anchor="mm")
+            for (area,_),label in zip(self.TURNS,("←","Centra","→")):
+                button(area,label)
+            headers=((387,"UTC"),(453,"TX · MHz"),(639,"RX"),(823,"SNR · ΔS"),(913,"WPM" if self.focus or self.mine else "RX / "+tr("Paesi")))
+        else:
+            headers=((46,"UTC"),(124,"TX"),(331,"MHz"),(460,"WPM"),(522,"RX"),(705,"SNR · ΔS"),
+                     (795,"eQSL / MC"),(897,"Banda" if self.focus or self.mine else "RX / "+tr("Paesi")))
+        for x,label in headers:
+            out.text((x,213),bounded(tr(label),SMALL,86),fill=MUTED,font=SMALL,anchor="lm")
+        for i,spot in enumerate(self.spots[:self.ROWS]):
+            y=228+i*42
+            selected=self.selection==(spot["call"],spot["hz"])
+            out.rounded_rectangle((381 if self.map_on else 37,y,987,y+39),6,
+                                  fill="#164675" if selected else INSET,outline="#65aaff" if selected else LINE)
+            left=388 if self.map_on else 46
+            out.text((left,y+(12 if self.mine else 20)),spot["utc"],fill=MUTED,font=LABEL,anchor="lm")
+            if self.mine:
+                out.text((left,y+29),spot["day"],fill=MUTED,font=STAMP,anchor="lm")
+            mhz=f"{spot['hz']/1e6:.6f}"
+            if self.map_on:
+                self.flag(out,spot["tx"],453,y+20)
+                out.text((485,y+12),bounded(spot["call"],MONO,143),font=MONO,fill=TEXT,anchor="lm")
+                out.text((485,y+29),mhz,font=SMALL,fill=MINT,anchor="lm")
+            else:
+                self.station(out,spot,False,124,y+20,191)
+                out.text((331,y+20),mhz,fill=MUTED if self.mine else MINT,font=MONO,anchor="lm")
+                out.text((460,y+20),spot["wpm"] or "—",fill=TEXT,font=MONO,anchor="lm")
+                self.draw_badges(out,spot,795,y+19)
+            self.station(out,spot,True,639 if self.map_on else 522,y+20,177)
+            db,color=self.level(spot)
+            x=823 if self.map_on else 705
+            out.text((x,y+11),db+(" dB" if spot["snr"] is not None else ""),fill=color,font=MONO,anchor="lm")
+            if spot.get("deltaS") is not None:
+                out.text((x,y+29),"≈ "+self.delta_s(spot)+" S",fill=TEXT,font=SMALL,anchor="lm")
+                out.rounded_rectangle((x+71,y+6,x+75,y+34),2,fill=LINE)
+                out.rounded_rectangle((x+71,y+34-min(28,max(3,spot["snr"]*.7)),x+75,y+34),2,fill=color)
+            if self.focus or self.mine:
+                badge=(spot["wpm"] or "—") if self.map_on else spot["band"]+" m"
+            else:
+                badge=f"{spot['receivers']}/{spot['countries']} ›"
+            out.text((940,y+20),bounded(badge,MONO,85),font=MONO,fill=CYAN,anchor="mm")
+        if not self.spots:
+            out.text((684 if self.map_on else 512,342),bounded(self.status,LABEL,555),fill=AMBER,font=LABEL,anchor="mm")
+        if self.page:
+            button(self.PREVIOUS,"‹")
+        if (self.page+1)*self.ROWS<self.total:
+            button(self.NEXT,"›")
+        if self.map_on:
+            out.text((385,541),bounded(tr("ΔS stimato sul rumore · 6 dB per punto S"),SMALL,365),font=SMALL,fill=MUTED,anchor="lm")
+            factor = f"{self.zoom:g}×"
+            if current_language() != "en":
+                factor = factor.replace(".", ",")
+            out.text((65,513),factor,fill=CYAN,font=LABEL,anchor="mm")
+            out.text((219,513),bounded(tr("Trascina per ruotare")+" · "+tr("DXCC indicativo"),STAMP,258),
+                     font=STAMP,fill=MUTED,anchor="mm")
+            for x,txt,col in [(385,"▲ TX","#fff1bd"),(446,"● <10","#ffba62"),(518,"● 10–19","#55ceff"),(606,"● ≥20 dB","#6af1ae")]:
+                out.text((x,564),txt,font=SMALL,fill=col,anchor="lm")
+        else:
+            note=tr("Rapporti raccolti con RBN attivo" if self.mine else "Tocca la frequenza per la sintonia")
+            out.text((40,565),tr("ΔS stimato sul rumore · 6 dB per punto S"),font=SMALL,fill=MUTED,anchor="lm")
+            out.text((40,541),bounded(self.tune_feedback or self.status or note,LABEL,655),
+                     fill=AMBER if self.status or self.tune_state=="error" else MUTED,font=LABEL,anchor="lm")
+        text=f"{self.page*self.ROWS+1}–{self.page*self.ROWS+len(self.spots)} / {self.total}" if self.spots else "—"
+        out.text((841,553),text,font=LABEL,fill=MUTED,anchor="rm")
 
 class LiveDxCluster:
     OPEN=(480,14,569,45)
@@ -986,6 +1296,12 @@ class SpotpearPanel:
                 and not (self.qrz_open or self.qrz_settings or self.tuner_open or self.full_panel
                          or self.rf or self.rbn or self.ft8_cluster))
 
+    def rbn_drag(self, start, end, release):
+        if (self.main_active and self.rbn and (self.full_panel or not self.cw_layout)
+                and not (self.qrz_settings or self.qrz_open or self.tuner_open)):
+            return self.rbn.drag(start, end, release)
+        return False
+
     def cw_swipe(self, start, end, state):
         """Consume a drag before the release can tune a peak or open a card."""
         if not self.can_swap_cw(state):
@@ -1072,8 +1388,7 @@ class SpotpearPanel:
             if RbnScreen.contains(close,x,y):
                 self.full_panel = False
                 if self.rbn:
-                    self.rbn.chooser = ""
-                    self.rbn.page = 0
+                    self.rbn.leave_full()
                 else:
                     self.ft8_cluster.page = 0
                 return True
@@ -1101,7 +1416,11 @@ class SpotpearPanel:
                     self.rf = None
                     return True
                 if self.rbn:
-                    if not self.rbn.tap_split(x,y,state): self.rbn = None
+                    if not self.rbn.tap_split(x,y,state):
+                        self.rbn = None
+                    elif self.rbn.expand:
+                        self.rbn.expand = False
+                        self.full_panel = True
                     return True
                 if not RbnScreen.contains(LiveDxCluster.OPTIONS,x,y):
                     if not self.ft8_cluster.tap(x,y,state): self.ft8_cluster = None
@@ -1157,6 +1476,9 @@ class SpotpearPanel:
                 if x >= 654 and y >= 255:
                     if not self.rbn.tap_split(x,y,state):
                         self.rbn = None
+                    elif self.rbn.expand:
+                        self.rbn.expand = False
+                        self.full_panel = True
                     return True
                 return False
             if not self.rbn.tap(x, y, state):

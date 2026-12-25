@@ -74,7 +74,7 @@ def great_circle(origin, destination):
     return tuple(path)
 
 
-def globe(origin, spots, latitude, longitude, selection=None, show_links=False):
+def globe(origin, spots, latitude, longitude, selection=None, show_links=False, paths=()):
     """Return coordinates normalized to the unit disc, with far-side clipping."""
     lat0, lon0 = map(math.radians, (latitude, longitude))
     sine, cosine = math.sin(lat0), math.cos(lat0)
@@ -156,6 +156,8 @@ def globe(origin, spots, latitude, longitude, selection=None, show_links=False):
     route = []
     if origin and selection is not None and 0 <= selection < len(spots):
         route = lines(great_circle(origin, spots[selection]["coords"]))
-    return dict(grid=grid, land=land, coast=coast, colors=COLORS, spots=visible,
+    # The RBN map can have a different transmitter for every path.
+    arcs = [lines(great_circle(a, b)) for a, b in paths]
+    return dict(grid=grid, land=land, coast=coast, colors=COLORS, spots=visible, arcs=arcs,
                 home=home if home and home[2] >= 0 else None, route=route,
                 connections=connections, count=len(spots))

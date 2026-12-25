@@ -14,6 +14,35 @@ _language = None
 
 # Italian source followed by English, French, German and Spanish.
 LABELS = """
+ΔS stimato sul rumore · 6 dB per punto S|Estimated ΔS above noise · 6 dB per S unit|ΔS estimé sur le bruit · 6 dB par point S|ΔS über Rauschen, geschätzt · 6 dB je S-Stufe|ΔS estimado sobre el ruido · 6 dB por punto S
+Ingrandisci il globo|Zoom in on the globe|Agrandir le globe|Globus vergrößern|Ampliar el globo
+Riduci il globo|Zoom out on the globe|Réduire le globe|Globus verkleinern|Reducir el globo
+Zoom con la rotellina|Scroll to zoom|Zoom avec la molette|Zoom per Mausrad|Zoom con la rueda
+Trascina per ruotare|Drag to rotate|Glisser pour tourner|Zum Drehen ziehen|Arrastra para girar
+DXCC indicativo|Approx. DXCC|DXCC estimé|DXCC ungefähr|DXCC aproximado
+Centra|Center|Centrer|Zentrieren|Centrar
+Chi mi riceve?|Who hears me?|Qui me reçoit ?|Wer hört mich?|¿Quién me recibe?
+Mappamondo|Globe|Globe|Globus|Globo
+Paese RX|RX country|Pays RX|RX-Land|País RX
+Paesi|Countries|Pays|Länder|Países
+Tutti gli spot|All spots|Tous les spots|Alle Spots|Todos los spots
+Rapporti|Reports|Rapports|Rapporte|Informes
+rapporti|reports|rapports|Rapporte|informes
+Storico locale|Local history|Historique local|Lokal gespeichert|Historial local
+Storico non disponibile|History unavailable|Historique indisponible|Verlauf nicht verfügbar|Historial no disponible
+Nessun rapporto locale con questi filtri|No local reports with these filters|Aucun rapport local avec ces filtres|Keine lokalen Rapporte für diese Filter|Sin informes locales con estos filtros
+Posizioni indicative per entità DXCC|Approximate positions by DXCC entity|Positions estimées par entité DXCC|Ungefähre Positionen nach DXCC-Gebiet|Posiciones estimadas por entidad DXCC
+Rapporti raccolti con RBN attivo|Reports collected while RBN is active|Rapports recueillis avec RBN actif|Rapporte bei aktivem RBN|Informes con RBN activo
+Tocca la frequenza per la sintonia|Tap the frequency to tune|Toucher la fréquence pour accorder|Zum Abstimmen Frequenz antippen|Pulsa la frecuencia para sintonizar
+Ultimo rapporto per TX|Latest report per TX|Dernier rapport par TX|Letzter Rapport pro TX|Último informe por TX
+Imposta il nominativo di stazione|Set the station callsign|Définir l’indicatif de station|Rufzeichen einstellen|Configura el indicativo
+tratte|paths|trajets|Pfade|rutas
+Dettagli|Details|Détails|Details|Detalles
+RBN ufficiale|Official RBN|RBN officiel|Offizielles RBN|RBN oficial
+Tutti|All|Tous|Alle|Todos
+Filtri|Filters|Filtres|Filter|Filtros
+Nessuno spot con questi filtri|No spots with these filters|Aucun spot avec ces filtres|Keine Spots mit diesen Filtern|Sin spots con estos filtros
+Spot RBN non disponibili|RBN spots unavailable|Spots RBN indisponibles|RBN-Spots nicht verfügbar|Spots RBN no disponibles
 Lingua|Language|Langue|Sprache|Idioma
 Sicilia|Sicily|Sicile|Sizilien|Sicilia
 Lingua del pannello|Panel language|Langue du panneau|Bedienfeldsprache|Idioma del panel

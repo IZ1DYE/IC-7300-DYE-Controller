@@ -8,7 +8,7 @@ In Raspberry Pi Imager, choose your Raspberry Pi model and Raspberry Pi OS 13 Tr
 
 The installer includes armhf binaries. Previous installations were tested on Raspberry Pi 3 and a fresh microSD installation on Raspberry Pi Zero 2 W Rev 1.0 running Raspberry Pi OS 13 Trixie 32-bit over Wi-Fi. When operating multiple controllers, use distinct hostnames or their individual IP addresses.
 
-For V1.1.9 see the [package checks](LICENSE-AUDIT-v1.1.9.md) and [CW and QRZ guide](CW-QRZ-XML.en.md).
+For V1.2.0 see the [package checks](LICENSE-AUDIT-v1.2.0.md) and [CW and QRZ guide](CW-QRZ-XML.en.md).
 
 ## 2. Download and transfer the installer
 
@@ -54,18 +54,20 @@ Configure your own QRZ Logbook and eQSL accounts in Mini-log if you use these se
 
 Set your amateur-radio callsign before using the official RBN feed. The feed requires a valid login callsign and updates its spot list periodically.
 
-In V1.1.9 the **QRZ** button next to **Wi-Fi** opens XML Callbook settings at `https://PI_IP:8443/qrz`. This is separate from Mini-log and optional. Verify the certificate as described in the [CW and QRZ guide](CW-QRZ-XML.en.md) before entering credentials.
+To check V1.2.0, open **RBN** in CW and select **Globe**. On the 10-inch touchscreen choose **Full** first. Try dragging, zoom to 2× with the wheel or **+**, then restore 1× with **Center**. Open **Who hears me?** to inspect reports for your callsign. The history may be empty at first. [RBN guide](RBN.en.md)
+
+In V1.2.0 the **QRZ** button next to **Wi-Fi** opens XML Callbook settings at `https://PI_IP:8443/qrz`. This is separate from Mini-log and optional. Verify the certificate as described in the [CW and QRZ guide](CW-QRZ-XML.en.md) before entering credentials.
 
 ## Zero 2 W verification (V1.1.5)
 
 A fresh SD installation, reboot, Wi-Fi access and anonymous update checking were successful. Software rendering passed for the 480×320 and 1024×600 layouts. With offline reference WAV files, FT8 decoded 20 messages in 7.22 s, FT4 16 in 3.38 s and WSPR Fast 8 beacons in 10.26 s. CW, RTTY, SSTV, MSK144, all four JS8Call speeds and 300-baud AFSK APRS also produced valid decodes. Physical touchscreen, CI-V and USB audio on Zero 2 W remain to be tested, as does continuous JS8Call MULTI reception under load.
 
-## 5. Verify the V1.1.9 download
+## 5. Verify the V1.2.0 download
 
 Expected SHA-256 for `IC-7300_DYE_Controller.run`:
 
 ```text
-b703aeb0a1876d078335e3d369e86dc3d2ef610a5d66d77af138c78065d5559c
+d2b6e568c95f2fe8186460ceadcf1676fc11e3e89f8e453f1e698aa63b99107d
 ```
 
 On Raspberry Pi, `sha256sum IC-7300_DYE_Controller.run` displays the hash. The `--verify` option checks the embedded payload and parses the installation script and Python sources. The installer preserves existing data and leaves RF TX disabled by default.

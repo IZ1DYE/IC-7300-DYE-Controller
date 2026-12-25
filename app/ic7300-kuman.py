@@ -1054,6 +1054,16 @@ def globe_xy(x, y):
     return 125 + 106*x, 166 + 106*y
 
 
+def rbn_gesture(presenter, touch, transform, release=False):
+    """Use calibrated 1024x600 positions before dispatching ordinary taps."""
+    if (presenter is None or not presenter.rbn or not presenter.rbn.map_on
+            or transform is None or touch.origin is None or touch.x is None or touch.y is None):
+        return False
+    start = np.array([*touch.origin, 1]) @ transform
+    end = np.array([touch.x, touch.y, 1]) @ transform
+    return presenter.rbn_drag(start, end, release)
+
+
 def globe_drag_view(camera, start, end):
     sx, sy = start
     x, y = end
@@ -2810,6 +2820,8 @@ def main(framebuffer=None, display_transform=None, presenter=None):
                             if presenter is not None:
                                 # Touch retains the first sample until the next press. Keep the
                                 # normal tap duration for long presses and the FT8 gesture path.
+                                if not track_swipe and rbn_gesture(presenter,touch,transform,release=True):
+                                    continue
                                 if not track_swipe and presenter.cw_layout and touch.origin is not None:
                                     start = np.array([*touch.origin, 1]) @ transform
                                     if presenter.cw_swipe(start, (x, y), state):
@@ -3402,6 +3414,8 @@ def main(framebuffer=None, display_transform=None, presenter=None):
                                 state.update(hz=result["hz"], rfHz=result.get("rfHz"))
                                 next_state = 0
                                 print(f"VFO {state['hz']} Hz · passo {delta:+d} Hz · touch {x:.0f},{y:.0f}", flush=True)
+                    if touch.pressed and not track_swipe and not display_off:
+                        rbn_gesture(presenter,touch,transform)
                     if globe_view is not None and touch.pressed and touch.origin and transform is not None:
                         sx, sy = np.array([*touch.origin, 1]) @ transform
                         x, y = np.array([touch.x, touch.y, 1]) @ transform
@@ -3512,7 +3526,8 @@ def main(framebuffer=None, display_transform=None, presenter=None):
             if presenter is not None and page == "main":
                 time.sleep(max(.01, .065 - (time.monotonic() - now)))
             else:
-                time.sleep(.035 if page == "globe" else .17)
+                dragging = presenter and presenter.rbn and presenter.rbn.drag_origin is not None
+                time.sleep(.035 if page == "globe" or dragging else .17)
 
 
 if __name__ == "__main__":

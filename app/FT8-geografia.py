@@ -88,6 +88,8 @@ class Geography:
         self.receiver_origin = RECEIVERS.get(host.lower().rstrip('.'))
         self.origin = self.receiver_origin
         self.exact, self.prefix = {}, {}
+        self.dx_places = {}
+        self.dx_rules = {}
         self.grids = {}
         self.country_names = {}
         with ZipFile(dataset) as archive:
@@ -107,8 +109,16 @@ class Geography:
                 self.country_names.setdefault(code, names.get(code) or name)
             label = SHORT_NAMES.get(name, name)
             label = unicodedata.normalize('NFKD', label).encode('ascii', 'ignore')[:11]
+            # CTY.DAT uses positive longitudes west of Greenwich.
+            try:
+                coords = round(float(fields[4]), 3), round(-float(fields[5]), 3)
+            except ValueError:
+                coords = None
+            self.dx_places[primary] = (name, code, coords)
             for rule in [primary, *rules.split(',')]:
                 key = PREFIX_ANNOTATION.sub('', rule).strip().upper()
+                if key:
+                    self.dx_rules[key] = primary
                 if key.startswith('='):
                     self.exact[key[1:]] = (label, code, fields[3].strip())
                 elif key:
@@ -122,9 +132,9 @@ class Geography:
     def country(self, call):
         return self.entity(call)[:2]
 
-    def entity(self, call):
+    def rule(self, call):
         if call in self.exact:
-            return self.exact[call]
+            return '=' + call
         parts = call.split('/')
         station = max(parts, key=len)
         operating = next((p for p in parts if p != station and p in self.prefix), station)
@@ -134,8 +144,17 @@ class Geography:
         for length in range(len(operating), 0, -1):
             entry = self.prefix.get(operating[:length])
             if entry:
-                return entry
-        return b'---', None, None
+                return operating[:length]
+        return ''
+
+    def entity(self, call):
+        key = self.rule(call)
+        return self.exact[call] if key.startswith('=') else self.prefix.get(key, (b'---', None, None))
+
+    def dx_place(self, call):
+        """Return the matching entity and its centre, never a station fix."""
+        primary = self.dx_rules.get(self.rule(call), '')
+        return (primary, *self.dx_places.get(primary, ('', None, None)))
 
     def rows(self, messages):
         senders = [sender_and_grid(message) for message in messages]

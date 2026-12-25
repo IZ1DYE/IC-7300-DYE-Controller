@@ -218,12 +218,21 @@ class RbnBandmap:
             return next((row.copy() for row in self.rows if (row["hz"], row["call"]) == (hz, call)), None)
 
 
+RBN_SNR = re.compile(r"(?<![\w.])([+-]?\d{1,3}(?:\.\d+)?)\s*dB\b", re.I)
+
+
+def report_snr(comment):
+    match = RBN_SNR.search(comment)
+    return float(match[1]) if match else None
+
+
 class OfficialRbn(RbnBandmap):
     """One shared read-only connection to the official CW/RTTY relay."""
     def __init__(self, entity):
         super().__init__(entity)
         self.stream_lock = threading.Lock()
         self.stream_rows = collections.deque(maxlen=15000)
+        self.on_report = None
         self.stream_status = "In attesa del feed ufficiale"
         self.worker = None
 
@@ -263,15 +272,25 @@ class OfficialRbn(RbnBandmap):
                             wpm = int(speed[1]) if speed else None
                             row.update(band=band, wpm=str(wpm) if wpm else "",
                                        wpm_min=wpm, wpm_max=wpm, timestamp=time.time(),
-                                       source="rbn-official")
+                                       snr=report_snr(row["comment"]), source="rbn-official")
                             with self.stream_lock:
                                 self.stream_rows.append(row)
+                            if self.on_report is not None:
+                                self.on_report(row)
                         if len(buffer) > 65536:
                             buffer = b""
             except OSError:
                 with self.stream_lock:
                     self.stream_status = "RBN ufficiale · Riconnessione"
                 time.sleep(10)
+
+    def find_spot(self, hz, call):
+        # The reports view reads the shared stream directly, independently of
+        # the legacy 80-row cache. Only accept real, current spots for tuning.
+        cutoff = time.time() - 1200
+        with self.stream_lock:
+            return next((r.copy() for r in reversed(self.stream_rows)
+                         if r["timestamp"] >= cutoff and (r["hz"], r["call"]) == (hz, call)), None)
 
     def fetch(self):
         now = time.time()

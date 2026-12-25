@@ -41,6 +41,147 @@ class SwipeTests(unittest.TestCase):
         self.assertIsNone(self.p.rf)
         self.assertFalse(self.p.tuner_open)
 
+    def test_rbn_touch_rotation_keeps_the_release_off_the_radio_controls(self):
+        from ic7300_spotpear import RbnScreen
+        from types import SimpleNamespace
+        p,s = self.p,self.s
+        self.assertTrue(p.handle_overlay(595,28,s))
+        r = p.rbn
+        before = s.copy()
+        p.full_panel = True
+        r.set_map(True)
+        touch = SimpleNamespace(origin=(197,353), x=197, y=353)
+        gesture = self.native["rbn_gesture"]
+        transform = self.native["np"].array([[1.,0.],[0.,1.],[0.,0.]])
+        scene = dict(center=[45.,9.], paths=[[[45.,9.],[48.,11.],2]], labels=[])
+        report = dict(scene=scene,spots=[],page=0,total=0,status="Live",own="I1TEST")
+        with patch.object(RbnScreen,"fetch"), patch.object(RbnScreen,"tune") as tune:
+            r.size_for(r.ROWS)
+            r.result = (r.query(), report, None)
+            self.show()
+            first = r.map_image.tobytes()
+            self.assertTrue(gesture(p,touch,transform,release=True))
+            self.assertIsNone(r.camera)
+            touch.x, touch.y = 271, 390
+            self.assertTrue(gesture(p,touch,transform))
+            self.assertEqual(r.camera, (67.5,-36.0))
+            self.show()
+            self.assertNotEqual(first, r.map_image.tobytes())
+            # Repeated samples are relative to the original press, not cumulative.
+            self.assertTrue(gesture(p,touch,transform))
+            self.assertEqual(r.camera, (67.5,-36.0))
+            r.result = (r.query(),report,None)
+            self.show()
+            self.assertEqual(r.camera, (67.5,-36.0))
+            touch.x, touch.y = 958, 94
+            self.assertTrue(gesture(p,touch,transform,release=True))
+            self.assertTrue(p.full_panel)
+            self.assertIsNone(r.drag_origin)
+            self.assertEqual(r.camera[0],-90.)
+            self.assertTrue(-180 <= r.camera[1] < 180)
+            self.assertTrue(p.handle_overlay(182,554,s))
+            self.assertIsNone(r.camera)
+            self.show()
+            self.assertEqual(first, r.map_image.tobytes())
+            # A quick swipe can arrive entirely within one main loop iteration.
+            touch.x, touch.y = 123,353
+            self.assertTrue(gesture(p,touch,transform,release=True))
+            self.assertEqual(r.camera,(45.,54.))
+            touch.origin=(456,256)
+            self.assertFalse(gesture(p,touch,transform,release=True))
+            r.chooser="rx"
+            touch.origin=(197,353)
+            self.assertFalse(gesture(p,touch,transform,release=True))
+            r.chooser=""
+            r.set_map(False)
+            self.assertFalse(gesture(p,touch,transform,release=True))
+            tune.assert_not_called()
+            self.assertEqual(s,before)
+
+    def test_rbn_touch_zoom_buttons_and_reset_never_tune(self):
+        from ic7300_spotpear import RbnScreen
+        p,s = self.p,self.s
+        self.assertTrue(p.handle_overlay(595,28,s))
+        r = p.rbn
+        before = s.copy()
+        p.full_panel = True
+        r.set_map(True)
+        scene = dict(center=[45.,9.], paths=[[[45.,9.],[48.,11.],2],[[45.,9.],[45.,60.],1]],
+                     labels=[[[45.,9.],True,"DEMO"], [[45.,60.],False,"FAR"]])
+        report = dict(scene=scene,spots=[],page=0,total=0,status="Live",own="I1TEST")
+        with patch.object(RbnScreen,"fetch"), patch.object(RbnScreen,"tune") as tune:
+            r.size_for(r.ROWS)
+            r.result = (r.query(), report, None)
+            self.show()
+            first = r.map_image.tobytes()
+            self.assertTrue(p.handle_overlay(117,553,s))
+            self.assertEqual(r.zoom,1)
+            for level in (1.5,2,3,4,6,8,8):
+                self.assertTrue(p.handle_overlay(274,553,s))
+                self.assertEqual(r.zoom,level)
+                self.show()
+                self.assertEqual(r.map_image.size,(296,296))
+                self.assertNotEqual(first,r.map_image.tobytes())
+            self.assertTrue(p.handle_overlay(117,553,s))
+            self.assertEqual(r.zoom,6)
+            # An enlarged view fills the corners of the square.
+            self.assertTrue(r.drag((50,206),(124,206),True))
+            self.assertEqual(r.camera,(45.,1.5))
+            self.show()
+            zoomed = r.map_image.tobytes()
+            r.result = (r.query(), report, None)
+            self.show()
+            self.assertEqual(r.zoom,6)
+            self.assertEqual(zoomed,r.map_image.tobytes())
+            self.assertTrue(p.handle_overlay(184,553,s))
+            self.show()
+            self.assertEqual(r.zoom,1)
+            self.assertIsNone(r.camera)
+            self.assertEqual(first,r.map_image.tobytes())
+            self.assertTrue(p.handle_overlay(274,553,s))
+            r.set_map(False)
+            self.assertEqual(r.zoom,1)
+            tune.assert_not_called()
+            self.assertEqual(s,before)
+
+    def test_rbn_report_navigation_never_tunes_and_restores_filters(self):
+        from ic7300_spotpear import RbnScreen
+        p,s = self.p,self.s
+        def tap(x,y):
+            self.assertTrue(p.handle_overlay(x,y,s))
+
+        tap(595,28)
+        r=p.rbn
+        r.band, r.region, r.minimum = "20", "EUR", "10"
+        with patch.object(RbnScreen,"fetch"), patch.object(RbnScreen,"tune") as tune:
+            self.show()
+            tap(830,278)
+            self.assertTrue(p.full_panel)
+            tap(711,144)
+            tap(145,296)
+            self.assertEqual(r.sort, "rx")
+            self.show()
+            tap(351,96)
+            tap(528,97)
+            self.assertTrue(r.mine and r.map_on)
+            self.assertEqual((r.band,r.region,r.minimum),("","Global",""))
+            r.spots=[dict(call="I1TEST",hz=7020000,utc="11:00",day="24/12",wpm="17",
+                          tx="it",rx="de",spotter="DL1ABC",snr=10,deltaS=1.7,band="40",
+                          receivers=1,countries=1,mc=False,eqsl=True)]
+            self.show()
+            tap(256,96)
+            tap(351,244)
+            self.assertFalse(r.focus)
+            tap(528,97)
+            self.assertEqual((r.band,r.region,r.minimum,r.sort),("20","EUR","10","rx"))
+            tap(956,97)
+            self.assertFalse(p.full_panel)
+            self.show()
+            tap(965,278)
+            self.assertIsNone(p.rbn)
+            tune.assert_not_called()
+        self.assertEqual((s["hz"],s["transmitting"]), (7037000, False))
+
     def test_biography_label_and_late_photo_follow_the_open_callsign(self):
         from ic7300_spotpear import cw_photo_caption
         self.p.qrz_open = self.contacts

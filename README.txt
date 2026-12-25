@@ -1,5 +1,14 @@
-IC-7300 DYE Controller – installer V1.1.9
+IC-7300 DYE Controller - installer V1.2.0
 Raspberry Pi OS 13 Trixie 32-bit/armhf per Raspberry Pi 3 e Zero 2 W.
+RBN in CW sul web e sul touch Spotpear da 10 pollici
+Apri RBN per raccogliere i rapporti. Seleziona un nominativo per il
+dettaglio e Chi mi riceve? per lo storico della tua stazione (24 ore).
+Sul touch apri Full e poi Mappamondo. Trascina il globo per ruotarlo.
+Usa la rotellina sul web o i tasti + e - sul touch per lo zoom da 1x
+a 8x. Centra ripristina la vista iniziale. Delta S indica una stima
+sopra il rumore del ricevitore, con 6 dB per punto S.
+Guida in italiano e inglese su GitHub in docs/RBN.md e docs/RBN.en.md.
+
 In ricezione puoi usare CW Skimmer in Auto o puntare CW1 e CW2.
 Il decoder CW singolo e lo Skimmer mostrano i nominativi del QSO
 separatamente per ciascun segnale. Sul web e sul touch Spotpear da
