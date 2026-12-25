@@ -26,25 +26,53 @@ Il token viene salvato con accesso limitato all'utente nel Raspberry. Dopo una v
 
 ## Installazione e backup
 
-Quando il pannello indica che il download è verificato, accedi via SSH come `ic7300`. Annulla eventuali sequenze TX, disabilita TX RF e attendi RX.
+**Con il solo browser puoi verificare e scaricare la V1.2.0.** Per installarla scegli una delle due procedure sotto. Il Raspberry richiede l’autorizzazione di un amministratore. Il token GitHub non serve per la Release pubblica.
+
+Prima di procedere controlla la versione installata e quella disponibile. Se leggi già **V1.2.0** e **Versione aggiornata**, hai finito. Altrimenti attendi **Download verificato**, interrompi le sequenze TX, disattiva la trasmissione automatica e attendi RX. Scegli una sola procedura.
+
+### Con accesso al display del Raspberry
+
+1. Premi **Installa aggiornamento** sul web oppure sul touch.
+2. Conferma nella finestra di autenticazione sul Raspberry usando l’account amministrativo locale. Non inserire la password nel pannello radio HTTP.
+3. Attendi che il controller verifichi il pacchetto e riavvii le interfacce. Ricarica il browser con **Ctrl+F5** e controlla la versione installata.
+
+### Senza display o con solo accesso remoto
+
+Dopo il download, apri **Installazione SSH** nel pannello web. Senza display la procedura si apre automaticamente. Se il touch è collegato ma sei lontano dalla radio, espandi la stessa sezione senza premere **Installa aggiornamento**.
+
+Occorrono SSH attivo sul Raspberry e un account con permessi amministrativi. Se hai soltanto il browser e SSH non è disponibile, lascia il pacchetto scaricato e attendi l’accesso locale di un amministratore.
+
+Apri PowerShell o un terminale sul computer e sostituisci `IP_RASPBERRY` con l’indirizzo del controller, senza `http://` e senza `:8080`.
 
 ```bash
-cd ~/.config/ic7300-web/updates
-bash IC-7300_DYE_Controller.run --verify
+ssh ic7300@IP_RASPBERRY
+```
+
+Dopo l’accesso esegui sul Raspberry i comandi seguenti. Procedi con il riavvio solo se l’aggiornamento è riuscito.
+
+```bash
+cd ~/.config/ic7300-web/updates &&
+bash IC-7300_DYE_Controller.run --verify &&
 sudo bash IC-7300_DYE_Controller.run --update
+```
+
+```bash
 sudo reboot
 ```
 
-L'aggiornamento dell'applicazione sostituisce i file software e i binari del controller. Prima del cambio crea un backup con manifest dei file esistenti, ferma i servizi, applica il pacchetto e controlla che il pannello ritorni in RX. Se l'applicazione non torna operativa, ripristina automaticamente i file precedenti. Il riavvio finale ricarica anche il touch. Log ADIF, configurazioni, account, immagini e profili di rete sono conservati.
+Alla riconnessione ricarica il browser con **Ctrl+F5** e verifica che la versione installata sia quella prevista.
 
-Da V1.1.4, dopo il download verificato, premi **Installa aggiornamento** sul web oppure sul touch. Conferma nella finestra di autenticazione amministrativa locale del Raspberry. Il controller verifica nuovamente il pacchetto, crea il backup e riavvia le interfacce. Dalla V1.1.6, se il Raspberry è in modalità senza display, il pannello web mostra direttamente la procedura SSH per l'installazione amministrativa. Il profilo del display viene rilevato nuovamente al riavvio.
+### Backup automatico
+
+Entrambe le procedure salvano una copia dei file esistenti prima della sostituzione. Il controller riavvia i servizi e controlla che il pannello torni in RX. Se la verifica fallisce, ripristina i file precedenti. L’aggiornamento conserva log ADIF, configurazioni, account, immagini, storico personale RBN e profili di rete.
 
 ## Ripristino manuale
 
 Per tornare all'applicazione precedente, lascia la radio in RX e usa lo stesso installer:
 
 ```bash
-sudo bash IC-7300_DYE_Controller.run --rollback
+cd ~/.config/ic7300-web/updates &&
+sudo bash IC-7300_DYE_Controller.run --rollback &&
 sudo reboot
 ```
 

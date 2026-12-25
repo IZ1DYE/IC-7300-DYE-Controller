@@ -26,25 +26,53 @@ The token is stored locally with user-only permissions. After a successful check
 
 ## Install and back up
 
-Once the panel reports a verified download, connect by SSH as `ic7300`, cancel any TX sequences, disarm RF TX and wait for RX.
+**With a browser alone you can check for updates and download V1.2.0.** To install it, follow one of the two procedures below. Installation requires administrator approval on the Raspberry Pi. A public release requires no GitHub token.
+
+Check the installed and available versions first. If you see **V1.2.0** and **Up to date**, you are done. Otherwise wait for **Download verified**, stop TX sequences, disarm automatic transmission and wait for RX. Use only one procedure.
+
+### With access to the Raspberry Pi display
+
+1. Select **Install update** on the web or touchscreen.
+2. Approve the prompt on the Raspberry Pi using the local administrator account. Do not enter this password in the HTTP radio panel.
+3. Wait for the controller to verify the package and restart the interfaces. Refresh the browser with **Ctrl+F5** and check the installed version.
+
+### Headless or remote operation
+
+After downloading, expand **SSH installation** on the web panel. This section opens automatically on headless systems. If a touchscreen is connected but you are away from the radio, open the same section without selecting **Install update**.
+
+SSH must be enabled on the Pi and the account must have administrator privileges. If you have only a browser and no SSH access, leave the downloaded package in place until an administrator can approve the installation locally.
+
+Open PowerShell or a terminal on your computer. Replace `PI_IP` with the controller address, omitting `http://` and `:8080`.
 
 ```bash
-cd ~/.config/ic7300-web/updates
-bash IC-7300_DYE_Controller.run --verify
+ssh ic7300@PI_IP
+```
+
+After signing in, run these commands on the Pi. Reboot only after the update has succeeded.
+
+```bash
+cd ~/.config/ic7300-web/updates &&
+bash IC-7300_DYE_Controller.run --verify &&
 sudo bash IC-7300_DYE_Controller.run --update
+```
+
+```bash
 sudo reboot
 ```
 
-The application update replaces the controller software and binaries. It creates a file manifest and backup, stops the services, applies the package and verifies that the panel returns to RX. If the application fails to recover, it restores the previous files automatically. Reboot to reload the touchscreen. ADIF logs, settings, accounts, images and network profiles are preserved.
+When the Pi reconnects, refresh the browser with **Ctrl+F5** and confirm the installed version.
 
-Since V1.1.4, press **Install update** on the web or touchscreen after the download has been verified. Approve the local Raspberry Pi administrator authentication prompt. The controller verifies the installer again, creates a backup and restarts the interfaces. Since V1.1.6, when the Raspberry Pi is operating without a display the web panel directly presents the SSH procedure for administrative installation. The display profile is detected again at the next boot.
+### Automatic backup
+
+Both procedures back up the existing files before replacing them. The controller restarts the services and checks that the panel returns to RX. If that check fails, it restores the previous files. The update preserves ADIF logs, settings, accounts, images, personal RBN history and network profiles.
 
 ## Roll back manually
 
 With the radio in RX, use the same installer to restore the previous application:
 
 ```bash
-sudo bash IC-7300_DYE_Controller.run --rollback
+cd ~/.config/ic7300-web/updates &&
+sudo bash IC-7300_DYE_Controller.run --rollback &&
 sudo reboot
 ```
 
