@@ -2,11 +2,35 @@
 
 [Italiano](AGGIORNAMENTI.md) · [GitHub releases](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases)
 
-## Upgrading to V1.2.0
+## Browser updates in V1.2.2
 
-Follow the steps below from V1.1.6, V1.1.7, V1.1.8 or V1.1.9. After rebooting, confirm **V1.2.0** and reload the web panel with **Ctrl+F5**.
+**If you use V1.2.0 or earlier**, download V1.2.2 and approve the installation once more on the Pi or use the [SSH instructions](#ssh-alternative). Browser approval becomes available after restart. The V1.2.1 test build already includes it.
 
-To check V1.2.0, open **RBN** in CW and select **Globe**. On the 10-inch touchscreen choose **Full** first. Try dragging, zoom to 2× with the wheel or **+**, then restore 1× with **Center**. Open **Who hears me?** to inspect reports for your callsign. The history may be empty at first. [RBN guide](RBN.en.md)
+With V1.2.2 you can complete future updates without a display. The `--headless` installation includes the HTTPS panel.
+
+1. Open **Updates** and select **Check**. If the installed version is up to date, you are done.
+2. When a new stable release is available, select **Download**. Wait for **Download verified**. Expand the release notes to see the SHA-256 digest.
+3. Stop transmit sequences, disarm automatic TX, end measurements and wait for RX. Select **Install via web** even if a touchscreen is attached.
+4. The browser opens the same controller over HTTPS on port 8443. Verify its certificate and the proposed version. Enter the local password for the `ic7300` administrator account and select **Confirm and install**. You can cancel before confirming.
+5. Keep the page open while the services restart. Wait for **Installation complete** and check the new version. If the result is unclear, reopen the page and check the installed version before retrying.
+
+To start over HTTPS, select **Open in HTTPS** or visit `https://PI_HOSTNAME.local:8443/updates`. The `ic7300` account needs a personal password and sudo administrator privileges. Each confirmation is valid once for three minutes. After three attempts within a minute, wait one minute. Public releases require no GitHub token.
+
+### Raspberry Pi certificate
+
+The default certificate is self-signed. Verify its SHA-256 fingerprint over a trusted channel before entering a password. During initial setup the administrator can record the fingerprint for later use with the following command.
+
+```bash
+openssl x509 -in ~/.config/ic7300-web/wifi-cert.pem -noout -fingerprint -sha256
+```
+
+If you cannot verify the certificate or the fingerprint has changed unexpectedly, stop. Only use the panel on a trusted local network.
+
+## After upgrading to V1.2.2
+
+Refresh with **Ctrl+F5** and check **V1.2.2** on the web and on any attached display. Open **Updates** and select **Check**. When the installed and latest versions match, **Download** stays disabled.
+
+In CW receive mode, check that text remains visible when you change the tone. Use [CLR](CW-QRZ-XML.en.md) only to clear all channels. On the 10-inch Spotpear, open [RBN](RBN.en.md) and choose **Full**. With enough spots available, you will see 7 rows in split view and 10 in full screen.
 
 CW cards work without an account. For optional data open **QRZ** next to Wi-Fi and follow the [Callbook guide](CW-QRZ-XML.en.md).
 
@@ -26,21 +50,13 @@ The token is stored locally with user-only permissions. After a successful check
 
 ## Install and back up
 
-**With a browser alone you can check for updates and download V1.2.0.** To install it, follow one of the two procedures below. Installation requires administrator approval on the Raspberry Pi. A public release requires no GitHub token.
+### Approval on the Raspberry Pi display
 
-Check the installed and available versions first. If you see **V1.2.0** and **Up to date**, you are done. Otherwise wait for **Download verified**, stop TX sequences, disarm automatic transmission and wait for RX. Use only one procedure.
+With a compatible display, select **Approve on touchscreen** and confirm in the Raspberry Pi’s local authorization dialog. On V1.2.0 and earlier the button is labelled **Install update**. Wait for services to restart and check the installed version.
 
-### With access to the Raspberry Pi display
+### SSH alternative
 
-1. Select **Install update** on the web or touchscreen.
-2. Approve the prompt on the Raspberry Pi using the local administrator account. Do not enter this password in the HTTP radio panel.
-3. Wait for the controller to verify the package and restart the interfaces. Refresh the browser with **Ctrl+F5** and check the installed version.
-
-### Headless or remote operation
-
-After downloading, expand **SSH installation** on the web panel. This section opens automatically on headless systems. If a touchscreen is connected but you are away from the radio, open the same section without selecting **Install update**.
-
-SSH must be enabled on the Pi and the account must have administrator privileges. If you have only a browser and no SSH access, leave the downloaded package in place until an administrator can approve the installation locally.
+If you use V1.2.0 or earlier without a display, select **Download** and wait for **Download verified** before using SSH. This alternative requires an administrator account on the Pi and SSH enabled.
 
 Open PowerShell or a terminal on your computer. Replace `PI_IP` with the controller address, omitting `http://` and `:8080`.
 
@@ -64,7 +80,7 @@ When the Pi reconnects, refresh the browser with **Ctrl+F5** and confirm the ins
 
 ### Automatic backup
 
-Both procedures back up the existing files before replacing them. The controller restarts the services and checks that the panel returns to RX. If that check fails, it restores the previous files. The update preserves ADIF logs, settings, accounts, images, personal RBN history and network profiles.
+All three procedures back up the existing files before replacing them. The controller restarts the services and checks that the panel returns to RX. If that check fails, it restores the previous files. The update preserves ADIF logs, settings, accounts, images, personal RBN history and network profiles.
 
 ## Roll back manually
 

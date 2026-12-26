@@ -195,6 +195,10 @@ def switch_hotspot(enable, password):
 
 
 class WifiPage(BaseHTTPRequestHandler):
+    def update_panel(self):
+        from ic7300_web_update import handle
+        handle(self, local_origins(), current_language())
+
     def qrz_panel(self):
         # Credentials are accepted only on the TLS listener, never on port 8080.
         from ic7300_qrz_panel import handle
@@ -332,6 +336,8 @@ input,select,button,.profiles div{{background:#182e40;border-color:#30485a}}
     def do_GET(self):
         if self.path == "/qrz":
             self.qrz_panel()
+        elif self.path in ("/updates", "/updates.json"):
+            self.update_panel()
         elif getattr(self.server, "qrz_only", False):
             self.send_error(404)
         elif self.path in ("/", "/hotspot"):
@@ -342,6 +348,9 @@ input,select,button,.profiles div{{background:#182e40;border-color:#30485a}}
     def do_POST(self):
         if self.path == "/qrz":
             self.qrz_panel()
+            return
+        if self.path == "/updates.json":
+            self.update_panel()
             return
         if getattr(self.server, "qrz_only", False):
             self.send_error(404)
@@ -382,7 +391,7 @@ input,select,button,.profiles div{{background:#182e40;border-color:#30485a}}
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--qrz-only", metavar="LAN_IP", help="Serve only QRZ settings on this local address")
+    parser.add_argument("--qrz-only", metavar="LAN_IP", help="Serve QRZ and updates on this address without exposing Wi-Fi settings")
     args = parser.parse_args()
     with HTTPServer((args.qrz_only or "0.0.0.0", 8443), WifiPage) as server:
         server.qrz_only = bool(args.qrz_only)

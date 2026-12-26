@@ -2,6 +2,14 @@
 
 [English screenshots](SCREENSHOTS.md) · [README](../README.md)
 
+## V1.2.2 · CW RX e RBN compatto
+
+Pannello Spotpear 1024 × 600 con dati simulati. [CLR in CW RX](CW-QRZ-XML.md) cancella il testo e le schede dei canali. [RBN](RBN.md) mostra 7 spot in vista divisa e 10 in **Full**.
+
+![CLR, spettro audio e sette spot](screenshots/rbn-compact-122-it.png)
+
+![Dieci spot a tutto schermo](screenshots/rbn-full-122-it.png)
+
 ## V1.2.0 · Rapporti RBN e mappamondo interattivo
 
 Dati simulati del controller con cinque ricevitori e zoom 4×. Il triangolo indica la stazione DEMO. I punti indicano i ricevitori. [Guida ai rapporti RBN](RBN.md)

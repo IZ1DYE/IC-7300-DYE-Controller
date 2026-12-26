@@ -375,7 +375,8 @@ class Directory:
     def decorate(self, state):
         groups = [state.get("cwContacts")]
         if state.get("cwSkimmer"):
-            groups += [row.get("contacts") for row in state.get("cwSkimmerRows", [])]
+            for key in ("cwSkimmerRows", "cwSkimmerHeld"):
+                groups += [row.get("contacts") for row in state.get(key, [])]
         people = [person for info in groups if info for person in info["stations"]]
         now = time.monotonic()
         with self.lock:

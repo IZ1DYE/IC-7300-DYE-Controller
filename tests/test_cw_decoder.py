@@ -163,6 +163,50 @@ class CWTests(unittest.TestCase):
             self.assertEqual(row["contacts"]["kind"], "QSO")
             self.assertEqual(tuple(s["call"] for s in row["contacts"]["stations"]), pair)
 
+    def test_manual_retune_preserves_each_exchange_and_clear_keeps_markers(self):
+        old = cw["CWSkimmer"](600, 1800, (1100, 600))
+        old.channels[1100][0].text = "IV3LDU DE F5OKB "
+        old.channels[600][0].text = "IK5LSR DE IK0TUJ "
+        before = old.feed(bytes(CHUNK))
+        new = cw["CWSkimmer"](600, 1800, (450, 900))
+        new.resume(old, 3555064, 3555001, "USB")
+        after = new.feed(bytes(CHUNK))
+        for rows in (before, after):
+            state = dict(mode="CW", transmitting=False, cwSkimmer=True, cwSkimmerRows=rows)
+            cw["cw_contacts_for_state"](state, lambda call: ("", "", ""), set())
+            self.assertEqual([[p["call"] for p in row["contacts"]["stations"]]
+                              for row in state["cwSkimmerRows"]],
+                             [["IV3LDU","F5OKB"], ["IK5LSR","IK0TUJ"]])
+        self.assertEqual([r["transcript"] for r in before], [r["transcript"] for r in after])
+        new.clear_text()
+        rows = new.feed(bytes(CHUNK))
+        self.assertEqual([(r["channel"], r["hz"]) for r in rows], [(1,450),(2,900)])
+        self.assertFalse(any(r["calls"] or r["transcript"] or r["rawText"] for r in rows))
+        self.assertFalse(new.held_rows(rows))
+
+    def test_auto_reacquisition_does_not_transfer_another_stations_calls(self):
+        for side, expected in (("USB", 500), ("LSB", 700)):
+            old = cw["CWSkimmer"](600, 1800)
+            old.history = {1:(600, "IV3LDU DE F5OKB "), 2:(1100, "IK5LSR DE IK0TUJ ")}
+            new = cw["CWSkimmer"](600, 1800)
+            new.resume(old, 7030000, 7030100, side)
+            self.assertFalse(new.feed(bytes(CHUNK)))
+            held = new.held_rows([])
+            self.assertEqual([r["channel"] for r in held], [1,2])
+            self.assertTrue(all("hz" not in row for row in held))
+            other = Decoder(850)
+            new.assign_channel(other)
+            self.assertFalse(other.text)
+            self.assertEqual(other.channel, 3)
+            for part in chunks(tone("VVV TEST", expected)):
+                rows = new.feed(part)
+            self.assertEqual(rows[0]["channel"], 1)
+            self.assertIn("IV3LDU DE F5OKB", rows[0]["transcript"])
+            self.assertNotIn("IK5LSR", rows[0]["transcript"])
+            self.assertEqual([r["channel"] for r in new.held_rows(rows)], [2])
+            new.clear_text()
+            self.assertFalse(new.held_rows([]))
+
     def test_noise_and_silence(self):
         d = Decoder()
         for chunk in chunks(np.r_[np.zeros(RATE), np.random.default_rng(3).normal(0, 200, RATE*5)]):

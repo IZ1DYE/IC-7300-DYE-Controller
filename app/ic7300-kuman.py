@@ -23,7 +23,7 @@ from urllib.parse import urlencode
 import urllib.request
 
 import numpy as np
-from ic7300_updates import VERSION
+from ic7300_updates import VERSION, web_job
 from PIL import Image, ImageDraw, ImageFont
 import ic7300_wifi
 import ic7300_globe
@@ -86,6 +86,7 @@ CW_SIDE_BUTTON = (385, 237, 458, 257)
 CW_AUTO_BUTTON = (269, 237, 377, 257)
 CW_PITCH_BUTTON = (265, 256, 377, 276)
 CW_SKIMMER_BUTTON = (378, 260, 458, 276)
+CW_CLEAR_BUTTON = (199, 256, 258, 272)
 CW_SKIMMER_COLORS = ('#4cf19a', '#69baff', '#f8ca64', '#f58fd4')
 RTTY_PRESET_BUTTON = (318, 237, 458, 257)
 RTTY_AFC_BUTTON = (254, 237, 311, 257)
@@ -2621,18 +2622,20 @@ def draw(state, waterfall, signal, elapsed, waterfall_visible=True, cq_only=Fals
             button(out, CW_PITCH_BUTTON, f"Tono {pitch} Hz")
             button(out, CW_SIDE_BUTTON, "CW" if mode == "CWR" else "CW-R")
         button(out, CW_SKIMMER_BUTTON, "Skimmer", pressed=bool(state.get("cwSkimmer")))
+        button(out, CW_CLEAR_BUTTON, "CLR")
         if state.get("cwSkimmer"):
-            rows = state.get("cwSkimmerRows", [])
+            rows = state.get("cwSkimmerRows", []) + state.get("cwSkimmerHeld", [])
             skimmer_font = ImageFont.truetype(FONT, 10)
             for index, row in enumerate(rows[:4]):
                 channel = row.get('channel', index+1)
                 names = ' '.join(row.get('calls', [])[-2:])
-                label = f"CW{channel} {row['hz']} Hz {row['wpm'] or '—'} WPM {names or row.get('call') or row['text'][-28:]}"
+                info = tr("Storico locale") if row.get("held") else f"{row['hz']} Hz {row['wpm'] or '—'} WPM"
+                label = f"CW{channel} {info} {names or row.get('call') or row['text'][-28:]}"
                 out.text((20, 273 + index * 10), fit_text(label, skimmer_font, 350), font=skimmer_font, fill=CW_SKIMMER_COLORS[channel-1])
             if not rows:
                 out.text((20, 279), "CW Skimmer · RX…", font=SMALL, fill=muted)
             return image
-        out.text((20, 260), f"{'CW-R' if mode == 'CWR' else 'CW'} RX · {state.get('cwSide') or '—'} · {speed or '—'} WPM", font=SMALL, fill=mint)
+        out.text((20, 260), fit_text(f"{'CW-R' if mode == 'CWR' else 'CW'} RX · {state.get('cwSide') or '—'} · {speed or '—'} WPM", SMALL, 175), font=SMALL, fill=mint)
         calls = " ".join(state.get("cwRecognizedCalls", []))
         if calls:
             out.text((20, 276), fit_text(calls, SMALL, 440), font=SMALL, fill=mint)
@@ -2728,6 +2731,10 @@ def main(framebuffer=None, display_transform=None, presenter=None):
             try:
                 if now >= next_state:
                     state = json.loads(fetch("/state")[0])
+                    if update_process is None and state.get("controllerVersion", VERSION) != VERSION:
+                        result = web_job()
+                        if result.get("phase") == "done" and result.get("version") == "v" + state["controllerVersion"]:
+                            os.execv(sys.executable, [sys.executable, str(Path.home() / "ic7300-display.py")])
                     if update_process is not None and update_process.poll() is not None:
                         if update_process.returncode == 0:
                             # Reload the native display with the updated application files.
@@ -3257,6 +3264,14 @@ def main(framebuffer=None, display_transform=None, presenter=None):
                                 next_state = 0
                                 continue
                             if state.get("mode") in ("CW", "CWR"):
+                                if inside(CW_CLEAR_BUTTON, x, y):
+                                    try:
+                                        post("/cw-clear", {})
+                                        next_state = 0
+                                        cw_center_notice = skimmer_error = ""
+                                    except (OSError, ValueError):
+                                        cw_center_notice = skimmer_error = tr("Comando non completato")
+                                    continue
                                 if inside(CW_SKIMMER_BUTTON, x, y):
                                     try:post("/cw-skimmer", {"enabled": not bool(state.get("cwSkimmer"))});next_state=0
                                     except (OSError,ValueError):cw_center_notice="Skimmer non disponibile"

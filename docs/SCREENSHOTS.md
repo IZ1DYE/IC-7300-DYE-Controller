@@ -2,6 +2,14 @@
 
 [English overview](../README.en.md) · [Italian overview](../README.md)
 
+## V1.2.2 · CW RX and compact RBN
+
+Spotpear 1024 × 600 with simulated data. [CLR in CW RX](CW-QRZ-XML.en.md) clears decoded text and cards across channels. [RBN](RBN.en.md) shows 7 spots in split view and 10 in **Full**.
+
+![CLR, audio spectrum and seven spots](screenshots/rbn-compact-122-en.png)
+
+![Ten spots in full screen](screenshots/rbn-full-122-en.png)
+
 ## V1.2.0 · RBN reports and interactive globe
 
 Simulated data from the controller with five receivers at 4× zoom. The triangle marks the DEMO station and dots mark receivers. [RBN reports guide](RBN.en.md)

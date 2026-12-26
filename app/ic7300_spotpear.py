@@ -157,19 +157,27 @@ class PanelDraw:
 
 class RbnScreen:
     OPEN = (575, 14, 625, 45)
-    SPLIT_CLOSE = (937, 263, 991, 295)
-    SWAP = (872, 263, 930, 295)
-    FULL = (810, 263, 866, 295)
+    SPLIT_CLOSE = (937, 261, 995, 289)
+    SWAP = (872, 261, 930, 289)
+    FULL = (810, 261, 866, 289)
     SPLIT_FIELDS = (
-        ((667, 303, 742, 336), "band"),
-        ((747, 303, 824, 336), "speed"),
-        ((829, 303, 895, 336), "region"),
-        ((900, 303, 958, 336), "sort"),
+        ((663, 292, 738, 320), "band"),
+        ((742, 292, 817, 320), "speed"),
+        ((821, 292, 888, 320), "region"),
+        ((892, 292, 951, 320), "sort"),
     )
-    SPLIT_DIRECTION = (964, 303, 991, 336)
-    SPLIT_PREVIOUS = (667, 548, 741, 573)
-    SPLIT_NEXT = (917, 548, 991, 573)
-    SPLIT_ROWS = 5
+    SPLIT_DIRECTION = (955, 292, 995, 320)
+    SPLIT_MAP = (663,323,748,351)
+    SPLIT_MINE = (752,323,906,351)
+    SPLIT_FILTERS = (910,323,995,351)
+    SPLIT_PREVIOUS = (663, 551, 723, 578)
+    SPLIT_NEXT = (935, 551, 995, 578)
+
+    # Draw and hit-test in the same logical coordinates, including after ⇄.
+    SPLIT_TOP, SPLIT_PITCH, SPLIT_ROWS = 367, 26, 7
+    SPLIT_MHZ = (784, 856)
+    TOP, PITCH, ROWS = 218, 31, 10
+    MHZ = (322, 452)
 
     def split_choices(self):
         for index, (_, value, label) in enumerate(self.choices()):
@@ -187,16 +195,12 @@ class RbnScreen:
               ((546,126,668,162),"minimum"), ((674,126,755,162),"sort"))
     DIRECTION = (760,126,800,162)
     MEMBER_FILTERS = (((806,126,879,162),"only_mc","Solo MC"),((884,126,987,162),"only_eqsl","Solo eQSL"))
-    SPLIT_MAP = (667,340,752,372)
-    SPLIT_MINE = (757,340,906,372)
-    SPLIT_FILTERS = (911,340,991,372)
     PREVIOUS = (850,535,912,573)
     NEXT = (921,535,986,573)
     TURNS = (((37,532,87,576),-45), ((152,532,241,576),0), ((306,532,356,576),45))
     ZOOM_OUT = (94,532,145,576)
     ZOOM_IN = (248,532,299,576)
     ZOOM_LEVELS = (1, 1.5, 2, 3, 4, 6, 8)
-    ROWS = 7
     DISC_X, DISC_Y, DISC_SIZE = 49, 205, 296
 
     def init_reports(self):
@@ -351,11 +355,12 @@ class RbnScreen:
             self.change_page(-1)
         elif self.contains(self.SPLIT_NEXT,x,y):
             self.change_page(1)
-        elif 667<=x<991 and 396<=y<536:
-            i=int((y-396)//28)
-            if i<len(self.spots):
+        elif 663 <= x < 995 and y >= self.SPLIT_TOP:
+            i, dy = divmod(y-self.SPLIT_TOP, self.SPLIT_PITCH)
+            if i < min(len(self.spots), self.SPLIT_ROWS) and dy < self.SPLIT_PITCH-1:
+                i = int(i)
                 spot=self.spots[i]
-                if 789<=x<863 and not self.mine:
+                if self.SPLIT_MHZ[0] <= x < self.SPLIT_MHZ[1] and not self.mine:
                     self.tune(spot,state)
                 else:
                     self.detail(spot)
@@ -394,8 +399,23 @@ class RbnScreen:
         k=spot["rx" if rx else "tx"]
         call=spot["spotter" if rx else "call"]
         self.flag(out,k,x,y)
-        out.text((x+32,y-8),bounded(call,MONO,width-35),fill=TEXT,font=MONO,anchor="lm")
-        out.text((x+32,y+9),bounded(self.country(k),SMALL,width-35),fill=MUTED,font=SMALL,anchor="lm")
+        out.text((x+32,y-7),bounded(call,MONO,width-35),fill=TEXT,font=MONO,anchor="lm")
+        out.text((x+32,y+7),bounded(self.country(k),SMALL,width-35),fill=MUTED,font=SMALL,anchor="lm")
+
+    def row_background(self, out, spot, i, *, split=False):
+        if split:
+            left, right, y, pitch = 663, 995, self.SPLIT_TOP+i*self.SPLIT_PITCH, self.SPLIT_PITCH
+        else:
+            left, right, y, pitch = 382 if self.map_on else 37, 987, self.TOP+i*self.PITCH, self.PITCH
+        selected = self.selection == (spot["call"],spot["hz"])
+        shade = "#122637" if i % 2 else INSET
+        out.rounded_rectangle((left,y,right-1,y+pitch-2),4,
+                              fill="#184b7b" if selected else shade,
+                              outline="#65aaff" if selected else None)
+        if not (self.mine or self.map_on or selected):
+            x1,x2 = self.SPLIT_MHZ if split else self.MHZ
+            out.rounded_rectangle((x1,y+1,x2-1,y+pitch-3),4,fill="#113338")
+        return y + pitch//2
 
     @staticmethod
     def draw_badges(out, spot, x, y):
@@ -407,7 +427,7 @@ class RbnScreen:
 
     def draw_split(self, presenter, out, state):
         presenter.card(out, (654, 255, 1004, 584))
-        out.text((667,279),bounded(tr("RBN ufficiale"),TITLE,138),fill=CYAN,font=TITLE,anchor="lm")
+        out.text((664,275),bounded(tr("RBN ufficiale"),TITLE,142),fill=CYAN,font=TITLE,anchor="lm")
         noop = (-1,-1,-1,-1)
         presenter.control(out,self.SPLIT_CLOSE,"X",noop)
         presenter.control(out,self.SWAP,"⇄",noop,accent=presenter.swap_audio)
@@ -425,31 +445,47 @@ class RbnScreen:
         presenter.control(out,self.SPLIT_MAP,"Globo",noop)
         presenter.control(out,self.SPLIT_MINE,"Chi mi riceve?",noop,accent=self.mine)
         presenter.control(out,self.SPLIT_FILTERS,"Filtri",noop,accent=bool(self.rx or self.minimum or self.only_eqsl or self.only_mc))
-        columns=(671,711,790,862,893,916,954)
-        for x,label in zip(columns,("UTC","TX","MHz","WPM","dB","ΔS","RX/P")):
-            out.text((x,384),label,fill=MUTED,font=STAMP,anchor="lm")
+        wide = isinstance(out, PanelDraw) and out.target[2]-out.target[0] >= 600
+        font = LABEL if wide else STAMP
+        # The wider side has room for the receiving callsign as well as TX.
+        columns = [(667, 53 if wide else 36, "UTC", "lm"),
+                   (701 if wide else 705, 137 if wide else 77, "TX", "lm"),
+                   (sum(self.SPLIT_MHZ)//2, 115 if wide else 70, "MHz", "mm")]
+        if wide:
+            columns += [(859, 87, "RX", "lm"), (920, 35, "WPM", "mm"),
+                        (938, 26, "dB", "mm"), (956, 35, "ΔS", "mm")]
+        else:
+            columns += [(872, 30, "WPM", "mm"), (899, 23, "dB", "mm"),
+                        (928, 32, "ΔS", "mm")]
+        columns.append((992, 43, "RX/P", "rm"))
+        for x,_,label,anchor in columns:
+            out.text((x,self.SPLIT_TOP-8),label,fill=MUTED,font=STAMP,anchor=anchor)
         for i,spot in enumerate(self.spots[:self.SPLIT_ROWS]):
-            y=396+i*28
-            selected=self.selection==(spot["call"],spot["hz"])
-            out.rounded_rectangle((667,y,991,y+26),5,fill="#184b7b" if selected else INSET,
-                                  outline="#65aaff" if selected else LINE)
+            y=self.row_background(out,spot,i,split=True)
             db,color=self.level(spot)
-            values=(spot["utc"],spot["call"],f"{spot['hz']/1e6:.6f}",spot["wpm"] or "—",db,self.delta_s(spot),
-                    f"{spot['receivers']}/{spot['countries']}")
-            for x,width,value,c in zip(columns,(39,77,71,29,22,37,35),values,(MUTED,TEXT,MINT,TEXT,color,TEXT,CYAN)):
-                out.text((x,y+13),bounded(value,STAMP,width),fill=c,font=STAMP,anchor="lm")
+            values=[(spot["utc"], MUTED), (spot["call"], TEXT),
+                    (f"{spot['hz']/1e6:.6f}", MUTED if self.mine else MINT)]
+            if wide:
+                values.append((spot["spotter"], TEXT))
+            values += [(spot["wpm"] or "—",TEXT), (db,color), (self.delta_s(spot),TEXT),
+                       (f"{spot['receivers']}/{spot['countries']}",CYAN)]
+            for (x,width,_,anchor),(value,c) in zip(columns,values):
+                face = SMALL if wide and font.getlength(str(value)) > width else font
+                out.text((x,y),bounded(value,face,width),fill=c,font=face,anchor=anchor)
         if self.page:
             presenter.control(out,self.SPLIT_PREVIOUS,"‹",noop)
         if (self.page+1)*self.SPLIT_ROWS<self.total:
             presenter.control(out,self.SPLIT_NEXT,"›",noop)
         start=self.page*self.SPLIT_ROWS
-        status=self.tune_feedback or self.status or f"{start+1}–{start+len(self.spots)} / {self.total}"
-        out.text((829,550),bounded(status,SMALL,170),fill={"ok":MINT,"wait":AMBER,"error":RED}.get(self.tune_state,MUTED),font=SMALL,anchor="mm")
+        shown=min(len(self.spots),self.SPLIT_ROWS)
+        status=self.tune_feedback or self.status or (f"{start+1}–{start+shown} / {self.total}" if shown else "—")
+        out.text((829,557),bounded(status,SMALL,350 if wide else 204),fill={"ok":MINT,"wait":AMBER,"error":RED}.get(self.tune_state,MUTED),font=SMALL,anchor="mm")
 
-        status = str(state.get("cwAfcStatus",""))
+        status = str(state.get("cwAfcStatus","")).removeprefix("AFC ")
         if state.get("cwSkimmer"):
             status = " ".join(f"CW{r['channel']} {r['hz']}" for r in state.get("cwSkimmerRows", [])[:2])
-        out.text((829,570),bounded(("AFC ON · "+status) if state.get("cwAfc") else "AFC OFF",SMALL,171),fill=CYAN,font=SMALL,anchor="mm")
+        afc = ("AFC ON" + (" · "+status if status else "")) if state.get("cwAfc") else "AFC OFF"
+        out.text((829,573),bounded(afc,SMALL,350 if wide else 204),fill=CYAN,font=SMALL,anchor="mm")
 
     def __init__(self, base):
         self.base = base
@@ -640,11 +676,12 @@ class RbnScreen:
                             self.center_globe()
                         self.turn=(self.turn+delta)%360 if delta else 0
                         self.next_fetch=0
-        elif (382 if self.map_on else 37)<=x<987 and 228<=y<522:
-            i=int((y-228)//42)
-            if i<len(self.spots):
+        elif (382 if self.map_on else 37)<=x<987 and y>=self.TOP:
+            i,dy=divmod(y-self.TOP,self.PITCH)
+            if i < min(len(self.spots),self.ROWS) and dy < self.PITCH-1:
+                i=int(i)
                 spot=self.spots[i]
-                if not self.map_on and 322<=x<452 and not self.mine:
+                if not self.map_on and self.MHZ[0]<=x<self.MHZ[1] and not self.mine:
                     self.tune(spot,state)
                 elif not self.focus and not self.mine:
                     self.detail(spot)
@@ -717,39 +754,36 @@ class RbnScreen:
             headers=((46,"UTC"),(124,"TX"),(331,"MHz"),(460,"WPM"),(522,"RX"),(705,"SNR · ΔS"),
                      (795,"eQSL / MC"),(897,"Banda" if self.focus or self.mine else "RX / "+tr("Paesi")))
         for x,label in headers:
-            out.text((x,213),bounded(tr(label),SMALL,86),fill=MUTED,font=SMALL,anchor="lm")
+            out.text((x,self.TOP-11),bounded(tr(label),SMALL,86),fill=MUTED,font=SMALL,anchor="lm")
         for i,spot in enumerate(self.spots[:self.ROWS]):
-            y=228+i*42
-            selected=self.selection==(spot["call"],spot["hz"])
-            out.rounded_rectangle((381 if self.map_on else 37,y,987,y+39),6,
-                                  fill="#164675" if selected else INSET,outline="#65aaff" if selected else LINE)
+            y=self.row_background(out,spot,i)
             left=388 if self.map_on else 46
-            out.text((left,y+(12 if self.mine else 20)),spot["utc"],fill=MUTED,font=LABEL,anchor="lm")
+            out.text((left,y-7 if self.mine else y),spot["utc"],fill=MUTED,font=LABEL,anchor="lm")
             if self.mine:
-                out.text((left,y+29),spot["day"],fill=MUTED,font=STAMP,anchor="lm")
+                out.text((left,y+7),spot["day"],fill=MUTED,font=STAMP,anchor="lm")
             mhz=f"{spot['hz']/1e6:.6f}"
             if self.map_on:
-                self.flag(out,spot["tx"],453,y+20)
-                out.text((485,y+12),bounded(spot["call"],MONO,143),font=MONO,fill=TEXT,anchor="lm")
-                out.text((485,y+29),mhz,font=SMALL,fill=MINT,anchor="lm")
+                self.flag(out,spot["tx"],453,y)
+                out.text((485,y-7),bounded(spot["call"],MONO,143),font=MONO,fill=TEXT,anchor="lm")
+                out.text((485,y+7),mhz,font=SMALL,fill=MUTED,anchor="lm")
             else:
-                self.station(out,spot,False,124,y+20,191)
-                out.text((331,y+20),mhz,fill=MUTED if self.mine else MINT,font=MONO,anchor="lm")
-                out.text((460,y+20),spot["wpm"] or "—",fill=TEXT,font=MONO,anchor="lm")
-                self.draw_badges(out,spot,795,y+19)
-            self.station(out,spot,True,639 if self.map_on else 522,y+20,177)
+                self.station(out,spot,False,124,y,191)
+                out.text((331,y),mhz,fill=MUTED if self.mine else MINT,font=MONO,anchor="lm")
+                out.text((460,y),spot["wpm"] or "—",fill=TEXT,font=MONO,anchor="lm")
+                self.draw_badges(out,spot,795,y)
+            self.station(out,spot,True,639 if self.map_on else 522,y,177)
             db,color=self.level(spot)
             x=823 if self.map_on else 705
-            out.text((x,y+11),db+(" dB" if spot["snr"] is not None else ""),fill=color,font=MONO,anchor="lm")
+            out.text((x,y-7 if spot.get("deltaS") is not None else y),db+(" dB" if spot["snr"] is not None else ""),fill=color,font=MONO,anchor="lm")
             if spot.get("deltaS") is not None:
-                out.text((x,y+29),"≈ "+self.delta_s(spot)+" S",fill=TEXT,font=SMALL,anchor="lm")
-                out.rounded_rectangle((x+71,y+6,x+75,y+34),2,fill=LINE)
-                out.rounded_rectangle((x+71,y+34-min(28,max(3,spot["snr"]*.7)),x+75,y+34),2,fill=color)
+                out.text((x,y+7),"≈ "+self.delta_s(spot)+" S",fill=TEXT,font=SMALL,anchor="lm")
+                out.rounded_rectangle((x+71,y-11,x+75,y+11),2,fill=LINE)
+                out.rounded_rectangle((x+71,y+11-min(22,max(3,spot["snr"]*.55)),x+75,y+11),2,fill=color)
             if self.focus or self.mine:
                 badge=(spot["wpm"] or "—") if self.map_on else spot["band"]+" m"
             else:
                 badge=f"{spot['receivers']}/{spot['countries']} ›"
-            out.text((940,y+20),bounded(badge,MONO,85),font=MONO,fill=CYAN,anchor="mm")
+            out.text((940,y),bounded(badge,MONO,85),font=MONO,fill=CYAN,anchor="mm")
         if not self.spots:
             out.text((684 if self.map_on else 512,342),bounded(self.status,LABEL,555),fill=AMBER,font=LABEL,anchor="mm")
         if self.page:
@@ -1960,7 +1994,7 @@ class SpotpearPanel:
             self.cw_stream(image,out,box,state.get("cwContacts"),message,
                            caption=f"{speed} WPM" if speed and not wide else None)
             return
-        rows = state.get("cwSkimmerRows", [])[:4]
+        rows = (state.get("cwSkimmerRows", []) + state.get("cwSkimmerHeld", []))[:4]
         if not rows:
             out.text((x+10,y+13),"CW Skimmer · RX…",fill=MUTED,font=LABEL)
             return
@@ -1970,7 +2004,8 @@ class SpotpearPanel:
         for i, row in enumerate(rows):
             channel = row.get("channel", i+1)
             left, top = x+(i%cols)*width, y+(i//cols)*height
-            caption = f"CW{channel}  {row['hz']} Hz · {row['wpm'] or '—'} WPM"
+            info = tr("Storico locale") if row.get("held") else f"{row['hz']} Hz · {row['wpm'] or '—'} WPM"
+            caption = f"CW{channel}  {info}"
             message = (row.get("transcript") or row.get("text") or "").strip() or "…"
             self.cw_stream(image,out,(left,top,left+width-6,top+height-6),
                            row.get("contacts"),message,channel,caption)
@@ -1983,6 +2018,7 @@ class SpotpearPanel:
         speed = state.get("cwWpm")
         if speed and not skim:
             out.text((184,332),f"{speed} WPM",fill=MINT,font=LABEL,anchor="lm")
+        self.control(out,(305,313,380,351),"CLR",self.native["CW_CLEAR_BUTTON"],tone="band")
         self.control(out,(392,313,493,351),"Skimmer",self.native["CW_SKIMMER_BUTTON"],accent=skim)
         if skim:
             limit = 2 if any(state.get("cwSkimmerTones", [])) else 4
@@ -2142,13 +2178,14 @@ class SpotpearPanel:
             if swap:
                 self.cw_swap_button(out)
             skim = bool(state.get("cwSkimmer"))
-            self.control(out,(795,79,888,115) if swap else (765,79,860,115),
+            self.control(out,(795,79,871,115) if swap else (751,79,837,115),
                          "Skimmer",n["CW_SKIMMER_BUTTON"],accent=skim)
             pitch = state.get("cwPitchHz", 600)
-            tone = f"{pitch} Hz" if swap else f"Tono {pitch} Hz"
-            self.control(out,(893,79,993,115) if swap else (865,79,988,115),
+            tone = f"{pitch} Hz" if swap or split else f"Tono {pitch} Hz"
+            self.control(out,(876,79,941,115) if swap else (842,79,939,115),
                          "CW2" if skim else tone,n["CW_PITCH_BUTTON"],
                          accent=bool(skim and state.get("cwSkimmerPick")==2))
+            self.control(out,(946,79,995,115),"CLR",n["CW_CLEAR_BUTTON"],tone="band")
             bottom = 236 if split else 376 if split_dx else 562
             self.cw_body(image,out,state,(670,123,988,bottom))
             return
@@ -2382,12 +2419,16 @@ class SpotpearPanel:
             self.qrz_photos.clear()
             self.qrz_open = None
         self.qrz_status = status
+        revision = state.get("cwClearRevision", 0)
+        if revision != getattr(self, "cw_clear_revision", 0):
+            self.cw_clear_revision = revision
+            self.qrz_open = None
         if not self.cw_layout or self.tuner_open or state.get("transmitting"):
             self.qrz_open = None
         if self.qrz_open:
             # A tap may precede the XML/photo response. Update only the same stations,
             # keeping this QSO open even if the decoder has since moved to another one.
-            groups = ([row.get("contacts") for row in state.get("cwSkimmerRows", [])]
+            groups = ([row.get("contacts") for row in state.get("cwSkimmerRows", []) + state.get("cwSkimmerHeld", [])]
                       if state.get("cwSkimmer") else [state.get("cwContacts")])
             profiles = {p["qrz"]:p["profile"] for group in groups if group
                         for p in group["stations"] if p.get("profile")}

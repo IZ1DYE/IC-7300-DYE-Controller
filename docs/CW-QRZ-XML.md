@@ -2,6 +2,14 @@
 
 [English](CW-QRZ-XML.en.md) · [README](../README.md) · [Schermate](SCHERMATE.md#cw-rx)
 
+## V1.2.2 · Mantieni il testo durante la sintonia
+
+In CW e CW-R il controller conserva in memoria fino a 480 caratteri già decodificati per canale. Puoi regolare il VFO, cambiare tono o selezionare un picco senza perdere il testo e le schede QRZ. Anche una breve interruzione CI-V lascia visibile quanto ricevuto. Dopo un cambio di frequenza, verifica che il nominativo corrisponda ancora alla stazione che stai ascoltando.
+
+Lo Skimmer distingue i canali manuali CW1 e CW2. In **Auto** una traccia inattiva può conservare lo storico senza mostrare un marcatore attivo. Il testo resta in RAM e può andare perso uscendo dal CW o riavviando il servizio.
+
+**CLR** in **CW RX** sul web e sul touch Spotpear da 10 pollici cancella insieme testo, nominativi e schede QRZ di tutti i canali, comprese le tracce inattive. Usalo in ricezione per iniziare un nuovo ascolto. VFO, toni, marcatori, AFC e Mini-log rimangono invariati.
+
 ## Due toni e due canali
 
 In CW singolo il decoder segue un segnale e mantiene l’AFC software. Con **CW Skimmer** in **Auto** segue fino a quattro segnali. Per sceglierne due, seleziona **CW1** e tocca un picco sullo spettro audio o sul waterfall. Ripeti con **CW2** su un altro picco. I due marcatori indicano i toni audio e il VFO resta fermo. **Auto** annulla la selezione manuale.

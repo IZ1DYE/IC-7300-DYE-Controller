@@ -2,6 +2,14 @@
 
 [Italiano](CW-QRZ-XML.md) · [README](../README.en.md) · [Screenshots](SCREENSHOTS.md#cw-rx)
 
+## V1.2.2 · Keep decoded text while tuning
+
+In CW and CW-R the controller keeps up to 480 decoded characters per channel in memory. Adjust the VFO, change the tone or select an audio peak while keeping decoded text and QRZ cards in view. A brief CI-V interruption also preserves reception history. After retuning, check that the displayed callsign still matches the station you hear.
+
+The Skimmer keeps manual CW1 and CW2 channels separate. In **Auto**, inactive tracks can retain history without showing a live marker. Leaving CW or restarting the service can discard this in-memory history.
+
+Select **CLR** in **CW RX** on the web or 10-inch Spotpear when you want to start fresh. In receive mode it clears text, callsigns and QRZ cards across all channels, including inactive tracks. The VFO, tones, markers, AFC and Mini-log stay unchanged.
+
 ## Choose the signals and layout
 
 Single-channel CW uses the same decoder as CW Skimmer and retains software AFC. In **Auto**, the Skimmer follows up to four signals. To follow two signals manually, select **CW1** and tap a peak in the audio spectrum or waterfall. Select **CW2** and tap a different peak. The markers show audio frequencies. The VFO stays in place. Select **Auto** to clear manual selection.

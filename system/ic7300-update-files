@@ -2,6 +2,8 @@
 """Administrator-only transactional application update (no RF operations)."""
 import datetime
 import fcntl
+import http.client
+import ssl
 import json
 import os
 from pathlib import Path
@@ -27,12 +29,14 @@ def run(*args):
     subprocess.run(args, check=True, timeout=30)
 
 
-def state():
+def local_addresses():
     addresses = ["127.0.0.1"]
     addresses.extend(subprocess.check_output(["hostname", "-I"], text=True).split())
-    for address in addresses:
-        if ":" in address:
-            continue
+    return [address for address in addresses if ":" not in address]
+
+
+def state():
+    for address in local_addresses():
         try:
             with urllib.request.urlopen(f"http://{address}:8080/state", timeout=3) as response:
                 result = json.load(response)
@@ -143,20 +147,48 @@ def restart(services):
     health(services)
 
 
+def check_web_install(expected):
+    # LAN-only installations can serve QRZ and updates on an interface
+    # whose certificate does not cover loopback. Keep full TLS verification.
+    context = ssl.create_default_context(cafile=str(HOME / ".config/ic7300-web/wifi-cert.pem"))
+    deadline = time.monotonic() + 35
+    while time.monotonic() < deadline:
+        for host in local_addresses():
+            conn = http.client.HTTPSConnection(host, 8443, timeout=5, context=context)
+            try:
+                conn.request("GET", "/updates.json")
+                response = conn.getresponse()
+                if response.status == 200 and json.load(response).get("current") == expected:
+                    require_rx()
+                    return
+            except (OSError, ValueError, RuntimeError, http.client.HTTPException):
+                pass
+            finally:
+                conn.close()
+        time.sleep(2)
+    raise RuntimeError("Updated controller did not respond over HTTPS")
+
+
 def update(payload):
     user = pwd.getpwnam("ic7300")
     entries = list(paths(payload))
     if not any(target.name == "ic7300-web.py" for _, target, _ in entries):
         raise RuntimeError("Invalid application payload")
     require_rx()
+    target_version = os.environ.get("IC7300_WEB_TARGET")
     backup = snapshot(entries)
     services = active_services()
+    if target_version and WIFI not in services:
+        raise RuntimeError("HTTPS service unavailable")
+    require_rx()
     run("systemctl", "stop", *services)
     try:
         for source, target, mode in entries:
             uid, gid = (0, 0) if target in SYSTEM_TARGETS else (user.pw_uid, user.pw_gid)
             replace(source, target, mode, uid, gid)
         restart(services)
+        if target_version:
+            check_web_install(target_version)
     except Exception:
         run("systemctl", "stop", *services)
         restore(backup)

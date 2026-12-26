@@ -1,4 +1,4 @@
-# IC-7300 DYE Controller V1.2.0
+# IC-7300 DYE Controller V1.2.2
 
 <!-- traffic:start -->
 **Installer downloads:** 15 · **Stars:** 0
@@ -9,6 +9,7 @@
 
 | Version | Date UTC | Installer downloads | Download |
 | --- | --- | ---: | --- |
+| [v1.2.2](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.2.2) | 2026-12-26 | 0 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.2/IC-7300_DYE_Controller.run) |
 | [v1.2.0](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.2.0) | 2026-12-25 | 4 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.0/IC-7300_DYE_Controller.run) |
 | [v1.1.9](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.1.9) | 2026-12-24 | 1 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.9/IC-7300_DYE_Controller.run) |
 | [v1.1.8](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.1.8) | 2026-12-24 | 2 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.8/IC-7300_DYE_Controller.run) |
@@ -20,9 +21,21 @@
 
 [Official project website](https://iz1dye.github.io/IC-7300-DYE-Controller/en/) · **[Download the installer (.run)](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest/download/IC-7300_DYE_Controller.run)** · [Release notes](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) · [Updates and rollback](docs/UPDATES.md)
 
-[V1.2.0 decoder source companion](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.0/IC-7300_DYE_Controller_decoder_sources.zip) · [Licences, credits and source audit](docs/LICENSE-AUDIT-v1.2.0.md) · [WSJT-X and JS8Call acknowledgements](licenses/wsjtx-js8call-acknowledgements.txt)
+[V1.2.2 decoder source companion](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.2/IC-7300_DYE_Controller_decoder_sources.zip) · [Licences, credits and source audit](docs/LICENSE-AUDIT-v1.2.2.md) · [WSJT-X and JS8Call acknowledgements](licenses/wsjtx-js8call-acknowledgements.txt)
 
 Open-source Icom IC-7300 radio controller for Raspberry Pi Zero 2 W and Raspberry Pi 3, with USB CI-V control, digital audio, FT8 RX/TX, CW, RBN, SSTV, FT4, WSPR, MSK144 and transverter support. Use a local touchscreen or the web interface on a PC, tablet or smartphone.
+
+## V1.2.2 · CW reception, RBN spots and browser updates
+
+- **Keep reading while you tune.** Adjust the VFO or select an audio peak. Single-channel CW and CW Skimmer retain decoded text and QRZ cards. **CLR** in CW RX clears all channels while keeping the markers in place. [How it works](docs/CW-QRZ-XML.en.md)
+- **See more spots at once.** The web panel uses compact RBN rows. The 10-inch Spotpear shows up to 7 spots beside the spectrum and 10 in full screen, even with the globe open. [Panel and controls](docs/RBN.en.md)
+- **Update a headless Raspberry Pi.** Once V1.2.2 is installed, check, download and approve future updates in the browser. Verify the HTTPS certificate before entering your local password. Public releases require no GitHub token.
+
+**Coming from V1.2.0 or earlier?** Approve once more on the Raspberry Pi or use SSH. The V1.2.1 test build already supports browser approval. [Updating and recovery](docs/UPDATES.md)
+
+![Spotpear showing seven RBN spots and the CLR button with simulated data](docs/screenshots/rbn-compact-122-en.png)
+
+*Example rendered by V1.2.2 using simulated data.*
 
 ## V1.2.0 · RBN reports and interactive globe
 
@@ -57,7 +70,7 @@ Open **Globe** and drag to rotate. Use the mouse wheel on the web or **+** and *
 - **RBN and DX Cluster** on the web and 10-inch touchscreen. Use **⇄** to swap the panel with the audio spectrum. Select **Full** for full screen and the **X** in the upper right to restore the previous layout.
 - **IC-7300 band menu**. The controller stops requesting RF spectrum data when you close the scope. To use the radio’s MHz menu, switch the touchscreen back to the audio spectrum and close the RF scope in every browser tab.
 
-After rebooting, refresh the browser with **Ctrl+F5**. The [V1.2.0 installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.0/IC-7300_DYE_Controller.run) is available only from GitHub Releases.
+After rebooting, refresh the browser with **Ctrl+F5**. The [V1.2.2 installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.2/IC-7300_DYE_Controller.run) is available only from GitHub Releases.
 
 <a href="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg"><img src="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg" alt="Real photograph of the DYE Controller prototype with IC-7300, CW decoder and RBN" width="520"></a>
 

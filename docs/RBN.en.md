@@ -4,6 +4,14 @@
 
 V1.2.0 brings [Reverse Beacon Network](https://www.reversebeacon.net/) reports to the web panel and the 10-inch Spotpear touchscreen. Reports arrive over the internet. You can explore them in receive mode without transmitting.
 
+## V1.2.2 · More spots per page
+
+On the web, compact rows adapt to window width. On the 10-inch Spotpear, split view grows from 5 to 7 spots. **Full** grows from 7 to 10, including the globe view. Use the arrows at the bottom to change pages. Swap RBN and the spectrum with **⇄** to read TX and RX in the wider pane.
+
+![Ten simulated reports on V1.2.2](screenshots/rbn-full-122-en.png)
+
+*Example with simulated data. Tap the callsign for details or the highlighted frequency to tune.*
+
 ## Find out who heard a station
 
 Set a valid amateur radio callsign to connect to the RBN service.

@@ -8,7 +8,7 @@ Utilizzare Raspberry Pi Imager e selezionare Raspberry Pi OS 13 Trixie a 32 bit.
 
 Il pacchetto include binari armhf. I precedenti test di installazione sono stati eseguiti su Raspberry Pi 3 e su Raspberry Pi Zero 2 W Rev 1.0 con microSD nuova, Raspberry Pi OS 13 Trixie 32 bit e connessione Wi-Fi. Se si utilizzano più controller, scegliere un nome host diverso per ogni Raspberry oppure accedere tramite il suo indirizzo IP.
 
-Per la V1.2.0 consulta le [verifiche del pacchetto](LICENSE-AUDIT-v1.2.0.md) e la [guida a CW e QRZ](CW-QRZ-XML.md).
+Per la V1.2.2 consulta le [verifiche del pacchetto](LICENSE-AUDIT-v1.2.2.md) e la [guida a CW e QRZ](CW-QRZ-XML.md).
 
 ## 2. Trasferimento e installazione
 
@@ -56,20 +56,22 @@ Configura eQSL e la chiave QRZ Logbook nel Mini-log.
 
 Per il feed RBN ufficiale impostare il proprio nominativo radioamatoriale. Il feed attende il login valido e gli spot vengono aggiornati periodicamente.
 
-Per controllare la V1.2.0, apri **RBN** in CW, poi **Mappamondo**. Sul touch da 10 pollici usa prima **Full**. Prova la rotazione, porta lo zoom a 2× con la rotellina o con **+** e torna a 1× con **Centra**. Apri **Chi mi riceve?** per controllare i rapporti del tuo nominativo. Al primo avvio lo storico può essere vuoto. [Guida RBN](RBN.md)
+Per controllare la V1.2.2, apri **RBN** in CW, poi **Mappamondo**. Sul touch da 10 pollici usa prima **Full**. Prova la rotazione, porta lo zoom a 2× con la rotellina o con **+** e torna a 1× con **Centra**. Apri **Chi mi riceve?** per controllare i rapporti del tuo nominativo. Al primo avvio lo storico può essere vuoto. [Guida RBN](RBN.md)
 
-Nella V1.2.0 il pulsante **QRZ** vicino a **Wi-Fi** apre il Callbook XML su `https://IP_RASPBERRY:8443/qrz`. È facoltativo e separato dal Mini-log. Prima di inserire credenziali verifica il certificato come indicato nella [guida a CW e QRZ](CW-QRZ-XML.md).
+Nella V1.2.2 il pulsante **QRZ** vicino a **Wi-Fi** apre il Callbook XML su `https://IP_RASPBERRY:8443/qrz`. È facoltativo e separato dal Mini-log. Prima di inserire credenziali verifica il certificato come indicato nella [guida a CW e QRZ](CW-QRZ-XML.md).
 
 ## Collaudo Zero 2 W (V1.1.5)
 
 Installazione da nuova SD, riavvio, accesso Wi-Fi e verifica degli aggiornamenti senza token completati. Il rendering software è stato verificato sia a 480×320 sia a 1024×600. Su campioni WAV offline, FT8 ha decodificato 20 messaggi in 7,22 s, FT4 16 messaggi in 3,38 s e WSPR Fast 8 beacon in 10,26 s. Anche CW, RTTY, SSTV, MSK144, JS8Call nelle quattro velocità e APRS AFSK 300 baud hanno prodotto decodifiche valide. Il collaudo RF/CI-V, audio USB e touch fisico sullo Zero 2 W è ancora da effettuare; le prestazioni MULTI JS8Call in ascolto continuo richiedono una verifica dedicata.
 
-## 5. Integrità della V1.2.0
+Dopo l’avvio controlla **V1.2.2** e ricarica il browser con **Ctrl+F5**. In CW RX trovi **CLR** accanto ai comandi del decoder. Per i prossimi aggiornamenti, anche con `--headless`, verifica il certificato del Raspberry e segui la [procedura HTTPS](AGGIORNAMENTI.md). Se stai aggiornando dalla V1.2.0 o precedente, autorizza questo passaggio sul Raspberry o via SSH.
+
+## 5. Integrità della V1.2.2
 
 SHA-256 dell'installer:
 
 ```text
-d2b6e568c95f2fe8186460ceadcf1676fc11e3e89f8e453f1e698aa63b99107d
+1f4fb1ea2032d80cb1234aea29e78b3d35427e577d1961341ef9d60d0a1ae926
 ```
 
 La modalità --verify verifica il payload incorporato. L'installazione conserva i dati già presenti e non abilita automaticamente la trasmissione RF.

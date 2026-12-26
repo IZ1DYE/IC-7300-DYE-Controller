@@ -1,5 +1,5 @@
-#!/usr/bin/env python3
-"""Polkit-authenticated application update for the fixed DYE Controller repository."""
+#!/usr/bin/python3 -I
+"""Touch and browser authenticated application update for the fixed DYE Controller repository."""
 import hashlib
 import json
 import os
@@ -15,6 +15,8 @@ import urllib.request
 API = "https://api.github.com/repos/IZ1DYE/IC-7300-DYE-Controller/releases/latest"
 CONFIG = Path("/home/ic7300/.config/ic7300-web")
 ASSET = "IC-7300_DYE_Controller.run"
+HELPER = "/usr/local/sbin/ic7300-authorize-update"
+RESULT = Path("/run/ic7300-web-update.json")
 LIMIT = 100 * 1024 * 1024
 
 
@@ -23,9 +25,129 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def valid_account(password):
+    """Authenticate as the service user, even when sudo has no password prompt."""
+    # Use Linux-PAM in this short-lived unprivileged process. No new Python
+    # packages are needed for existing offline installations.
+    import ctypes as c
+
+    class Message(c.Structure):
+        _fields_ = [("style", c.c_int), ("text", c.c_char_p)]
+
+    class Response(c.Structure):
+        _fields_ = [("text", c.c_void_p), ("code", c.c_int)]
+
+    callback = c.CFUNCTYPE(c.c_int, c.c_int, c.POINTER(c.POINTER(Message)),
+                           c.POINTER(c.POINTER(Response)), c.c_void_p)
+
+    class Conversation(c.Structure):
+        _fields_ = [("conv", callback), ("data", c.c_void_p)]
+
+    libc, pam = c.CDLL("libc.so.6"), c.CDLL("libpam.so.0")
+    libc.calloc.argtypes = [c.c_size_t, c.c_size_t]
+    libc.calloc.restype = c.POINTER(Response)
+    libc.strdup.argtypes = [c.c_char_p]
+    libc.strdup.restype = c.c_void_p
+    libc.free.argtypes = [c.c_void_p]
+    libc.free.restype = None
+    asked = False
+
+    @callback
+    def answer(count, messages, output, _):
+        # Linux-PAM owns and frees the response array on success. Only one
+        # hidden password prompt (1) and informational messages (3, 4) allowed.
+        nonlocal asked
+        if not 0 < count <= 32:
+            return 19  # PAM_CONV_ERR
+        styles = [messages[i].contents.style for i in range(count)]
+        if any(s not in (1, 3, 4) for s in styles) or styles.count(1) + asked > 1:
+            return 19
+        replies = libc.calloc(count, c.sizeof(Response))
+        if not replies:
+            return 5  # PAM_BUF_ERR
+        if 1 in styles:
+            i = styles.index(1)
+            replies[i].text = libc.strdup(password)
+            if not replies[i].text:
+                libc.free(replies)
+                return 5
+            asked = True
+        output[0] = replies
+        return 0
+
+    handle = c.c_void_p()
+    conv = Conversation(answer, None)
+    pam.pam_start.argtypes = [c.c_char_p, c.c_char_p, c.POINTER(Conversation), c.POINTER(c.c_void_p)]
+    for fn in (pam.pam_authenticate, pam.pam_acct_mgmt, pam.pam_end):
+        fn.argtypes = [c.c_void_p, c.c_int]
+    result = pam.pam_start(b"sudo", b"ic7300", c.byref(conv), c.byref(handle))
+    if result:
+        return False
+    try:
+        result = pam.pam_authenticate(handle, 1)  # PAM_DISALLOW_NULL_AUTHTOK
+        if result == 0 and asked:
+            result = pam.pam_acct_mgmt(handle, 0)
+            return result == 0
+        return False
+    finally:
+        pam.pam_end(handle, result)
+
+
+def publish(phase, tag, digest, job):
+    # /run is root-owned. The status survives replacement of both web services.
+    fd, filename = tempfile.mkstemp(dir=RESULT.parent)
+    try:
+        with os.fdopen(fd, "w") as stream:
+            json.dump(dict(phase=phase, version=tag, sha256=digest, job=job), stream)
+            os.fchmod(stream.fileno(), 0o644)
+        os.replace(filename, RESULT)
+    finally:
+        Path(filename).unlink(missing_ok=True)
+
+
+def valid_target(args):
+    return (len(args) == 3 and re.fullmatch(r"v[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}", args[0])
+            and re.fullmatch("[a-f0-9]{64}", args[1]) and re.fullmatch("[a-f0-9]{32}", args[2]))
+
+
 def main():
-    if os.geteuid() != 0 or len(sys.argv) != 1 or os.environ.get("PKEXEC_UID") != str(pwd.getpwnam("ic7300").pw_uid):
-        raise SystemExit("Local Polkit authorization required")
+    uid = pwd.getpwnam("ic7300").pw_uid
+    args = sys.argv[2:]
+    if len(sys.argv) == 1 and os.geteuid() == 0 and os.environ.get("PKEXEC_UID") == str(uid):
+        return install()
+    if not valid_target(args):
+        raise SystemExit(2)
+    mode = sys.argv[1]
+    if mode == "--web" and os.geteuid() == uid and uid != 0:
+        password = sys.stdin.buffer.read(513)
+        if not 0 < len(password) <= 512 or any(v in password for v in (b"\n", b"\r", b"\0")):
+            raise SystemExit(3)
+        if not valid_account(password):
+            raise SystemExit(3)
+        # Recheck sudo policy, never cache elevation, and never put secrets in argv.
+        result = subprocess.run(["/usr/bin/sudo", "-k", "-S", "-p", "", "--", HELPER, "--schedule", *args],
+                                input=password + b"\n", timeout=22)
+        raise SystemExit(0 if result.returncode == 0 else 4)
+    if os.geteuid() != 0:
+        raise SystemExit(2)
+    if mode == "--schedule" and os.environ.get("SUDO_UID") == str(uid):
+        # Keep the transaction outside the two services it must restart.
+        subprocess.run(["/usr/bin/systemd-run", "--unit=ic7300-web-update", "--collect",
+                        "--property=Type=exec", HELPER, "--apply-web", *args],
+                       stdin=subprocess.DEVNULL, check=True, timeout=15)
+        return
+    if mode != "--apply-web":
+        raise SystemExit(2)
+    publish("verifying", *args)
+    try:
+        install(args)
+    except BaseException:
+        publish("failed", *args)
+        raise
+    publish("done", *args)
+
+
+def install(target=None):
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "DYE-Controller-update",
                "X-GitHub-Api-Version": "2022-11-28"}
     opener = urllib.request.build_opener(NoRedirect())
@@ -34,16 +156,18 @@ def main():
         with opener.open(urllib.request.Request(API, headers=headers), timeout=30) as response:
             release = json.load(response)
     except urllib.error.HTTPError as error:
-        if error.code not in (401, 403, 404) or not token.is_file():
+        if target or error.code not in (401, 403, 404) or not token.is_file():
             raise
         headers["Authorization"] = "Bearer " + token.read_text().strip()
         with opener.open(urllib.request.Request(API, headers=headers), timeout=30) as response:
             release = json.load(response)
-    if not re.fullmatch(r"v\d+\.\d+\.\d+", release["tag_name"]) or release.get("draft"):
+    if not re.fullmatch(r"v\d+\.\d+\.\d+", release["tag_name"]) or release.get("draft") or release.get("prerelease"):
         raise SystemExit("Invalid GitHub release")
     asset = next((a for a in release["assets"] if a["name"] == ASSET), None)
     if not asset or not 0 < asset["size"] <= LIMIT or not re.fullmatch(r"sha256:[a-f0-9]{64}", asset.get("digest") or ""):
         raise SystemExit("No verified installer in GitHub release")
+    if target and (release["tag_name"] != target[0] or asset["digest"] != "sha256:" + target[1]):
+        raise SystemExit("The approved release has changed")
     # Copy to a root-owned directory before checking or running the package.
     with tempfile.TemporaryDirectory(prefix="dye-authorized-") as temporary:
         package = Path(temporary) / ASSET
@@ -58,10 +182,17 @@ def main():
                 destination.write(block)
                 remaining -= len(block)
         with package.open("rb") as stream:
-            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            checksum = hashlib.sha256()
+            for block in iter(lambda: stream.read(65536), b""):
+                checksum.update(block)
+            digest = checksum.hexdigest()
         if package.stat().st_size != asset["size"] or "sha256:" + digest != asset["digest"]:
             raise SystemExit("Installer verification failed")
-        subprocess.run(["/bin/bash", str(package), "--update"], check=True)
+        env = os.environ.copy()
+        if target:
+            publish("installing", *target)
+            env["IC7300_WEB_TARGET"] = target[0][1:]
+        subprocess.run(["/bin/bash", str(package), "--update"], stdin=subprocess.DEVNULL, check=True, env=env)
 
 
 if __name__ == "__main__":

@@ -2,11 +2,35 @@
 
 [English](UPDATES.md) · [Release GitHub](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases)
 
-## Passaggio alla V1.2.0
+## Aggiornamenti dal browser nella V1.2.2
 
-Dalla V1.1.6, V1.1.7, V1.1.8 o V1.1.9 segui la procedura qui sotto. Dopo il riavvio controlla **V1.2.0** e ricarica il web con **Ctrl+F5**.
+**Se usi la V1.2.0 o una versione precedente**, scarica la V1.2.2 e autorizza l’installazione un’ultima volta sul Raspberry oppure usa la [procedura SSH](#alternativa-ssh). La conferma via web diventa disponibile dopo il riavvio. La versione di prova V1.2.1 la include già.
 
-Per controllare la V1.2.0, apri **RBN** in CW, poi **Mappamondo**. Sul touch da 10 pollici usa prima **Full**. Prova la rotazione, porta lo zoom a 2× con la rotellina o con **+** e torna a 1× con **Centra**. Apri **Chi mi riceve?** per controllare i rapporti del tuo nominativo. Al primo avvio lo storico può essere vuoto. [Guida RBN](RBN.md)
+Con la V1.2.2 puoi completare i prossimi aggiornamenti anche senza display. La modalità `--headless` include il pannello HTTPS.
+
+1. Apri **Aggiornamenti** e premi **Verifica**. Se la versione installata è aggiornata, hai finito.
+2. Quando è disponibile una nuova release stabile, premi **Scarica**. Attendi **Download verificato**. Apri le note della release per consultare l’impronta SHA-256.
+3. Ferma le sequenze di trasmissione, disattiva il TX automatico, termina le misure e attendi RX. Scegli **Installa via web** anche se è collegato un touch.
+4. Il browser apre lo stesso controller in HTTPS sulla porta 8443. Controlla il certificato e la versione proposta. Inserisci la password locale dell’amministratore `ic7300` e premi **Conferma e installa**. Puoi annullare prima della conferma.
+5. Lascia la pagina aperta durante la breve interruzione dei servizi. Attendi **Installazione completata** e controlla la nuova versione. Se l’esito rimane incerto, riapri la pagina e verifica la versione prima di riprovare.
+
+Per eseguire tutti i passaggi in HTTPS fin dall’inizio, usa **Apri in HTTPS** oppure `https://NOME_RASPBERRY.local:8443/updates`. Il servizio richiede un account `ic7300` con password personale e permessi amministrativi tramite sudo. La conferma è monouso e dura tre minuti. Dopo tre tentativi in un minuto attendi un minuto. Le release pubbliche non richiedono un token GitHub.
+
+### Certificato del Raspberry
+
+Il certificato predefinito è autofirmato. Prima di inserire la password verifica la sua impronta SHA-256 tramite un canale fidato. All’installazione l’amministratore può leggerla con il comando seguente e conservarla per gli accessi successivi.
+
+```bash
+openssl x509 -in ~/.config/ic7300-web/wifi-cert.pem -noout -fingerprint -sha256
+```
+
+Se non puoi verificare il certificato o l’impronta è cambiata senza motivo, interrompi la procedura. Accedi al pannello soltanto dalla rete locale fidata.
+
+## Dopo il passaggio alla V1.2.2
+
+Ricarica il browser con **Ctrl+F5** e controlla **V1.2.2** sul web e sull’eventuale display. Apri **Aggiornamenti** e premi **Verifica**. Quando la versione installata coincide con l’ultima release, **Scarica** resta disattivato.
+
+In ricezione CW verifica che il testo resti visibile quando cambi tono. Usa [CLR](CW-QRZ-XML.md) solo quando vuoi cancellare tutti i canali. Su Spotpear da 10 pollici apri [RBN](RBN.md) e passa a **Full**. Con abbastanza spot disponibili vedrai 7 righe in vista divisa e 10 a schermo intero.
 
 Le schede CW funzionano anche senza account. Per i dati facoltativi apri **QRZ** accanto a Wi-Fi e segui la [guida al Callbook](CW-QRZ-XML.md).
 
@@ -26,21 +50,13 @@ Il token viene salvato con accesso limitato all'utente nel Raspberry. Dopo una v
 
 ## Installazione e backup
 
-**Con il solo browser puoi verificare e scaricare la V1.2.0.** Per installarla scegli una delle due procedure sotto. Il Raspberry richiede l’autorizzazione di un amministratore. Il token GitHub non serve per la Release pubblica.
+### Conferma sul display del Raspberry
 
-Prima di procedere controlla la versione installata e quella disponibile. Se leggi già **V1.2.0** e **Versione aggiornata**, hai finito. Altrimenti attendi **Download verificato**, interrompi le sequenze TX, disattiva la trasmissione automatica e attendi RX. Scegli una sola procedura.
+Con un display compatibile puoi scegliere **Conferma sul touch** e autorizzare l’installazione nella finestra locale del Raspberry. Nella V1.2.0 e nelle versioni precedenti il pulsante si chiama **Installa aggiornamento**. Attendi il riavvio dei servizi e controlla la versione installata.
 
-### Con accesso al display del Raspberry
+### Alternativa SSH
 
-1. Premi **Installa aggiornamento** sul web oppure sul touch.
-2. Conferma nella finestra di autenticazione sul Raspberry usando l’account amministrativo locale. Non inserire la password nel pannello radio HTTP.
-3. Attendi che il controller verifichi il pacchetto e riavvii le interfacce. Ricarica il browser con **Ctrl+F5** e controlla la versione installata.
-
-### Senza display o con solo accesso remoto
-
-Dopo il download, apri **Installazione SSH** nel pannello web. Senza display la procedura si apre automaticamente. Se il touch è collegato ma sei lontano dalla radio, espandi la stessa sezione senza premere **Installa aggiornamento**.
-
-Occorrono SSH attivo sul Raspberry e un account con permessi amministrativi. Se hai soltanto il browser e SSH non è disponibile, lascia il pacchetto scaricato e attendi l’accesso locale di un amministratore.
+Se usi la V1.2.0 o una versione precedente senza display, premi **Scarica** e attendi **Download verificato** prima di usare SSH. Questa alternativa richiede un account amministrativo sul Raspberry con SSH abilitato.
 
 Apri PowerShell o un terminale sul computer e sostituisci `IP_RASPBERRY` con l’indirizzo del controller, senza `http://` e senza `:8080`.
 
@@ -64,7 +80,7 @@ Alla riconnessione ricarica il browser con **Ctrl+F5** e verifica che la version
 
 ### Backup automatico
 
-Entrambe le procedure salvano una copia dei file esistenti prima della sostituzione. Il controller riavvia i servizi e controlla che il pannello torni in RX. Se la verifica fallisce, ripristina i file precedenti. L’aggiornamento conserva log ADIF, configurazioni, account, immagini, storico personale RBN e profili di rete.
+Tutte le procedure salvano una copia dei file esistenti prima della sostituzione. Il controller riavvia i servizi e controlla che il pannello torni in RX. Se la verifica fallisce, ripristina i file precedenti. L’aggiornamento conserva log ADIF, configurazioni, account, immagini, storico personale RBN e profili di rete.
 
 ## Ripristino manuale
 

@@ -182,6 +182,76 @@ class SwipeTests(unittest.TestCase):
             tune.assert_not_called()
         self.assertEqual((s["hz"],s["transmitting"]), (7037000, False))
 
+    def test_rbn_compact_rows_tuning_details_and_pages(self):
+        from ic7300_spotpear import RbnScreen, PanelDraw
+        from urllib.parse import parse_qs
+        p,s = self.p,self.s
+        before=s.copy()
+        self.assertTrue(p.handle_overlay(598,29,s))
+        r=p.rbn
+        def display_page(count):
+            self.show()
+            query=parse_qs(r.query())
+            self.assertEqual(int(query["size"][0]),count)
+            self.assertEqual(int(query["page"][0]),r.page)
+            r.total=2*count+1
+            r.spots=[dict(call=f"I{i}TEST",hz=7020000+i*100,utc="11:00",day="24/12",wpm="17",
+                          tx="it",rx="de",spotter="DL1ABC",snr=10,deltaS=1.7,band="40",
+                          receivers=12,countries=8,mc=True,eqsl=True) for i in range(count)]
+            self.show()
+        def tap(x,y):
+            if p.swap_audio and not p.full_panel:
+                x,y=PanelDraw(None,(654,255,1004,584),(20,305,640,580)).point(x,y)
+            self.assertTrue(p.handle_overlay(round(x),round(y),s))
+        with patch.object(RbnScreen,"fetch"), patch.object(r,"tune") as tune, patch.object(r,"detail") as detail:
+            for wide in (False,True):
+                if wide:
+                    tap(900,276)
+                self.assertEqual(p.swap_audio,wide)
+                display_page(7)
+                for i in range(7):
+                    tap(820,380+26*i)
+                    tune.assert_called_once_with(r.spots[i],s)
+                    tune.reset_mock()
+                tap(820,359)  # heading
+                tap(820,560)  # status
+                tap(966,565)
+                self.assertEqual(r.page,1)
+                self.assertFalse(r.spots)
+                tap(820,380)  # no stale tuning while fetching
+                display_page(7)
+                tap(695,565)
+                self.assertEqual(r.page,0)
+                tune.assert_not_called()
+                detail.assert_not_called()
+            display_page(7)
+            last=r.spots[-1]
+            tap(732,536)
+            detail.assert_called_once_with(last)
+            self.assertTrue(p.full_panel)
+            detail.reset_mock()
+            display_page(10)
+            for i in range(10):
+                tap(375,233+31*i)
+                tune.assert_called_once_with(r.spots[i],s)
+                tune.reset_mock()
+            tap(375,207)
+            tap(375,528)
+            tap(955,554)
+            self.assertEqual(r.page,1)
+            display_page(10)
+            tap(553,512)
+            detail.assert_called_once_with(r.spots[-1])
+            tap(365,95)  # globe
+            self.show()
+            tap(525,512)
+            tap(529,95)  # personal reports
+            tap(251,95)
+            display_page(10)
+            tap(375,512)
+            tune.assert_not_called()
+        self.assertEqual(s,before)
+
     def test_biography_label_and_late_photo_follow_the_open_callsign(self):
         from ic7300_spotpear import cw_photo_caption
         self.p.qrz_open = self.contacts
@@ -222,6 +292,27 @@ class SwipeTests(unittest.TestCase):
         self.p.draw_qrz(self.image, ImageDraw.Draw(self.image))
         self.assertGreaterEqual(sum(n for n, rgb in self.image.convert("RGB").getcolors(1024*600)
                                     if rgb == color),21*14)
+
+    def test_clear_button_and_qrz_overlay(self):
+        for skim in (False, True):
+            self.s.update(cwSkimmer=skim, cwSkimmerRows=[dict(channel=1, hz=550, wpm=20,
+                          contacts=self.contacts, transcript="TEST")])
+            for swapped in (False, True):
+                self.p.swap_cw = swapped
+                self.show()
+                buttons = [area for area, target in self.p.regions if target == self.native["CW_CLEAR_BUTTON"]]
+                self.assertEqual(len(buttons), 1)
+                l,t,r,b = buttons[0]
+                for x,y in ((l+1,t+1), (r-1,b-1), ((l+r)//2,(t+b)//2)):
+                    self.assertFalse(self.p.handle_overlay(x,y,self.s))
+                    mapped = self.p.point(x,y)
+                    self.assertTrue(self.native["inside"](self.native["CW_CLEAR_BUTTON"],*mapped))
+                    for target in ("CW_SPECTRUM", "CW_SKIMMER_BUTTON", "CW_PITCH_BUTTON", "CW_AUTO_BUTTON"):
+                        self.assertFalse(self.native["inside"](self.native[target],*mapped))
+            self.p.qrz_open = self.contacts
+            self.s["cwClearRevision"] = self.s.get("cwClearRevision", 0) + 1
+            self.show()
+            self.assertIsNone(self.p.qrz_open)
 
     def test_drag_either_way_and_cards(self):
         for mode in ("CW","CWR"):

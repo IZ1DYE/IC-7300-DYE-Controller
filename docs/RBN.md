@@ -4,6 +4,14 @@
 
 La V1.2.0 porta i rapporti della [Reverse Beacon Network](https://www.reversebeacon.net/) sul web e sul touch Spotpear da 10 pollici. Gli spot arrivano via Internet. Puoi consultarli in ricezione, senza attivare il trasmettitore.
 
+## V1.2.2 · Più spot per pagina
+
+Sul web le righe compatte si adattano alla larghezza della finestra. Sul touch Spotpear da 10 pollici la vista divisa passa da 5 a 7 spot. **Full** passa da 7 a 10, anche con il mappamondo aperto. Le frecce in basso cambiano pagina. Scambia RBN e spettro con **⇄** per leggere TX e RX nella vista larga.
+
+![Dieci rapporti simulati sulla V1.2.2](screenshots/rbn-full-122-it.png)
+
+*Esempio con dati simulati. Tocca il nominativo per i dettagli e la frequenza evidenziata per la sintonia.*
+
 ## Trova chi ha ricevuto una stazione
 
 Imposta un nominativo radioamatoriale valido per il collegamento al servizio RBN.

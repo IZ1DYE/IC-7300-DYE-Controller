@@ -1,4 +1,4 @@
-# IC-7300 DYE Controller V1.2.0
+# IC-7300 DYE Controller V1.2.2
 
 <!-- traffic:start -->
 **Download installer:** 15 · **Stelle:** 0
@@ -9,6 +9,7 @@
 
 | Versione | Data UTC | Download installer | Scarica |
 | --- | --- | ---: | --- |
+| [v1.2.2](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.2.2) | 2026-12-26 | 0 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.2/IC-7300_DYE_Controller.run) |
 | [v1.2.0](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.2.0) | 2026-12-25 | 4 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.0/IC-7300_DYE_Controller.run) |
 | [v1.1.9](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.1.9) | 2026-12-24 | 1 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.9/IC-7300_DYE_Controller.run) |
 | [v1.1.8](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.1.8) | 2026-12-24 | 2 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.8/IC-7300_DYE_Controller.run) |
@@ -20,9 +21,21 @@
 
 [Sito ufficiale del progetto](https://iz1dye.github.io/IC-7300-DYE-Controller/) · **[Scarica l'installer (.run)](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest/download/IC-7300_DYE_Controller.run)** · [Note di rilascio](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) · [Aggiornamenti e ripristino](docs/AGGIORNAMENTI.md)
 
-[Sorgenti decoder V1.2.0](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.0/IC-7300_DYE_Controller_decoder_sources.zip) · [Licenze, attribuzioni e verifica dei sorgenti](docs/LICENSE-AUDIT-v1.2.0.md) · [Riconoscimenti WSJT-X e JS8Call](licenses/wsjtx-js8call-acknowledgements.txt)
+[Sorgenti decoder V1.2.2](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.2/IC-7300_DYE_Controller_decoder_sources.zip) · [Licenze, attribuzioni e verifica dei sorgenti](docs/LICENSE-AUDIT-v1.2.2.md) · [Riconoscimenti WSJT-X e JS8Call](licenses/wsjtx-js8call-acknowledgements.txt)
 
 Console autonoma open source per Icom IC-7300 e Raspberry Pi Zero 2 W / Raspberry Pi 3, con controllo radio via CI-V USB, audio digitale, FT8 RX/TX, CW, RBN, SSTV, FT4, WSPR, MSK144 e supporto transverter. Interfaccia touch locale e pannello web per PC, tablet e smartphone.
+
+## V1.2.2 · CW, spot RBN e aggiornamenti via web
+
+- **Continua a leggere il QSO mentre sintonizzi.** Cambia il VFO o seleziona un picco audio. In CW singolo e nello Skimmer restano il testo già decodificato e le schede QRZ. **CLR** in CW RX pulisce tutti i canali senza spostare i marcatori. [Come funziona](docs/CW-QRZ-XML.md)
+- **Più spot sullo schermo.** Le righe RBN sono più compatte sul web. Lo Spotpear da 10 pollici mostra fino a 7 spot accanto allo spettro e 10 a schermo intero, anche con il globo aperto. [Pannello e comandi](docs/RBN.md)
+- **Aggiorna anche un Raspberry senza display.** Dopo l’installazione della V1.2.2 puoi verificare, scaricare e autorizzare i prossimi aggiornamenti dal browser. Controlla il certificato HTTPS prima di inserire la password locale. Le release pubbliche si scaricano senza token GitHub.
+
+**Se parti dalla V1.2.0 o da una versione precedente**, conferma ancora una volta sul Raspberry oppure usa SSH. La versione di prova V1.2.1 consente già la conferma web. [Aggiornamento e ripristino](docs/AGGIORNAMENTI.md)
+
+![Spotpear con sette spot RBN e pulsante CLR, dati simulati](docs/screenshots/rbn-compact-122-it.png)
+
+*Esempio generato con la V1.2.2 e dati simulati.*
 
 ## V1.2.0 · Rapporti RBN e mappamondo interattivo
 
@@ -57,7 +70,7 @@ Apri **Mappamondo** e trascina il globo per ruotarlo. Per lo zoom da **1× a 8×
 - **RBN e DX Cluster** sul web e sul touch da 10 pollici. Con **⇄** scambi il pannello e lo spettro audio. **Full** apre la vista a tutto schermo e la **X** in alto a destra ripristina la disposizione precedente.
 - **Menu bande dell’IC-7300**. Il controller interrompe le richieste dello spettro RF quando chiudi il panorama. Per usare il menu MHz della radio, torna allo spettro audio sul touch e chiudi il panorama in tutte le schede web.
 
-Dopo il riavvio aggiorna il browser con **Ctrl+F5**. L’[installer V1.2.0](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.0/IC-7300_DYE_Controller.run) è disponibile solo nelle Release GitHub.
+Dopo il riavvio aggiorna il browser con **Ctrl+F5**. L’[installer V1.2.2](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.2/IC-7300_DYE_Controller.run) è disponibile solo nelle Release GitHub.
 
 <a href="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg"><img src="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg" alt="Foto reale del prototipo DYE Controller con IC-7300, decoder CW e RBN" width="520"></a>
 

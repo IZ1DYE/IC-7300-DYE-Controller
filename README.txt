@@ -1,5 +1,27 @@
-IC-7300 DYE Controller - installer V1.2.0
+IC-7300 DYE Controller - installer V1.2.2
+Da questa versione gli aggiornamenti successivi si possono installare
+dal browser tramite Aggiornamenti > Verifica > Scarica > Installa via web.
+Verificare il certificato HTTPS prima di inserire la password locale
+di ic7300. Attendere la conferma della versione dopo il riavvio dei servizi.
+Per il primo passaggio dalla V1.2.0 o precedenti usare la conferma
+locale o SSH. La V1.2.1 di prova supporta già la conferma via web.
 Raspberry Pi OS 13 Trixie 32-bit/armhf per Raspberry Pi 3 e Zero 2 W.
+
+CW RX e Skimmer conservano il testo e le schede QRZ durante le
+correzioni di frequenza. CLR cancella le ricezioni CW di tutti i
+canali senza spostare VFO o marker. Lo storico CW risiede in memoria.
+La lista RBN è più compatta sul web. Lo Spotpear mostra 7 spot
+nel riquadro e 10 nella vista Full, anche accanto al mappamondo.
+
+English - V1.2.2
+CW RX retains decoded text and QRZ cards while tuning. CLR clears all
+CW channels without moving the VFO or markers. The 10-inch Spotpear
+shows 7 RBN rows in the panel and 10 in Full, including the globe view.
+From V1.2.0 or earlier, approve once on the Pi or use SSH. With
+V1.2.2 installed you can approve future updates in the web browser.
+Check the HTTPS certificate before entering the local password.
+See docs/UPDATES.md and docs/INSTALLATION.md in the GitHub project.
+
 RBN in CW sul web e sul touch Spotpear da 10 pollici
 Apri RBN per raccogliere i rapporti. Seleziona un nominativo per il
 dettaglio e Chi mi riceve? per lo storico della tua stazione (24 ore).
