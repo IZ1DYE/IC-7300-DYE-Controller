@@ -16,9 +16,20 @@ done
 if [ "$(id -u)" -ne 0 ]; then
     echo "Avvia il file con sudo." >&2; exit 1
 fi
+prepare_deepcw() {
+    # The installer directory is private to root. Pass only the helper on stdin.
+    # Optional runtime failures must leave the conventional decoder available.
+    if ! (cd / && timeout -k 5s 120s runuser -u "$app_user" -- /usr/bin/env -i \
+            HOME="$app_home" PATH=/usr/bin:/bin LANG=C.UTF-8 /usr/bin/python3 -I -B -) \
+            < "$here/app/ic7300_deepcw_runtime.py"; then
+        echo "AI CW opzionale non disponibile. CW standard attivo. Riprova con AI CW ON. / Standard CW active. Retry with AI CW ON." >&2
+    fi
+}
 if [ -n "$update_action" ]; then
     if [ "$update_action" = --update ]; then
-        exec python3 "$here/system/ic7300-update-files" --update "$here"
+        python3 "$here/system/ic7300-update-files" --update "$here"
+        prepare_deepcw
+        exit 0
     fi
     exec python3 "$here/system/ic7300-update-files" --rollback
 fi
@@ -39,11 +50,11 @@ try:
     with urllib.request.urlopen("http://127.0.0.1:8080/state",timeout=4) as response:
         s=json.load(response)
     assert s.get("transmitting") is False
-    assert not any(s.get(k) for k in ("ft8TxBusy","mskTxBusy","js8TxBusy","swrScanRunning","antennaMeasuring","antennaComparing"))
+    assert not any(s.get(k) for k in ("ft8TxBusy","mskTxBusy","js8TxBusy","swrScanRunning","antennaMeasuring","antennaComparing","marineRx"))
 except Exception:
     raise SystemExit(1)
 PY
-    then echo "Interrompi eventuali sequenze TX e riprova in RX." >&2; exit 1; fi
+    then echo "Interrompi MARINE RX o eventuali sequenze TX e riprova in RX." >&2; exit 1; fi
 fi
 echo "Installazione dipendenze Raspberry Pi OS…"
 export DEBIAN_FRONTEND=noninteractive
@@ -66,6 +77,7 @@ group=$(id -gn "$app_user")
 config="$app_home/.config/ic7300-web"
 install -d -m 755 -o "$app_user" -g "$group" "$app_home/.local/bin" "$app_home/.local/lib/ic7300-js8"
 install -d -m 700 -o "$app_user" -g "$group" "$config" "$config/wifi-profiles" "$app_home/sstv-images"
+prepare_deepcw
 backup="/var/backups/IC-7300_DYE_Controller/$(date -u +%Y%m%d-%H%M%SZ)"
 install -d -m 700 "$backup"
 save_existing() {

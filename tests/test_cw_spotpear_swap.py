@@ -293,6 +293,34 @@ class SwipeTests(unittest.TestCase):
         self.assertGreaterEqual(sum(n for n, rgb in self.image.convert("RGB").getcolors(1024*600)
                                     if rgb == color),21*14)
 
+    def test_ai_cw_both_layouts_and_commands(self):
+        toggle = self.native["toggle_cw_ai"]
+        for skim in (False, True):
+            for swapped in (False, True):
+                for enabled in (False, True):
+                    self.s.update(cwAi=enabled, cwSkimmer=skim, cwSkimmerRows=[
+                        dict(channel=1, hz=550, wpm=20, contacts=self.contacts,
+                             transcript="TEST", cwAiActive=enabled)])
+                    self.p.swap_cw = swapped
+                    self.show()
+                    buttons = [a for a,t in self.p.regions if t == self.native["CW_AI_BUTTON"]]
+                    self.assertEqual(len(buttons), 1)
+                    l,t,r,b = buttons[0]
+                    for point in ((l+2,t+2), (r-2,b-2), ((l+r)//2,(t+b)//2)):
+                        self.assertFalse(self.p.handle_overlay(*point,self.s))
+                        mapped = self.p.point(*point)
+                        self.assertTrue(self.native["inside"](self.native["CW_AI_BUTTON"],*mapped))
+                        for other in ("CW_CLEAR_BUTTON","CW_AUTO_BUTTON","CW_SKIMMER_BUTTON",
+                                      "CW_PITCH_BUTTON","CW_SIDE_BUTTON","CW_SPECTRUM"):
+                            self.assertFalse(self.native["inside"](self.native[other],*mapped))
+                    with patch.dict(toggle.__globals__,post=unittest.mock.Mock()) as g:
+                        toggle(self.s)
+                        g["post"].assert_called_once_with("/cw-ai", {"enabled": not enabled})
+        with patch.dict(toggle.__globals__,post=unittest.mock.Mock()) as g:
+            toggle(dict(mode="CW",transmitting=True))
+            toggle(dict(mode="USB",transmitting=False))
+            g["post"].assert_not_called()
+
     def test_clear_button_and_qrz_overlay(self):
         for skim in (False, True):
             self.s.update(cwSkimmer=skim, cwSkimmerRows=[dict(channel=1, hz=550, wpm=20,

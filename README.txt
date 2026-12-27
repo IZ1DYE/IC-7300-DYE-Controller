@@ -1,5 +1,20 @@
-IC-7300 DYE Controller - installer V1.2.2
-Da questa versione gli aggiornamenti successivi si possono installare
+IC-7300 DYE Controller - installer V1.3.0
+AI CW usa DeepCW Narrow in locale in CW singolo e nello Skimmer.
+Con AFC attivo scegli il picco audio senza spostare il VFO.
+Installazione e aggiornamento cercano ONNX Runtime. Se manca, provano a
+scaricare circa 11 MB da Debian e a verificarli. In caso di errore il CW
+classico resta disponibile. Riconnetti Internet e premi AI CW per riprovare.
+
+Sul VFO web punta una cifra e gira la rotellina. In 3.557.00 il primo
+zero dopo il secondo punto vale 100 Hz a scatto, il secondo 10 Hz.
+I pulsanti + e - continuano a usare il Passo selezionato.
+
+Modo > MARINE RX apre NAVTEX, DSC e WXFAX sul web e sul touch.
+Usa Stop per ripristinare il VFO prima di aggiornare o cambiare funzione.
+La X chiude solo la vista. Salva la carta WXFAX prima del riavvio.
+Solo per ascolto sperimentale. Non usare per la sicurezza in mare.
+
+Dalla V1.2.2 gli aggiornamenti successivi si possono installare
 dal browser tramite Aggiornamenti > Verifica > Scarica > Installa via web.
 Verificare il certificato HTTPS prima di inserire la password locale
 di ic7300. Attendere la conferma della versione dopo il riavvio dei servizi.
@@ -13,7 +28,18 @@ canali senza spostare VFO o marker. Lo storico CW risiede in memoria.
 La lista RBN è più compatta sul web. Lo Spotpear mostra 7 spot
 nel riquadro e 10 nella vista Full, anche accanto al mappamondo.
 
-English - V1.2.2
+English - V1.3.0
+AI CW runs DeepCW Narrow locally in single-channel CW and Skimmer.
+With AFC enabled, pick the audio peak without retuning the VFO.
+Setup and upgrades check ONNX Runtime and can download and verify
+about 11 MB from Debian if needed. If the optional download fails,
+standard CW stays available. Reconnect and press AI CW to retry.
+
+Open Mode > MARINE RX for NAVTEX, DSC and WXFAX on web and touch.
+Press Stop to restore the VFO before updating or switching tasks.
+X only closes the view. Save the WXFAX chart before restarting.
+Experimental reception only. Do not rely on it for maritime safety.
+
 CW RX retains decoded text and QRZ cards while tuning. CLR clears all
 CW channels without moving the VFO or markers. The 10-inch Spotpear
 shows 7 RBN rows in the panel and 10 in Full, including the globe view.

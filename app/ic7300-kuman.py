@@ -87,6 +87,7 @@ CW_AUTO_BUTTON = (269, 237, 377, 257)
 CW_PITCH_BUTTON = (265, 256, 377, 276)
 CW_SKIMMER_BUTTON = (378, 260, 458, 276)
 CW_CLEAR_BUTTON = (199, 256, 258, 272)
+CW_AI_BUTTON = (99, 256, 194, 273)
 CW_SKIMMER_COLORS = ('#4cf19a', '#69baff', '#f8ca64', '#f58fd4')
 RTTY_PRESET_BUTTON = (318, 237, 458, 257)
 RTTY_AFC_BUTTON = (254, 237, 311, 257)
@@ -216,6 +217,11 @@ def post(path, payload, timeout=4):
         return json.load(response)
 
 
+def toggle_cw_ai(state):
+    if state.get("mode") in ("CW", "CWR") and (state.get("cwAi") or state.get("transmitting") is False):
+        post("/cw-ai", {"enabled": not bool(state.get("cwAi"))})
+
+
 def step_vfo(delta, state):
     size = min(abs(delta), 100000)
     if abs(delta) <= 2000000:
@@ -297,10 +303,12 @@ def boot_language_screen():
     return image
 
 
+MARINE_MODES = ("NAVTEX", "DSC", "WXFAX")
 MODE_GROUPS = (
     ("Voce", (("SSB auto", "SSB"), ("USB", "USB"), ("LSB", "LSB"), ("AM", "AM"), ("FM", "FM"))),
     ("CW e RTTY", (("CW", "CW"), ("CW-R", "CWR"), ("RTTY", "RTTY"), ("RTTY-R", "RTTYR"))),
     ("Decoder digitali", (("FT8", "FT8"), ("FT4", "FT4"), ("WSPR", "WSPR"), ("SSTV", "SSTV"), ("MSK144", "MSK144"), ("JS8Call", "JS8"), ("APRS", "APRS"), ("RPR", "RPR"))),
+    ("MARINE RX", tuple((mode, mode) for mode in MARINE_MODES)),
 )
 
 
@@ -542,13 +550,24 @@ def menu_items(menu, digital):
             for label, normal, digital in BANDS] + extra
 
 
+def mode_rows():
+    """Both displays route a tap through the same 480x320 hit rectangles."""
+    for row, (title, modes) in enumerate(MODE_GROUPS):
+        step = 452 // len(modes)
+        y = 68 + row*60
+        cells = []
+        for col, (caption, mode) in enumerate(modes):
+            x = 14 + col*step
+            # A decoder selection opens a view. Tuning is a separate action.
+            path = None if mode in MARINE_MODES else "/mode"
+            cells.append(((x, y, x+step-5, y+39), (caption, path, {"mode": mode})))
+        yield title, cells
+
+
 def menu_grid(menu, digital):
     if menu == "Modo":
-        for row, (_, modes) in enumerate(MODE_GROUPS):
-            step = 452 // len(modes)
-            for col, (caption, mode) in enumerate(modes):
-                x, y = 14 + col*step, 71 + row*75
-                yield (x, y, x+step-6, y+41), (caption, "/mode", {"mode": mode})
+        for _, cells in mode_rows():
+            yield from cells
         return
     for index, item in enumerate(menu_items(menu, digital)):
         x = 14 + (index % 4) * 114
@@ -556,18 +575,23 @@ def menu_grid(menu, digital):
         yield (x, y, x+108, y+50), item
 
 
-def menu_screen(menu, digital, status):
+def menu_screen(menu, digital, status, marine_mode=None):
     image = Image.new("RGB", SIZE, PALETTE[0])
     out = ImageDraw.Draw(image)
     title = "RTTY" if digital in RTTY_MODES else digital
     page_header(out, f"Selezione banda {title}" if menu == "Banda" and title else menu)
     button(out, MENU_CLOSE, "Chiudi")
     if menu == "Modo":
-        for row, (title, _) in enumerate(MODE_GROUPS):
-            out.text((14, 53 + row*75), tr(title), font=SMALL, fill=PALETTE[4])
+        for title, cells in mode_rows():
+            out.text((14, cells[0][0][1]-17), tr(title), font=SMALL, fill=PALETTE[4])
     for rect, (caption, path, payload) in menu_grid(menu, digital):
         detail = display_mhz(payload["hz"]) if menu == "Banda" and digital and path == "/tune" else None
-        button(out, rect, caption, detail)
+        if menu == "Modo" and CONTROL_FONT.getlength(tr(caption)) > rect[2]-rect[0]-8:
+            button(out, rect, "")
+            out.text(((rect[0]+rect[2])/2, (rect[1]+rect[3])/2), tr(caption),
+                     font=SMALL, fill=PALETTE[3], anchor="mm")
+        else:
+            button(out, rect, caption, detail, pressed=menu=="Modo" and caption==marine_mode)
     if status:
         out.text((16, 297), fit_text(status, SMALL, 448), font=SMALL, fill=WARNING)
     return image
@@ -1586,6 +1610,14 @@ def center_cw(state, tone):
         return "Centratura CW solo in RX, fuori TRV", False
     if tone is None:
         return "Nessun tono CW netto tra 350 e 1100 Hz", False
+    if state.get("cwAfc"):
+        if state.get("transmitting") is not False or not state.get("hz"):
+            return "AFC in pausa", False
+        try:
+            result = post("/cw-afc-tone", {"hz": tone, "vfo": state["hz"]})
+            return result.get("message", ""), True
+        except (OSError, ValueError):
+            return tr("Comando non completato"), False
     pitch = state.get("cwPitchHz", 600)
     if abs(tone - pitch) <= 3:
         return f"Tono già centrato a {pitch} Hz", False
@@ -1603,7 +1635,7 @@ def center_cw(state, tone):
         return tr("Comando non completato"), False
 
 
-def update_waterfall(pcm, waterfall, *, cw=False, gain=None, pitch=600):
+def update_waterfall(pcm, waterfall, *, cw=False, gain=None, pitch=600, held=False):
     samples = np.frombuffer(pcm, dtype="<i2")
     power = 20 * np.log10(np.maximum(1, np.abs(np.fft.rfft(samples * WINDOW))))[:513]
     floor = np.median(power)
@@ -1623,9 +1655,11 @@ def update_waterfall(pcm, waterfall, *, cw=False, gain=None, pitch=600):
     colors = np.stack((signal**2 * 245, signal**1.25 * 220, 22 + signal * 152), axis=-1)
     if cw:
         nearby = np.flatnonzero(abs(bins - pitch) <= 100)
-        peak_bin = nearby[np.argmax(power[nearby])]
+        candidates = nearby[abs(bins[nearby] - pitch) <= 10] if held else nearby
+        peak_bin = candidates[np.argmax(power[candidates])]
         neighbors = nearby[abs(bins[nearby] - bins[peak_bin]) >= 30]
-        if len(neighbors) and power[peak_bin] - np.median(power[neighbors]) >= 7:
+        if (len(neighbors) and power[peak_bin] > max(power[peak_bin-1], power[peak_bin+1])
+                and power[peak_bin] - np.median(power[neighbors]) >= 7):
             mark = (FREQUENCY_BINS == peak_bin) & (signal >= .12)
             colors[mark] = (255, 195, 55)
     waterfall.paste(Image.fromarray(colors.astype(np.uint8)[None, :, :], "RGB"), (0, 0))
@@ -2430,7 +2464,8 @@ def draw(state, waterfall, signal, elapsed, waterfall_visible=True, cq_only=Fals
     button(out,MINILOG_GLOBAL,"Mini-log")
     button(out,UPDATES_OPEN,"↑",pressed=bool(state.get("updateAvailable")))
     out.text((464, 10), utc + " UTC" if utc else "— UTC", font=SMALL, fill=muted, anchor="rm")
-    button(out, MODE_BUTTON, "RTTY-R" if mode == "RTTYR" else mode, pressed=True)
+    mode_label = (state.get("marineRx") or {}).get("mode") or ("RTTY-R" if mode == "RTTYR" else mode)
+    button(out, MODE_BUTTON, mode_label, pressed=True)
     button(out, FILTER_BUTTON, f"FIL{state.get('filter') or '—'}" + (f" · {width} Hz" if width else ""))
     button(out, BAND_BUTTON, "Banda")
     button(out, WIFI_BUTTON, "Wi-Fi")
@@ -2623,6 +2658,10 @@ def draw(state, waterfall, signal, elapsed, waterfall_visible=True, cq_only=Fals
             button(out, CW_SIDE_BUTTON, "CW" if mode == "CWR" else "CW-R")
         button(out, CW_SKIMMER_BUTTON, "Skimmer", pressed=bool(state.get("cwSkimmer")))
         button(out, CW_CLEAR_BUTTON, "CLR")
+        ai = bool(state.get("cwAi"))
+        ai_label = {"preparing": "AI CW …", "error": "AI CW ERR"}.get(
+            state.get("cwAiStatus"), "AI CW ON" if ai else "AI CW OFF")
+        button(out, CW_AI_BUTTON, ai_label, pressed=ai)
         if state.get("cwSkimmer"):
             rows = state.get("cwSkimmerRows", []) + state.get("cwSkimmerHeld", [])
             skimmer_font = ImageFont.truetype(FONT, 10)
@@ -2635,7 +2674,7 @@ def draw(state, waterfall, signal, elapsed, waterfall_visible=True, cq_only=Fals
             if not rows:
                 out.text((20, 279), "CW Skimmer · RX…", font=SMALL, fill=muted)
             return image
-        out.text((20, 260), fit_text(f"{'CW-R' if mode == 'CWR' else 'CW'} RX · {state.get('cwSide') or '—'} · {speed or '—'} WPM", SMALL, 175), font=SMALL, fill=mint)
+        out.text((18, 258), fit_text(f"{'CW-R' if mode == 'CWR' else 'CW'} · {speed or '—'} WPM", SMALL, 78), font=SMALL, fill=mint)
         calls = " ".join(state.get("cwRecognizedCalls", []))
         if calls:
             out.text((20, 276), fit_text(calls, SMALL, 440), font=SMALL, fill=mint)
@@ -2690,6 +2729,10 @@ def main(framebuffer=None, display_transform=None, presenter=None):
     sstv_gallery = None
     msk_screen = None
     radio_tools_screen = None
+    marine_screen = None
+    marine_revision = None
+    marine_follow = False
+    page = None
     ft8_auto_screen = None
     display_off = False
     mini_log = None
@@ -2731,6 +2774,19 @@ def main(framebuffer=None, display_transform=None, presenter=None):
             try:
                 if now >= next_state:
                     state = json.loads(fetch("/state")[0])
+                    # Mirror a new RX session when the dashboard is idle. Leave
+                    # editors and explicit local screen selections alone.
+                    if marine_revision != state.get("marineRevision"):
+                        marine_revision = state.get("marineRevision")
+                        if (state.get("marineRx") and page=="main" and marine_screen is None
+                                and not (presenter and (presenter.qrz_settings or presenter.qrz_open
+                                                        or presenter.full_panel or presenter.tuner_open))):
+                            from ic7300_marine_touch import MarineScreen
+                            marine_screen = MarineScreen(fetch,post,presenter is not None,current_language())
+                            marine_follow = True
+                        elif not state.get("marineRx") and marine_follow:
+                            marine_screen = None
+                            marine_follow = False
                     if update_process is None and state.get("controllerVersion", VERSION) != VERSION:
                         result = web_job()
                         if result.get("phase") == "done" and result.get("version") == "v" + state["controllerVersion"]:
@@ -2823,6 +2879,13 @@ def main(framebuffer=None, display_transform=None, presenter=None):
                                     next_state = 0
                                 except (OSError, ValueError):
                                     pass
+                                continue
+                            if marine_screen is not None:
+                                start = np.array([*touch.origin,1]) @ transform if touch.origin else None
+                                if not marine_screen.tap(x,y,start):
+                                    marine_screen = None
+                                    marine_follow = False
+                                next_state = 0
                                 continue
                             if presenter is not None:
                                 # Touch retains the first sample until the next press. Keep the
@@ -3220,7 +3283,14 @@ def main(framebuffer=None, display_transform=None, presenter=None):
                                         if not inside(rect, x, y):
                                             continue
                                         last_step = time.monotonic()
-                                        if path is None:
+                                        if menu == "Modo" and path is None:
+                                            from ic7300_marine_touch import MarineScreen
+                                            marine_screen = MarineScreen(fetch, post, presenter is not None,
+                                                                         current_language(), entry_mode=payload["mode"])
+                                            marine_follow = False
+                                            menu = None
+                                            menu_status = ""
+                                        elif path is None:
                                             menu = caption
                                             frequency_entry = ""
                                             menu_status = ""
@@ -3264,6 +3334,14 @@ def main(framebuffer=None, display_transform=None, presenter=None):
                                 next_state = 0
                                 continue
                             if state.get("mode") in ("CW", "CWR"):
+                                if inside(CW_AI_BUTTON, x, y):
+                                    try:
+                                        toggle_cw_ai(state)
+                                        next_state = 0
+                                        cw_center_notice = skimmer_error = ""
+                                    except (OSError, ValueError):
+                                        cw_center_notice = skimmer_error = tr("Comando non completato")
+                                    continue
                                 if inside(CW_CLEAR_BUTTON, x, y):
                                     try:
                                         post("/cw-clear", {})
@@ -3315,16 +3393,13 @@ def main(framebuffer=None, display_transform=None, presenter=None):
                                     menu, menu_status = "Tono CW", ""
                                     cw_center_notice = ""
                                     continue
-                                auto_cw = inside(CW_AUTO_BUTTON, x, y)
-                                if auto_cw:
+                                if inside(CW_AUTO_BUTTON, x, y):
                                     try:post("/cw-afc",{"enabled":not bool(state.get("cwAfc"))});next_state=0
                                     except (OSError,ValueError):cw_center_notice="AFC non disponibile"
                                     continue
                                 if state.get("hz") and inside(CW_SPECTRUM, x, y):
                                     left, _, right, _ = CW_SPECTRUM
                                     tone = round((x-left)*3000/(right-left))
-                                    if auto_cw:
-                                        tone = cw_peak_hz(cw_pcm) if cw_pcm is not None and time.monotonic()-cw_pcm_at < .6 else None
                                     cw_center_notice, tuned = center_cw(state, tone)
                                     if tuned:
                                         cw_pcm = None
@@ -3429,7 +3504,7 @@ def main(framebuffer=None, display_transform=None, presenter=None):
                                 state.update(hz=result["hz"], rfHz=result.get("rfHz"))
                                 next_state = 0
                                 print(f"VFO {state['hz']} Hz · passo {delta:+d} Hz · touch {x:.0f},{y:.0f}", flush=True)
-                    if touch.pressed and not track_swipe and not display_off:
+                    if marine_screen is None and touch.pressed and not track_swipe and not display_off:
                         rbn_gesture(presenter,touch,transform)
                     if globe_view is not None and touch.pressed and touch.origin and transform is not None:
                         sx, sy = np.array([*touch.origin, 1]) @ transform
@@ -3441,7 +3516,7 @@ def main(framebuffer=None, display_transform=None, presenter=None):
                         if dragged is not None:
                             globe_drag_from = globe_drag_from or globe_view
                             globe_view = dragged
-                if globe_view is None and dx_screen is None:
+                if marine_screen is None and globe_view is None and dx_screen is None:
                     pcm, headers = fetch("/spectrum-pcm")
                     current = headers.get("X-PCM-Sequence")
                     elapsed = float(headers.get("X-FT8-Elapsed", "0"))
@@ -3450,8 +3525,10 @@ def main(framebuffer=None, display_transform=None, presenter=None):
                         state.update(ft8SystemUtc=clock, ft8CaptureSlot=slot, ft8ClockOffset=offset,
                                      ft8Preview=json.loads(headers.get("X-FT8-Preview", "[]")))
                     if len(pcm) == 4096 and current != sequence:
+                        held = state.get("cwAfc") and not state.get("cwSkimmer") and state.get("cwAfcDecodeHz")
                         signal = update_waterfall(pcm, waterfall, cw=state.get("mode") in ("CW", "CWR"),
-                                                  gain=plot_gain, pitch=(state.get("cwAfcDecodeHz") if state.get("cwAfc") else None) or state.get("cwPitchHz", 600))
+                                                  gain=plot_gain, pitch=held or state.get("cwPitchHz", 600),
+                                                  held=bool(held))
                         sequence = current
                         cw_pcm, cw_pcm_at = pcm, time.monotonic()
             except (OSError, ValueError):
@@ -3462,6 +3539,9 @@ def main(framebuffer=None, display_transform=None, presenter=None):
             elif now < boot_until:
                 page = "language"
                 image = boot_language_screen()
+            elif marine_screen is not None:
+                page = "marine"
+                image = marine_screen.draw()
             elif wifi is not None:
                 page = "wifi"
                 image = wifi.draw()
@@ -3502,7 +3582,7 @@ def main(framebuffer=None, display_transform=None, presenter=None):
                 image = frequency_screen(menu, frequency_entry, menu_status)
             elif menu:
                 page = menu
-                image = menu_screen(menu, band_mode(state), menu_status)
+                image = menu_screen(menu, band_mode(state), menu_status, (state.get("marineRx") or {}).get("mode"))
             elif globe_view is not None:
                 page = "globe"
                 if globe_slot != state.get("slot"):
@@ -3525,7 +3605,7 @@ def main(framebuffer=None, display_transform=None, presenter=None):
                 time.sleep(.035)
                 continue
             last_globe_frame = image if page == "globe" else None
-            if presenter is not None:
+            if presenter is not None and page != "marine":
                 state["plotLevel"] = plot_gain
                 image = presenter.render(page, image, state, waterfall, signal, elapsed, waterfall_visible,
                                          ft8_cq_only, ft8_snapshot, ft8_page, ft8_notice, menu_status,

@@ -74,7 +74,7 @@ def great_circle(origin, destination):
     return tuple(path)
 
 
-def globe(origin, spots, latitude, longitude, selection=None, show_links=False, paths=()):
+def globe(origin, spots, latitude, longitude, selection=None, show_links=False, paths=(), *, outlines=COAST):
     """Return coordinates normalized to the unit disc, with far-side clipping."""
     lat0, lon0 = map(math.radians, (latitude, longitude))
     sine, cosine = math.sin(lat0), math.cos(lat0)
@@ -141,8 +141,8 @@ def globe(origin, spots, latitude, longitude, selection=None, show_links=False, 
     for lon in range(-180, 180, 30):
         grid.extend(lines([(lat, lon) for lat in range(-90, 91, 5)]))
 
-    land = [ring for outline in COAST if outline[0] == outline[-1] and (ring := land_ring(outline))]
-    coast = [segment for outline in COAST for segment in lines([(lat, lon) for lon, lat in outline])]
+    land = [ring for outline in outlines if outline[0] == outline[-1] and (ring := land_ring(outline))]
+    coast = [segment for outline in outlines for segment in lines([(lat, lon) for lon, lat in outline])]
     visible = []
     for index, spot in enumerate(spots):
         x, y, depth = project(*spot["coords"])

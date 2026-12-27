@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 import ic7300_eqsl
+import ic7300_marine
+import ic7300_deepcw
+import ic7300_cw_afc
 import ic7300_qrz_xml
 import ic7300_marconi
 import ic7300_eqsl_inbox
@@ -107,10 +110,16 @@ dialog{max-width:min(420px,90vw);border:1px solid #3c6175;border-radius:8px;back
 dialog::backdrop{background:#0009}.band-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.45rem;margin:1rem 0}
 .band-grid button{cursor:pointer;background:#243744;color:#edf4fa}.band-grid button:hover{background:#315772}
 .band-grid button small{display:block;color:#a8d7e9;font-size:.7rem;white-space:nowrap;margin-top:.25rem}
-.mode-group{min-width:0;margin:1rem 0;padding:0;border:0}
+#modes{box-sizing:border-box;width:min(28rem,94vw);max-width:94vw;max-height:94dvh;padding:1rem;overflow-y:auto}
+#modes h2{margin:0}
+#modes .band-grid button{min-width:0;min-height:42px;padding:.4rem .15rem;font-size:.95rem}
+#modes .marine-modes legend{color:var(--cyan)}
+#modes .marine-modes button[aria-pressed=true],.radio-indicators #mode.marine-active{background:#166abb;border-color:#64b7ff}
+.mode-group{min-width:0;margin:.8rem 0;padding:0;border:0}
 .mode-group legend{padding:0;color:var(--muted);font-size:.85rem}
-.mode-group .band-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin:.45rem 0 0}
-.mode-group:first-of-type .band-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mode-group .band-grid{grid-template-columns:repeat(4,minmax(0,1fr));margin:.35rem 0 0}
+.mode-group:first-of-type .band-grid,.marine-modes .band-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:365px){#modes{padding:.75rem}#modes .band-grid{gap:.3rem}#modes .band-grid button{font-size:.84rem;padding:.3rem .1rem}}
 .vfo-controls{display:flex;align-items:center;gap:.45rem;margin:.5rem 0}select{font:inherit;padding:.45rem;border-radius:6px}
 .rx-controls{display:flex;gap:.45rem;margin:.5rem 0;flex-wrap:wrap}
 .rx-controls button[aria-pressed=true]{background:#205977;border-color:#76c2e8;color:#fff}
@@ -188,7 +197,10 @@ tr.ft8-directed{background:#173651} .ft8-directed-label{white-space:nowrap;color
 #sstv-image{display:block;width:min(100%,480px);height:auto;margin:.5rem auto;background:var(--well);image-rendering:auto}
 #sstv-image[hidden]{display:none}
 #sstv-lock[aria-pressed="true"],#sstv-wait[aria-pressed="true"]{background:#166abb;border-color:#64b7ff;color:white}
-#cw-auto[aria-pressed="true"],#rtty-afc[aria-pressed="true"],#cw-skimmer-toggle[aria-pressed="true"]{background:#166abb;border-color:#64b7ff;color:white}
+#cw-auto[aria-pressed="true"],#rtty-afc[aria-pressed="true"],#cw-skimmer-toggle[aria-pressed="true"],#cw-ai[aria-pressed="true"]{background:#166abb;border-color:#64b7ff;color:white}
+#cw-ai{min-width:6.4em;white-space:nowrap}
+#cw-ai-status{color:var(--cyan);font-size:.8rem;margin:0 0 .45rem}
+#cw-ai-status[data-error]{color:#ffcb83}
 #ft8-tone-preview{position:absolute;inset-block:0;width:1.67%;border:1px dashed #6de5ff;background:#6de5ff25;pointer-events:none}
 #ft8-tone-preview[hidden]{display:none}
 #ft8-rx-marker{position:absolute;inset-block:0;width:2px;transform:translateX(-50%);background:#4cf19a;pointer-events:none}
@@ -348,6 +360,9 @@ button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focu
 .vfo-readout .radio-indicators button{background:#20384b;border-color:#476477}
 .vfo-readout .frequency-line{background:transparent;padding:0}
 .vfo-heading{display:flex;justify-content:space-between;align-items:center;width:100%}
+#vfo-wheel{color:var(--cyan);font:700 .85rem ui-monospace,monospace;white-space:nowrap}
+#vfo [data-vfo-step]{display:inline-block;letter-spacing:normal;line-height:1.04}
+#vfo:not([data-tx]) [data-vfo-step]:hover{color:white;background:#166abb;border-radius:.08em;box-shadow:inset 0 -.045em var(--cyan)}
 #vfo-rxtx{color:#84eed5;font-weight:700}
 #vfo-rxtx[data-tx]{color:#ff7580}
 .radio-indicators #antenna-menu-open[data-state=on]{background:#184e7b;border-color:#65aaff}
@@ -484,7 +499,7 @@ button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focu
 <option value="de">Deutsch</option><option value="es">Español</option></select></div><time id="utc"></time></div><nav class="title-nav" aria-label="Funzioni controller"><button id="radio-tools-open" type="button">VFO / MEM / SWR</button><button id="dx-open" type="button">DX Cluster</button><a class="button" href="/mini-log">Mini-log</a><a class="button" id="wifi-panel-link" href="https://127.0.0.1:8443/">Wi-Fi</a><a class="button" id="qrz-panel-link" referrerpolicy="no-referrer">QRZ</a><a class="button" id="updates-open" href="/updates">↑ Aggiornamenti / Updates</a></nav></header>
 <section class="live-panel" aria-label="Pannello ricevitore"><div class="receiver-stack"><div class="radio-card"><div class="radio-display" aria-label="Pannello radio">
 <div class="vfo-readout"><div class="radio-indicators"><span class="caption">Modo</span><button type="button" id="mode" aria-label="Seleziona modo">—</button><span class="caption">Filtro</span><button type="button" id="filter" aria-label="Seleziona filtro">—</button><button type="button" id="band-open">Banda</button><button type="button" id="rbn-open" aria-pressed="false">RBN</button><button type="button" id="antenna-menu-open">TUNER</button><small id="antenna-swr" class="muted"></small></div>
-<div class="frequency-line"><div class="vfo-heading"><span id="vfo-detail">VFO A · MHz</span><span id="vfo-rxtx">RX</span></div><button type="button" class="vfo-button" id="vfo" aria-label="Apri selettore bande">—</button></div>
+<div class="frequency-line"><div class="vfo-heading"><span id="vfo-detail">VFO A · MHz</span><span id="vfo-wheel" aria-hidden="true"></span><span id="vfo-rxtx">RX</span></div><button type="button" class="vfo-button" id="vfo" aria-label="Apri selettore bande">—</button></div>
 <div class="meter"><span id="meter-text">—</span><div class="vfo-meter"><div class="meter-labels" aria-hidden="true"><span>S</span><span>1</span><span>3</span><span>5</span><span>7</span><span>9</span><span>+20</span><span>+40</span><span>+60 dB</span></div><div class="meter-track"><span id="meter-level"></span></div></div></div></div>
 <div class="receiver-controls">
 <div class="vfo-controls"><button type="button" id="vfo-down" aria-label="Diminuisci frequenza">−</button>
@@ -691,8 +706,10 @@ button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focu
 <dt>Potenza impostata</dt><dd id="summary-power">—</dd><dt>CI-V</dt><dd id="summary-civ">—</dd><dt>Orologio controller</dt><dd id="summary-clock">—</dd></dl>
 <div id="cw-display" hidden>
 <div class="ft8-heading"><strong>Messaggio</strong><button id="cw-skimmer-toggle" type="button" hidden aria-pressed="false">CW Skimmer</button>
+<button id="cw-ai" type="button" hidden aria-pressed="false" title="DeepCW Narrow · RX">AI CW OFF</button>
 <button id="cw-clear" type="button" hidden title="Cancella testo e schede QRZ di tutti i canali CW" aria-label="CLR · Cancella testo e schede QRZ di tutti i canali CW">CLR</button><div class="cw-readouts">
 <span id="cw-speed">— WPM</span><span id="decoder-tones">600 Hz</span></div></div>
+<div id="cw-ai-status" role="status" hidden></div>
 <div id="cw-qrz-status" hidden><span></span> · <a referrerpolicy="no-referrer">Configura QRZ</a></div>
 <div id="cw-eqsl-calls" class="cw-contacts"></div><div id="cw-transcript" class="cw-transcript" role="log" tabindex="0" data-waiting></div>
 <div id="cw-skimmer" hidden><div id="cw-skimmer-rows"></div><p id="cw-skimmer-status"></p></div>
@@ -736,7 +753,7 @@ button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focu
 <button type="button" id="frequency-clear">Azzera</button>
 <button type="button" id="frequency-cancel">Annulla</button><button>ENT</button>
 <small id="frequency-error" role="status"></small></form></dialog>
-<dialog id="modes"><h2>Modo</h2>
+<dialog id="modes" aria-labelledby="mode-title"><h2 id="mode-title">Modo</h2>
 <fieldset class="mode-group"><legend>Voce</legend><div class="band-grid">
 <button type="button" data-mode="SSB">SSB auto</button>
 <button type="button" data-mode="USB">USB</button><button type="button" data-mode="LSB">LSB</button>
@@ -747,6 +764,11 @@ button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focu
 </div></fieldset>
 <fieldset class="mode-group"><legend>Decoder digitali</legend><div class="band-grid">
 <button type="button" data-mode="FT8">FT8</button><button type="button" data-mode="FT4">FT4</button><button type="button" data-mode="WSPR">WSPR</button><button type="button" data-mode="SSTV">SSTV</button><button type="button" data-mode="MSK144">MSK144</button><button type="button" data-mode="JS8">JS8Call</button><button type="button" data-mode="APRS">APRS</button><button type="button" data-mode="RPR">RPR</button>
+</div></fieldset>
+<fieldset class="mode-group marine-modes"><legend>MARINE RX</legend><div class="band-grid">
+<button type="button" data-marine="NAVTEX">NAVTEX</button>
+<button type="button" data-marine="DSC">DSC</button>
+<button type="button" data-marine="WXFAX">WXFAX</button>
 </div></fieldset>
 <form method="dialog"><button>Chiudi</button></form></dialog></main>
 <dialog id="filters"><h2>Filtro IF</h2><div class="band-grid">
@@ -921,7 +943,8 @@ rfPower.onchange=async()=>{
  }
 };
 const audioWidth=3000;
-let shown, currentState, radioBusy=false, pendingStep=null;
+let shown, currentState, radioBusy=false;
+const pendingSteps=[];
 let ft8RxHistory=[], ft8RxHistoryKey=null;
 const dxDialog=el('dx-cluster'), dxBand=el('dx-band'), dxMode=el('dx-mode');
 const rbnPanel=el('dx-rbn'), rbnBand=el('rbn-band'), rbnSpeed=el('rbn-speed'), rbnStatus=el('rbn-status');
@@ -1001,7 +1024,7 @@ async function tuneRbn(spot){
    await refresh();
   }else rbnTuneState("error","Sintonia fallita · "+(result.message||"CI-V non confermato"));
  }catch{rbnTuneState("error","Sintonia fallita · RBN non disponibile");}
- finally{radioBusy=false;}
+ finally{radioBusy=false;sendSteps();}
 }
 
 const rnMine=el('rbn-mine'),rnCountry=el('rbn-country'),rnMin=el('rbn-min');
@@ -2310,6 +2333,29 @@ function formatVfo(hz){
  return digits.slice(0,-5)+'.'+digits.slice(-5,-2)+'.'+digits.slice(-2)+
         (hz%10 || el('vfo-step').value==='1' ? hz%10 : '');
 }
+const vfoButton=el('vfo'), vfoStep=el('vfo-step'), wheelHint=el('vfo-wheel');
+function renderVfo(hz){
+ if(hz==null){vfoButton.textContent='—';wheelHint.textContent='';return;}
+ const [mhz,khz,units]=formatVfo(hz).split('.');
+ // Keep the 1 Hz target under the pointer when the last digit rolls through zero.
+ const keepHz=vfoButton.children.length===6 && vfoButton.lastElementChild.matches(':hover');
+ const digits=khz+(keepHz?units.padEnd(3,'0'):units);
+ // Reuse the digit elements across polling and CI-V confirmations.
+ if(vfoButton.children.length!==digits.length){
+  vfoButton.replaceChildren(mhz+'.');
+  for(let i=0;i<digits.length;i++){
+   if(i===3)vfoButton.append('.');
+   const digit=document.createElement('span');
+   digit.dataset.vfoStep=10**(5-i);
+   vfoButton.append(digit);
+  }
+ }
+ if(vfoButton.firstChild.data!==mhz+'.')vfoButton.firstChild.data=mhz+'.';
+ for(let i=0;i<digits.length;i++){
+  const digit=vfoButton.children[i];
+  if(digit.textContent!==digits[i])digit.textContent=digits[i];
+ }
+}
 const rtModal=document.createElement('dialog');
 rtModal.style.cssText='max-width:760px;width:94%;background:#102030;color:#e8f4ff;border:1px solid #5b86a4;border-radius:14px;padding:20px';
 rtModal.innerHTML='<header><h2>VFO A/B · Memorie · SWR</h2><button id="rt-close">Chiudi</button></header><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><b>VFO selezionato / RX</b><h2 id="rt-rx">—</h2></div><div><b>VFO secondario</b><h2 id="rt-tx">—</h2></div></div><button id="rt-a">VFO A</button> <button id="rt-b">VFO B</button> <button id="rt-split">SPLIT</button><p><input id="rt-hz" type="number" step="0.000001" placeholder="MHz"><button id="rt-set">Imposta RX</button> <button id="rt-other">Imposta altro VFO</button></p><h3>Memorie radio</h3><input id="rt-channel" type="number" min="1" max="99" value="1"><input id="rt-name" maxlength="10" placeholder="Nome memoria"><button id="rt-read">Leggi</button> <button id="rt-recall">Richiama</button> <button id="rt-save">Salva VFO</button><p id="rt-memory">—</p><h3 id="rt-swr-title">SWR · SIMULAZIONE</h3><select id="rt-band"></select> <button id="rt-plot">Simula banda</button> <select id="rt-load"><option value="antenna">Antenna</option><option value="dummy">Carico 50 Ω</option></select> <button id="rt-scan">Scansione RF</button> <button id="rt-stop">Annulla RF</button><p id="rt-swr-status"></p><canvas id="rt-chart" width="640" height="180" style="width:100%;background:#091521"></canvas><p id="rt-status"></p>';
@@ -2495,11 +2541,28 @@ async function refresh(){
   el('cw-display').hidden=!cw&&!rtty;
   cwQrzStatus(s,cw);
   el('cw-skimmer-toggle').hidden=!cw;
+  const ai=el('cw-ai'), aiStatus=el('cw-ai-status');
+  ai.hidden=!cw;
+  ai.disabled=!s.cwAi&&s.transmitting!==false;
+  ai.textContent=s.cwAi?'AI CW ON':'AI CW OFF';
+  ai.setAttribute('aria-pressed',String(!!s.cwAi));
+  const aiError=s.cwAiStatus==='error', it=uiLocale==='it';
+  aiStatus.hidden=!cw||(!s.cwAi&&!aiError);
+  aiStatus.toggleAttribute('data-error',aiError);
+  const aiLanes=s.cwSkimmer?(s.cwSkimmerRows||[]).filter(r=>r.cwAiActive).map(r=>'CW'+r.channel):s.cwAiActive?['RX']:[];
+  const aiInfo=aiError?(it?'CW standard · premi AI CW per riprovare':'Standard CW · press AI CW to retry'):
+   s.cwAiStatus==='preparing'?(it?'Preparazione AI · CW standard attivo':'Preparing AI · standard CW active'):
+   s.cwAiStatus==='paused'?(it?'In pausa':'Paused'):aiLanes.length?aiLanes.join(' + '):(it?'In ascolto…':'Listening…');
+  const aiLine='DeepCW Narrow · '+aiInfo;
+  if(aiStatus.textContent!==aiLine)aiStatus.textContent=aiLine;
   el('cw-clear').hidden=!cw;
   el('cw-clear').disabled=s.transmitting!==false;
   el('cw-skimmer-toggle').setAttribute('aria-pressed',String(!!s.cwSkimmer));
   el('cw-skimmer').hidden=!cw||!s.cwSkimmer;
-  el('cw-standard-hint').hidden=cw&&!!s.cwSkimmer;
+  const standardHint=el('cw-standard-hint');
+  standardHint.hidden=cw&&!!s.cwSkimmer;
+  const hint=t(s.cwAfc?'Seleziona il picco da seguire senza spostare il VFO.':'Clicca sul picco per portarlo sulla linea gialla.');
+  if(standardHint.textContent!==hint)standardHint.textContent=hint;
   el('cw-skimmer-controls').hidden=!cw||!s.cwSkimmer;
   updateSkimmerControls(s);
   el('cw-skimmer-markers').hidden=!cw||!s.cwSkimmer;
@@ -2574,7 +2637,9 @@ async function refresh(){
    if(rtty)marker.style.setProperty('--tone-position',(100*(hz+afcOffset)/audioWidth)+'%');
    marker.hidden=!rtty||hz+afcOffset>audioWidth;
   }
-  el('vfo').textContent=s.hz==null?'—':formatVfo(s.rfHz??s.hz);
+  renderVfo(s.hz==null?null:s.rfHz??s.hz);
+  if(!canStep()){pendingSteps.length=0;wheelHint.textContent='';}
+  else if(!wheelHint.textContent && vfoButton.matches(':hover'))showWheelStep(vfoButton.querySelector(':hover')||vfoButton);
   el('vfo').title=s.hz==null?'':s.hz+' Hz';
   el('vfo').toggleAttribute('data-tx',s.transmitting===true);
   el('vfo').setAttribute('aria-label',s.transmitting?'VFO in trasmissione':'Apri selettore bande');
@@ -2620,7 +2685,10 @@ async function refresh(){
    button.setAttribute('aria-pressed',String(Boolean(value)));
    if(control==='PREAMP')button.textContent=value?'PRE '+value:'PRE';
   }
-  el('mode').textContent=sstv?'SSTV':digital||(s.mode==='PKTUSB'?'USB-D':s.mode==='RTTYR'?'RTTY-R':s.mode||'—');
+  const marineMode=s.marineRx?.mode;
+  el('mode').textContent=marineMode||(sstv?'SSTV':digital||(s.mode==='PKTUSB'?'USB-D':s.mode==='RTTYR'?'RTTY-R':s.mode||'—'));
+  el('mode').classList.toggle('marine-active',!!marineMode);
+  for(const button of el('modes').querySelectorAll('[data-marine]'))button.setAttribute('aria-pressed',String(button.dataset.marine===marineMode));
   el('filter').textContent=s.filter?'FIL'+s.filter+(s.filterHz==null?'':' · '+s.filterHz+' Hz'):s.filterHz==null?'—':s.filterHz+' Hz';
   const iso=s.utc||'';
   el('utc').textContent=iso?iso.slice(0,10).split('-').reverse().join('/')+' · '+iso.slice(11,19)+' UTC':'— UTC';
@@ -2749,16 +2817,17 @@ async function radioCommand(path,data){
   const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
   const result=await response.json();
   // The shared skimmer state drives the tone label, including changes made on the touch panel.
-  el('feedback').textContent=path==='/cw-skimmer-tone'&&response.ok?'':result.message;
+  el('feedback').textContent=['/cw-skimmer-tone','/cw-afc-tone'].includes(path)&&response.ok?'':result.message;
   if(response.ok && result.hz!=null){
    currentState={...currentState,hz:result.hz,rfHz:result.rfHz};
-   el('vfo').textContent=formatVfo(result.rfHz??result.hz);
+   renderVfo(result.rfHz??result.hz);
    el('vfo').title=result.hz+' Hz';
   }
   if(path!=='/step')await refresh();
+  else if(!response.ok)pendingSteps.length=0;
   return response.ok;
- }catch(e){el('feedback').textContent='Comando non completato';return false;}
- finally{radioBusy=false;if(pendingStep)void sendSteps();}
+ }catch(e){pendingSteps.length=0;el('feedback').textContent='Comando non completato';return false;}
+ finally{radioBusy=false;sendSteps();}
 }
 const tune=(hz,usb,trv=null)=>radioCommand('/tune',{hz,usb,trv});
 el('locator-value').oninput=event=>{
@@ -2826,24 +2895,56 @@ el('civ-form').addEventListener('submit',async event=>{
  await radioCommand('/civ',{baud:Number(el('civ-baud').value)});
  el('civ-result').textContent=el('feedback').textContent;
 });
-async function sendSteps(){
- if(radioBusy||!pendingStep)return;
- const step=pendingStep;pendingStep=null;
- if(step.count)await radioCommand('/step',step);
+function canStep(){
+ const s=currentState;
+ return s?.hz!=null && s.transmitting===false && !s.controllerStandby && !s.swrScan?.running
+        && !s.ft8TxBusy && !s.mskTxBusy && !s.js8TxBusy && !s.antennaMeasuring && !s.antennaComparing;
 }
-function step(direction){
- const size=Number(el('vfo-step').value);
- if(!pendingStep||pendingStep.size!==size)pendingStep={size,count:0};
- pendingStep.count=Math.max(-20,Math.min(20,pendingStep.count+direction));
- void sendSteps();
+function sendSteps(){
+ if(radioBusy||!pendingSteps.length)return;
+ if(!canStep()){pendingSteps.length=0;return;}
+ void radioCommand('/step',pendingSteps.shift());
+}
+function step(direction,size=Number(vfoStep.value)){
+ if(!canStep())return;
+ // Merge adjacent notches without losing steps when the pointer changes digit.
+ const last=pendingSteps.at(-1);
+ if(last?.size===size && last.count*direction<0){
+  last.count+=direction;
+  if(!last.count)pendingSteps.pop();
+ }else if(pendingSteps.reduce((n,item)=>n+Math.abs(item.count),0)<20){
+  if(last?.size===size)last.count+=direction;
+  else pendingSteps.push({size,count:direction});
+ }
+ sendSteps();
 }
 el('vfo-up').onclick=()=>step(1);
 el('vfo-down').onclick=()=>step(-1);
-el('vfo').addEventListener('wheel',event=>{event.preventDefault();if(event.deltaY)step(event.deltaY<0?1:-1);},{passive:false});
+vfoStep.onchange=()=>renderVfo(currentState?.rfHz??currentState?.hz);
+// MHz and separators keep the selected step. Only the six fractional places
+// correspond to the existing step sizes supported by the radio endpoint.
+function wheelStep(target){return Number(target.dataset.vfoStep||vfoStep.value);}
+function showWheelStep(target){
+ const size=wheelStep(target);
+ wheelHint.textContent='±'+(size>=1000?size/1000+' kHz':size+' Hz');
+}
+vfoButton.addEventListener('pointerover',event=>{
+ if(event.pointerType!=='touch'&&canStep())showWheelStep(event.target);
+});
+vfoButton.addEventListener('pointerleave',()=>{wheelHint.textContent='';});
+vfoButton.addEventListener('wheel',event=>{
+ if(event.ctrlKey||event.metaKey||!event.deltaY)return;
+ event.preventDefault();
+ step(event.deltaY<0?1:-1,wheelStep(event.target));
+},{passive:false});
 for(const button of document.querySelectorAll('[data-rx]')){
  button.onclick=()=>radioCommand('/rx',{control:button.dataset.rx});
 }
 el('mode').onclick=()=>el('modes').showModal();
+// Open the requested decoder locally. Only Start RX may change the VFO.
+for(const button of el('modes').querySelectorAll('[data-marine]')){
+ button.onclick=()=>{el('modes').close();location.assign('/marine#'+button.dataset.marine)};
+}
 el('filter').onclick=()=>el('filters').showModal();
 for(const button of el('filters').querySelectorAll('[data-filter]')){
  button.onclick=()=>{el('filters').close();radioCommand('/filter',{filter:Number(button.dataset.filter)});};
@@ -3203,6 +3304,10 @@ async function centerCw(tone){
   return;
  }
  if(tone===null){status.textContent=t('Nessun tono CW netto tra 350 e 1100 Hz');return;}
+ if(state.cwAfc){
+  await radioCommand('/cw-afc-tone',{hz:tone,vfo:state.hz});
+  return;
+ }
  const pitch=state.cwPitchHz??600;
  if(Math.abs(tone-pitch)<=3){status.textContent='Tono già centrato a '+pitch+' Hz';return;}
  if(!state.cwSide){status.textContent='Lato CW in attesa di lettura CI-V';return;}
@@ -3222,6 +3327,7 @@ el('cw-pitch').onchange=event=>{cwLevels=null;void radioCommand('/cw-pitch',{hz:
 el('cw-auto').onclick=()=>void radioCommand('/cw-afc',{enabled:!currentState?.cwAfc});
 el('cw-clear').onclick=()=>void radioCommand('/cw-clear',{});
 el('cw-skimmer-toggle').onclick=()=>void radioCommand('/cw-skimmer',{enabled:!currentState?.cwSkimmer});
+el('cw-ai').onclick=()=>void radioCommand('/cw-ai',{enabled:!currentState?.cwAi});
 for(const n of [1,2])el('cw-skimmer-pick'+n).onclick=()=>{skimmerPick=n;updateSkimmerControls(currentState);};
 el('cw-skimmer-auto').onclick=()=>void radioCommand('/cw-skimmer-tone',{channel:0});
 trace.addEventListener('click',event=>{
@@ -3229,7 +3335,7 @@ trace.addEventListener('click',event=>{
  void centerCw(Math.round((event.clientX-bounds.left)/bounds.width*audioWidth));
 });
 falls.addEventListener('click',event=>{
- if(!currentState?.cwSkimmer||!trace.hasAttribute('data-cw'))return;
+ if(!(currentState?.cwSkimmer||currentState?.cwAfc)||!trace.hasAttribute('data-cw'))return;
  const bounds=falls.getBoundingClientRect();void centerCw(Math.round((event.clientX-bounds.left)/bounds.width*audioWidth));
 });
 try{
@@ -3286,9 +3392,12 @@ function draw(samples){
   const pitch=(currentState?.cwAfc?currentState.cwAfcDecodeHz:null)??currentState?.cwPitchHz??600;
   const start=Math.ceil((pitch-100)/binHz), end=Math.floor((pitch+100)/binHz);
   const nearby=levels.slice(start,end+1);
-  const peak=start+nearby.indexOf(Math.max(...nearby));
+  const held=currentState?.cwAfc && currentState?.cwAfcDecodeHz!=null;
+  const lo=held?Math.ceil((pitch-10)/binHz):start,hi=held?Math.floor((pitch+10)/binHz):end;
+  const local=levels.slice(lo,hi+1);
+  const peak=lo+local.indexOf(Math.max(...local));
   const neighbors=nearby.filter((_,index)=>Math.abs((start+index-peak)*binHz)>=30).sort((a,b)=>a-b);
-  if(!currentState?.cwSkimmer&&neighbors.length&&levels[peak]-neighbors[Math.floor(neighbors.length/2)]>=7)toneBin=peak;
+  if(!currentState?.cwSkimmer&&neighbors.length&&levels[peak]>levels[peak-1]&&levels[peak]>levels[peak+1]&&levels[peak]-neighbors[Math.floor(neighbors.length/2)]>=7)toneBin=peak;
  }
  traceContext.fillStyle='#0b1722';traceContext.fillRect(0,0,width,trace.height);
  traceContext.strokeStyle='#30485a';traceContext.beginPath();
@@ -4233,6 +4342,7 @@ class Station:
         self.audio_ready = threading.Condition()
         self.audio_chunks = collections.deque(maxlen=25)
         self.audio_sequence = 0
+        self.cw_ai = ic7300_deepcw.NeuralCW(self, cw_parse_calls)
         self.audio_clients = threading.BoundedSemaphore(4)
         self.rf_sampled_at = -float("inf")
         self.rf_scope = {"sequence": 0, "frame": None, "status": "Attesa dati CI-V"}
@@ -4263,13 +4373,18 @@ class Station:
         self.js8_chat_file = baud_file.with_name("js8-chat.json")
         self.state = dict(controllerStandby=False, js8Chat=ic7300_js8.load_chat(self.js8_chat_file), antennaOn=None, antennaBaseline=None, antennaComparing=False, antennaMeasuring=False, antennaSwr=last_swr, sstvLastMode=last_sstv_mode, hz=None, rfHz=None, rfPower=None, dataMod=None, transmitting=False, mode=None, filterHz=None, strength=None, ft8=False, rx={}, baud=self.baud, ntp=False, ntpServer="", radio="Lettura CI-V", slot=None, decoding=None, locator=self.locator, callsign=callsign, messages=[],
                           seconds=0, missed=0, audio="Attesa audio", cwText="", cwRawText="", cwRecognizedCalls=[], cwWpm=None, cwSkimmer=False, cwSkimmerRows=[], cwSkimmerTones=[None,None], cwPitchHz=600, cwAfc=True, cwAfcStatus="AFC SW · attesa nota", cwAfcTone=None, cwAfcDecodeHz=None, cwAfcVfoHz=None, wsprProfile="Fast", js8Speed="Normal", js8CqOnly=False, js8TxBusy=False,
-                          cwSkimmerChannel=0, cwSkimmerRevision=0, cwSkimmerHeld=[], cwClearRevision=0,
+                          cwSkimmerChannel=0, cwSkimmerRevision=0, cwSkimmerHeld=[], cwClearRevision=0, cwAfcRevision=0,
+                          cwAi=False, cwAiRevision=0, cwAiStatus="off", cwAiMs=None, cwAiDropped=0, cwAiBlocks=0,
                           js8TxRfAvailable=self.js8_tx.rf_available, js8TxStatus="",
                           rttyText="", rttyAfc=True, rttyOffsetHz=0, rttyProfile="AUTO",
                           rttyBaud=None, rttyShift=170, digitalMode=None,
                           sstv=False, sstvMode="", sstvLines=0, sstvTotal=0, sstvSeq=0,
                           sstvPartial=False, sstvRxMode="Auto", sstvSyncRequest=0,
                           sstvImmediate=False, sstvSynced=False, sstvFinished=False)
+        self.single_afc = ic7300_cw_afc.SingleAFC()
+        self.single_afc.reset(self.state)
+        self.marine = ic7300_marine.Marine(self)
+        self.marine.resume()
 
     def remember_sstv_mode(self, mode):
         if mode != self.state["sstvLastMode"]:
@@ -4641,9 +4756,8 @@ class Station:
         if self.digital_mode in ("WSPR", "MSK144", "JS8", "APRS") and (hz != self.state["hz"] or rf != self.state["rfHz"]):
             self.set_digital_mode(self.digital_mode, reset=True)
         with self.lock:
-            if hz != self.state.get("hz"):
-                self.state.update(cwAfcDecodeHz=None, cwAfcVfoHz=None, cwAfcTone=None)
             self.state.update(hz=hz, rfHz=rf, radio=f"CI-V · {self.baud} baud", baud=self.baud)
+            self.single_afc.sync(self.state)
         return rf
 
     def civ_link(self):
@@ -5329,55 +5443,6 @@ class Station:
             return None
         return round(float(np.median(group)))
 
-    def cw_afc_loop(self):
-        """Track the receive tone in software. Never change radio tuning here."""
-        previous = None
-        context = None
-        while True:
-            time.sleep(.5)
-            with self.lock:
-                state = self.state.copy()
-            if not state.get("cwAfc"):
-                previous = context = None
-                continue
-            if (state.get("mode") not in ("CW", "CWR") or state.get("transmitting") is not False
-                    or state.get("controllerStandby") or (state.get("swrScan") or {}).get("running")):
-                self.update(cwAfcStatus="AFC in pausa")
-                previous = context = None
-                continue
-            pitch = state["cwPitchHz"]
-            hz = state["hz"]
-            if not hz:
-                continue
-            current_context = (hz, state["mode"], pitch, state.get("filterHz"))
-            if current_context != context:
-                context = current_context
-                previous = None
-                self.update(cwAfcDecodeHz=None, cwAfcVfoHz=None, cwAfcTone=None)
-            tone = self.rbn_cw_peak(pitch, state.get("filterHz"))
-            with self.lock:
-                current = self.state
-                if (not current.get("cwAfc") or current.get("transmitting") is not False
-                        or (current.get("hz"), current.get("mode"), current.get("cwPitchHz"), current.get("filterHz")) != context):
-                    continue
-                tracked = current.get("cwAfcDecodeHz")
-                if tone is None:
-                    previous = None
-                    current["cwAfcStatus"] = f"AFC SW · mantiene {tracked} Hz" if tracked else "AFC SW · attesa nota"
-                    continue
-                current["cwAfcTone"] = tone
-                if tracked is not None and abs(tone-tracked) <= 2:
-                    previous = None
-                    current["cwAfcStatus"] = f"AFC SW · {tracked} Hz"
-                    continue
-                if abs(tone-pitch) > 5 and (previous is None or abs(previous-tone) > 12):
-                    previous = tone
-                    current["cwAfcStatus"] = f"AFC SW · rileva {tone} Hz"
-                    continue
-                previous = None
-                current.update(cwAfcDecodeHz=tone, cwAfcVfoHz=hz,
-                               cwAfcStatus=f"AFC SW · {tone} Hz")
-
     def center_rbn_cw(self, nominal):
         self.update(cwPitchHz=600)
         try:
@@ -5522,6 +5587,8 @@ class Station:
             s.update(cwClearRevision=s.get("cwClearRevision", 0) + 1,
                      cwText="", cwRawText="", cwRecognizedCalls=[], cwContacts=None,
                      cwSkimmerRows=rows, cwSkimmerHeld=[])
+            if s.get("cwAi"):
+                self.cw_ai.reset()
 
     def cw_skimmer_loop(self):
         """Decode the shared receive stream independently of the USB capture loop."""
@@ -5585,6 +5652,8 @@ class Station:
                      str(RATE), "-c", "1", "--buffer-time=80000", "--period-time=20000", "-t", "raw"],
                     stdout=subprocess.PIPE,
                 )
+                with self.lock:
+                    self.single_afc.discard()
                 self.update(audio="Ricezione attiva")
                 visual = bytearray()
                 cw_decoder = CWDecoder()
@@ -5624,6 +5693,10 @@ class Station:
                             mode, hz = self.state["mode"], self.state["hz"]
                             cw_pitch = self.state["cwPitchHz"]
                             cw_own = self.state.get("callsign", "")
+                            # Both decoders use the very same audio position and lock.
+                            self.single_afc.feed(self.state, chunk)
+                            if self.state.get("cwAi"):
+                                self.cw_ai.feed(chunk)
                             cw_afc = self.state.get("cwAfc")
                             revision = self.state.get("cwClearRevision", 0)
                             cw_decode_pitch = cw_pitch
@@ -6069,6 +6142,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             page = PAGE.replace('<html lang="it">', f'<html lang="{lang}">', 1).replace('DYE-Controller V1.0', 'DYE-Controller V'+ic7300_updates.VERSION)
             page = page.replace("const uiLocale='it', uiLabels={};", browser_language_script(lang), 1)
             self.send_data(200, "text/html; charset=utf-8", page.encode())
+        elif self.path == "/marine":
+            from ic7300_marine_web import page
+            self.send_data(200,"text/html; charset=utf-8",page(current_language()).encode(),
+                           (("X-Frame-Options","DENY"),("Referrer-Policy","no-referrer")))
+        elif self.path == "/marine/state":
+            self.send_json(200,self.server.station.marine.snapshot())
+        elif self.path.partition("?")[0] == "/marine/chart.png":
+            image = self.server.station.marine.picture("small=1" in self.path)
+            self.send_data(200 if image else 404,"image/png",image)
         elif self.path.startswith("/cw-qrz-photo/"):
             image = self.server.station.cw_directory.photo(self.path)
             self.send_data(200 if image else 404, "image/jpeg", image or b"",
@@ -6254,7 +6336,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if not data.get("swrScan"):
                     data["swrScan"] = ic7300_radio_tools.ic7300_swr_scan.snapshot(station)
                 data["ft8TxEnabled"] = station.transmitter.enabled
-                data["ft8TxBusy"] = station.transmitter.lock.locked()
+                data["ft8TxBusy"] = station.transmitter.lock.locked() and not data.get("marineRx")
                 data["controllerVersion"] = ic7300_updates.VERSION
                 data["updateAvailable"] = ic7300_updates.service.notification()
                 data["updateAuthorizationRequested"] = ic7300_updates.service.authorization_pending()
@@ -6264,6 +6346,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if data.get("mode") not in ("CW", "CWR"):
                     data["cwRecognizedCalls"] = []
                 cw_contacts_for_state(data, station.station_country, station.eqsl.ag)
+                if data.get("cwAi"):
+                    station.cw_ai.decorate(data, cw_contact_info, station.station_country, station.eqsl.ag)
                 station.cw_directory.decorate(data)
                 data["eqslTextCalls"]=station.eqsl.text_calls(data.get("cwText","") if data.get("mode") in ("CW","CWR") else data.get("rttyText","") if data.get("mode") in RTTY_MODES else "",own)
                 data["eqslJs8Calls"]=station.eqsl.known_calls(" ".join(str(r.get("call","")) for r in data.get("js8Rows",[])),own)
@@ -6282,6 +6366,26 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_error(404)
 
     def do_POST(self):
+        if self.path == "/marine/control":
+            try:
+                origin = self.headers.get("Origin")
+                if origin != "http://"+self.headers.get("Host","") and not (
+                        origin is None and self.client_address[0]=="127.0.0.1"):
+                    raise ValueError("Origine non valida")
+                size = int(self.headers.get("Content-Length","0"))
+                if self.headers.get_content_type()!="application/json" or not 0<size<=256:
+                    raise ValueError("Richiesta non valida")
+                data = json.loads(self.rfile.read(size))
+                if not isinstance(data,dict):
+                    raise ValueError("Formato non valido")
+                self.send_json(200,self.server.station.marine.control(data))
+            except (ValueError,OSError) as exc:
+                self.send_json(400,dict(message=str(exc)))
+            return
+        if getattr(self.server.station,"state",{}).get("marineRx") and self.path not in (
+                "/language","/locator","/cw-clear"):
+            self.send_json(409,dict(message="MARINE RX · arresta la ricezione prima di cambiare funzione"))
+            return
         if self.path == "/updates.json":
             try:
                 if self.headers.get_content_type() != "application/json":
@@ -6332,7 +6436,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except (ValueError, TypeError):
                 self.send_json(400, {"message": "Richiesta non valida o aggiornamento in corso"})
             return
-        if self.path not in ("/tune", "/antenna-tune", "/rf-tune", "/dx-config", "/dx-tune", "/step", "/mode", "/filter", "/rx", "/civ", "/clock", "/locator", "/ft8-tx", "/ft8-callsign", "/rf-power", "/ft8-log", "/data-mod", "/language", "/rtty-afc", "/rtty-profile", "/sstv-sync", "/cw-pitch", "/cw-afc", "/cw-clear", "/cw-skimmer", "/cw-skimmer-tone", "/wspr-profile", "/js8-speed", "/js8-chat", "/js8-cq", "/js8-tx", "/msk-tx", "/ft8-peer", "/ft8-auto", "/controller-power", "/radio-tools", "/qrz-log", "/eqsl", "/eqsl-inbox"):
+        if self.path not in ("/tune", "/antenna-tune", "/rf-tune", "/dx-config", "/dx-tune", "/step", "/mode", "/filter", "/rx", "/civ", "/clock", "/locator", "/ft8-tx", "/ft8-callsign", "/rf-power", "/ft8-log", "/data-mod", "/language", "/rtty-afc", "/rtty-profile", "/sstv-sync", "/cw-pitch", "/cw-afc", "/cw-afc-tone", "/cw-clear", "/cw-ai", "/cw-skimmer", "/cw-skimmer-tone", "/wspr-profile", "/js8-speed", "/js8-chat", "/js8-cq", "/js8-tx", "/msk-tx", "/ft8-peer", "/ft8-auto", "/controller-power", "/radio-tools", "/qrz-log", "/eqsl", "/eqsl-inbox"):
             self.send_error(404)
             return
         if self.headers.get_content_type() != "application/json":
@@ -6583,24 +6687,44 @@ class Handler(http.server.BaseHTTPRequestHandler):
                                  cwSkimmerRevision=state["cwSkimmerRevision"]+1)
                 self.send_json(200, {"message": "CW Skimmer Auto" if channel == 0 else f"CW{channel} · {tone} Hz"})
                 return
+            if self.path == "/cw-ai":
+                enabled = data.get("enabled")
+                if type(enabled) is not bool:
+                    raise ValueError("Stato AI CW non valido")
+                station.cw_ai.enable(enabled)
+                self.send_json(200, {"message": "AI CW ON" if enabled else "AI CW OFF"})
+                return
             if self.path == "/cw-skimmer":
                 enabled = data.get("enabled")
                 if type(enabled) is not bool:
                     raise ValueError("Stato CW Skimmer non valido")
-                station.update(cwSkimmer=enabled, cwSkimmerRows=[], cwSkimmerHeld=[])
+                with station.lock:
+                    s = station.state
+                    s.update(cwSkimmer=enabled, cwSkimmerRows=[], cwSkimmerHeld=[],
+                             cwSkimmerRevision=s["cwSkimmerRevision"]+1)
                 self.send_json(200, {"message": "CW Skimmer ON" if enabled else "CW Skimmer OFF"})
+                return
+            if self.path == "/cw-afc-tone":
+                with station.lock:
+                    station.single_afc.select(station.state, data.get("hz"), data.get("vfo"))
+                    message = station.state["cwAfcStatus"]
+                self.send_json(200, {"message": message})
                 return
             if self.path == "/cw-afc":
                 enabled=data.get("enabled")
                 if type(enabled) is not bool:raise ValueError("Stato AFC non valido")
-                station.update(cwAfc=enabled,cwAfcStatus="AFC in ascolto" if enabled else "AFC OFF",cwAfcTone=None,cwAfcDecodeHz=None,cwAfcVfoHz=None)
+                with station.lock:
+                    station.state["cwAfc"] = enabled
+                    station.single_afc.reset(station.state)
                 self.send_json(200,{"message":"AFC CW ON" if enabled else "AFC CW OFF"})
                 return
             if self.path == "/cw-pitch":
                 pitch = data.get("hz")
                 if type(pitch) is not int or pitch not in range(500, 901, 50):
                     raise ValueError("Tono CW da 500 a 900 Hz, a passi di 50 Hz")
-                station.update(cwPitchHz=pitch,cwAfcDecodeHz=None,cwAfcVfoHz=None,cwAfcTone=None)
+                with station.lock:
+                    station.state["cwPitchHz"] = pitch
+                    station.single_afc.reset(station.state)
                 self.send_json(200, {"message": f"Tono CW · {pitch} Hz"})
                 return
             if self.path == "/rtty-profile":
@@ -6854,14 +6978,15 @@ def main():
     baud_file = pathlib.Path.home() / ".config" / "ic7300-web" / "civ-baud"
     station = Station(args.serial, args.audio, args.decoder, baud_file, args.enable_ft8_tx)
     def stop_server(signum, frame):
+        station.marine.save_session()
         station.transmitter.cancel.set()
         raise SystemExit
 
     signal.signal(signal.SIGTERM, stop_server)
     with http.server.ThreadingHTTPServer((args.bind, args.port), Handler) as server:
         server.station = station
-        for worker in (station.poll, station.capture_slots, station.cw_skimmer_loop, station.decode_slots, station.decode_msk_stream, station.decode_js8_stream, station.decode_aprs_stream,
-                       station.poll_clock, station.cw_afc_loop, ic7300_updates.service.periodic):
+        for worker in (station.poll, station.capture_slots, station.cw_skimmer_loop, station.cw_ai.run, station.decode_slots, station.decode_msk_stream, station.decode_js8_stream, station.decode_aprs_stream,
+                       station.poll_clock, ic7300_updates.service.periodic):
             threading.Thread(target=worker, daemon=True).start()
         if args.hotspot_bind:
             threading.Thread(target=serve_hotspot, args=(station, args.hotspot_bind, args.port), daemon=True).start()

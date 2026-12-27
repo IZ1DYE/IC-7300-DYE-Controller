@@ -2,15 +2,15 @@
 
 [Italiano](AGGIORNAMENTI.md) · [GitHub releases](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases)
 
-## Browser updates in V1.2.2
+## Browser updates in V1.3.0
 
-**If you use V1.2.0 or earlier**, download V1.2.2 and approve the installation once more on the Pi or use the [SSH instructions](#ssh-alternative). Browser approval becomes available after restart. The V1.2.1 test build already includes it.
+**If you use V1.2.0 or earlier**, download V1.3.0 and approve the installation once more on the Pi or use the [SSH instructions](#ssh-alternative). Browser approval becomes available after restart. The V1.2.1 test build already includes it.
 
-With V1.2.2 you can complete future updates without a display. The `--headless` installation includes the HTTPS panel.
+From V1.2.2 onward you can complete future updates without a display. The `--headless` installation includes the HTTPS panel.
 
 1. Open **Updates** and select **Check**. If the installed version is up to date, you are done.
 2. When a new stable release is available, select **Download**. Wait for **Download verified**. Expand the release notes to see the SHA-256 digest.
-3. Stop transmit sequences, disarm automatic TX, end measurements and wait for RX. Select **Install via web** even if a touchscreen is attached.
+3. Select **Stop** in MARINE RX if active. Stop transmit sequences, disarm automatic TX, end measurements and wait for RX. Select **Install via web** even if a touchscreen is attached.
 4. The browser opens the same controller over HTTPS on port 8443. Verify its certificate and the proposed version. Enter the local password for the `ic7300` administrator account and select **Confirm and install**. You can cancel before confirming.
 5. Keep the page open while the services restart. Wait for **Installation complete** and check the new version. If the result is unclear, reopen the page and check the installed version before retrying.
 
@@ -26,9 +26,11 @@ openssl x509 -in ~/.config/ic7300-web/wifi-cert.pem -noout -fingerprint -sha256
 
 If you cannot verify the certificate or the fingerprint has changed unexpectedly, stop. Only use the panel on a trusted local network.
 
-## After upgrading to V1.2.2
+**AI CW is optional.** A fresh installation (including `--headless`) or an update checks for a working ONNX Runtime. On Raspberry Pi OS 13 Trixie armhf with Python 3.13, the controller can download and verify 12 Debian packages (~11 MB) for its own account. The operating system packages remain unchanged by this step. If ONNX is unavailable, standard CW works. Reconnect and press **AI CW** to retry. [AI CW](DeepCW-Narrow.md#english) · [MARINE RX](MARINE-RX.md#english)
 
-Refresh with **Ctrl+F5** and check **V1.2.2** on the web and on any attached display. Open **Updates** and select **Check**. When the installed and latest versions match, **Download** stays disabled.
+## After upgrading to V1.3.0
+
+Refresh with **Ctrl+F5** and check **V1.3.0** on the web and on any attached display. Open **Updates** and select **Check**. When the installed and latest versions match, **Download** stays disabled.
 
 In CW receive mode, check that text remains visible when you change the tone. Use [CLR](CW-QRZ-XML.en.md) only to clear all channels. On the 10-inch Spotpear, open [RBN](RBN.en.md) and choose **Full**. With enough spots available, you will see 7 rows in split view and 10 in full screen.
 

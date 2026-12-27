@@ -56,6 +56,8 @@ def build():
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise ValueError("Invalid version")
     files = sorted((ROOT / "app").glob("*.py")) + [ROOT / "app/FT8-geografia.zip"]
+    files += [ROOT / "app" / name for name in (
+        "ic7300_deepcw_narrow.onnx", "ic7300_deepcw_narrow.onnx.json", "ic7300_deepcw_LICENSE.txt")]
     files += [ROOT / "bin" / name for name in ("ic7300-ft8-preview", "ic7300-js8-rx", "msk144decoder")]
     files += [ROOT / "lib/ic7300-js8" / name for name in ("js8", "pack-tx", "unpack-multi")]
     files += [ROOT / "system" / name for name in ("ic7300-connect-client", "ic7300-display-boot", "ic7300-display-profile.service", "ic7300-update-files", "ic7300-authorize-update")]

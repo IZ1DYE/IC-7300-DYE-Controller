@@ -2,6 +2,16 @@
 
 [English overview](../README.en.md) · [Italian overview](../README.md)
 
+## V1.3.0 · AI CW and MARINE RX
+
+The blue **AI CW ON** button indicates that DeepCW Narrow is selected. On the 10-inch touchscreen, CW1 and CW2 keep separate text and QRZ cards. Both signals are simulated and the callsigns are fictional. [AI CW guide](DeepCW-Narrow.md#english)
+
+![Skimmer with two simulated QSOs](screenshots/cw-ai-130-en.png)
+
+On the 3.5-inch touchscreen, tap the current mode to open **Mode**. Under **MARINE RX**, choose NAVTEX, DSC or WXFAX. The same menu is available on the web and on the 10-inch screen. [MARINE RX guide](MARINE-RX.md#english)
+
+![Mode menu on the 3.5-inch touchscreen](screenshots/modo-130-en.png)
+
 ## V1.2.2 · CW RX and compact RBN
 
 Spotpear 1024 × 600 with simulated data. [CLR in CW RX](CW-QRZ-XML.en.md) clears decoded text and cards across channels. [RBN](RBN.en.md) shows 7 spots in split view and 10 in **Full**.

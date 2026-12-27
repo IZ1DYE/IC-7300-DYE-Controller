@@ -1,0 +1,35 @@
+# DeepCW Narrow nel DYE Controller
+
+In CW e CW-R, aprire **CW RX** e premere **AI CW OFF**. Il pulsante blu **AI CW ON** indica che è selezionato DeepCW. Il pannello web mostra i canali effettivamente elaborati appena sono disponibili. Web e pannello locale condividono la selezione. Il decoder si avvia in modalità standard dopo ogni riavvio del servizio. Si può tornare al decoder standard in qualunque momento, senza cambiare sintonia. **CLR** cancella testi e schede di entrambi i decoder.
+
+- In CW singolo con **AFC ON**, toccare o cliccare sul picco nello spettro audio o sul waterfall. La linea gialla segue la nota scelta senza spostare il VFO. Il decoder classico e DeepCW condividono la stessa selezione. Durante le pause, **mantiene** indica l’ultima frequenza seguita, anche in assenza di un segnale decodificabile.
+- Per cambiare stazione, selezionare un altro picco. Per tornare alla ricerca automatica, disattivare e riattivare l’AFC. Con **AFC OFF** il decoder usa il tono impostato e il clic sullo spettro torna a spostare il VFO per centrare la nota.
+- Con lo Skimmer, la modalità manuale segue CW1 e CW2. Auto gestisce fino a quattro canali distinti. Quando sono attivi tre o quattro canali, la rete elabora fino a due finestre per secondo a rotazione, conservando i campioni di tutti i canali.
+- Per ricevere due segnali contemporaneamente, selezionare **CW1** e **CW2** direttamente sulle due tracce nello Skimmer. Il pulsante **AI CW** mantiene lo stato passando da una modalità all’altra.
+- Se il segnale varia di intensità, DeepCW può regolare separatamente il livello di ciascuna traccia su finestre di circa mezzo secondo. La regolazione opera solo sull’ingresso della rete e lascia invariati l’audio e i comandi della radio.
+- Le ultime lettere possono cambiare mentre arriva il resto della parola. Per QRZ si usa il testo consolidato di ciascun canale. Oltre alle ripetizioni e agli scambi tra due nominativi, si può confermare una singola lettura completa confrontando i punti, le linee e le pause con l’audio della stessa traccia. Le forme brevi, i prefissi portatili e i suffissi ambigui restano affidati alle regole precedenti. Il controllo non completa il nominativo con dati di RBN o QRZ e non riscrive il testo grezzo. Un nuovo CQ chiude il QSO precedente. Se lo stesso CQ riparte con testo disturbato, la scheda può mantenere brevemente il nominativo già ripetuto tre volte oppure due volte con conferma Morse. Un nuovo nominativo confermato prende il suo posto.
+- Le schede del decoder standard rimangono disponibili in assenza di una nuova identificazione AI. Nomi e immagini dipendono dai dati QRZ disponibili.
+- L’AI lavora in locale su una copia dell’audio RX. Non controlla il VFO, il PTT o la porta CI-V. In trasmissione o in standby viene sospesa. Se il modello o il runtime non sono disponibili, torna al decoder standard e segnala l’errore.
+
+## Installazione e verifica
+
+Il controller include il modello Narrow di e04. Il processo di decodifica usa ONNX Runtime per CPU e riceve blocchi audio mono di un secondo a 12 kHz. Isola ogni nota e la porta a 800 Hz su 3.200 campioni al secondo. Il tempo di calcolo di un blocco è solo una parte del ritardo di visualizzazione. Per consolidare il testo servono anche i campioni successivi.
+
+1. L’installer completo, l’opzione `--headless` e l’aggiornamento `--update` verificano il runtime privato esistente e quello di sistema. Se uno dei due funziona, evitano il download.
+2. Su Raspberry Pi OS 13 Trixie a 32 bit (armhf, Python 3.13), se serve, il programma scarica 12 pacchetti Debian per circa 11 MB. Verifica dimensione e SHA-256 prima di estrarre ciascun file. Prova il caricamento del runtime prima di attivarlo per il solo account del controller in `~/.local/share/ic7300/deepcw-runtime-1.21-armhf`. La cartella sperimentale `deepcw-runtime` viene conservata.
+3. Per una nuova installazione completa serve Internet anche per le dipendenze di sistema. Se fallisce il passaggio facoltativo di ONNX, il decoder classico rimane operativo. Controlla rete, spazio libero e orologio, poi premi **AI CW** per riprovare. Sul display piccolo **AI CW …** indica la preparazione e **AI CW ERR** invita a riprovare.
+4. Per eseguire il controllo manuale, usa `python3 -B ~/ic7300_deepcw_runtime.py` dall’account `ic7300`. Il controllo può avviare il download. I pacchetti di sistema e la configurazione della radio restano invariati.
+
+Per i test senza radio, dalla radice del progetto esegui `python3 -B -m unittest discover -s tests -p 'test_cw*.py'` e `python3 -B -m unittest discover -s tests -p 'test_deepcw_runtime.py'`. I test grafici richiedono i font e le librerie del Raspberry. Per la licenza del modello vedi [i riconoscimenti](../THIRD_PARTY_NOTICES.md).
+
+## English
+
+Open **CW RX** in CW or CW-R and press **AI CW OFF**. The blue **AI CW ON** button selects DeepCW Narrow. The web panel and touchscreen share this setting. The standard decoder remains available during preparation. The web panel identifies active AI channels when results arrive. Press **AI CW ON** to return to standard CW. **CLR** clears both decoders and the contact cards on all lanes.
+
+- With **AFC ON**, tap or click an audio peak. Both decoders follow that tone through short pauses without moving the VFO. Toggle AFC off and on to resume automatic selection. With AFC off, clicking a peak can retune the VFO.
+- In Skimmer, select **CW1** and **CW2** to follow two traces manually. Auto tracks up to four. With three or four signals the model processes up to two windows per second in rotation and keeps recent audio for each lane.
+- DeepCW runs locally on a copy of the RX audio. It pauses in standby and during transmission. Each lane maintains separate text. New letters can change as more audio arrives. QRZ cards rely on stable callsigns, repeated calls, exchanges or matching Morse timing on the same lane. During a short, noisy CQ restart, a repeated ID can stay on the card until another caller is confirmed. This requires three identical readings, or two with an independent Morse timing match. The received text stays unchanged. Name and photo availability depends on the QRZ record.
+- A full installation, `--headless` setup and `--update` reuse an existing working private or system ONNX Runtime. If needed, Raspberry Pi OS 13 Trixie armhf with Python 3.13 downloads 12 pinned Debian packages, about 11 MB, and verifies each size and SHA-256 before extraction. It tests the CPU runtime before enabling the private copy under `~/.local/share/ic7300/deepcw-runtime-1.21-armhf`. Existing experimental runtime files are preserved.
+- A new system needs internet access for its base packages. If only the optional ONNX step fails, standard CW remains available. Check connectivity, clock and free space, then press **AI CW** again. To run the check manually, execute `python3 -B ~/ic7300_deepcw_runtime.py` as `ic7300`. This can start a download.
+
+[Model and runtime credits](../THIRD_PARTY_NOTICES.md) · [Back to the project](../README.en.md)

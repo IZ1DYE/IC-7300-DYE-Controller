@@ -1,7 +1,7 @@
-# IC-7300 DYE Controller V1.2.2
+# IC-7300 DYE Controller V1.3.0
 
 <!-- traffic:start -->
-**Download installer:** 18 · **Stelle:** 0
+**Download installer:** 19 · **Stelle:** 0
 
 **Traffico GitHub (ultimi 14 giorni):** 171 visualizzazioni · 23 visitatori unici · aggiornato 27/12/2026 UTC.
 
@@ -9,7 +9,7 @@
 
 | Versione | Data UTC | Download installer | Scarica |
 | --- | --- | ---: | --- |
-| [v1.2.2](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.2.2) | 2026-12-26 | 3 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.2/IC-7300_DYE_Controller.run) |
+| [v1.2.2](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.2.2) | 2026-12-26 | 4 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.2/IC-7300_DYE_Controller.run) |
 | [v1.2.0](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.2.0) | 2026-12-25 | 4 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.0/IC-7300_DYE_Controller.run) |
 | [v1.1.9](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.1.9) | 2026-12-24 | 1 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.9/IC-7300_DYE_Controller.run) |
 | [v1.1.8](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.1.8) | 2026-12-24 | 2 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.8/IC-7300_DYE_Controller.run) |
@@ -21,9 +21,22 @@
 
 [Sito ufficiale del progetto](https://iz1dye.github.io/IC-7300-DYE-Controller/) · **[Scarica l'installer (.run)](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest/download/IC-7300_DYE_Controller.run)** · [Note di rilascio](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest) · [Aggiornamenti e ripristino](docs/AGGIORNAMENTI.md)
 
-[Sorgenti decoder V1.2.2](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.2/IC-7300_DYE_Controller_decoder_sources.zip) · [Licenze, attribuzioni e verifica dei sorgenti](docs/LICENSE-AUDIT-v1.2.2.md) · [Riconoscimenti WSJT-X e JS8Call](licenses/wsjtx-js8call-acknowledgements.txt)
+[Sorgenti decoder V1.3.0](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest/download/IC-7300_DYE_Controller_decoder_sources.zip) · [Licenze, attribuzioni e verifica dei sorgenti](docs/LICENSE-AUDIT-v1.3.0.md) · [Riconoscimenti WSJT-X e JS8Call](licenses/wsjtx-js8call-acknowledgements.txt)
 
 Console autonoma open source per Icom IC-7300 e Raspberry Pi Zero 2 W / Raspberry Pi 3, con controllo radio via CI-V USB, audio digitale, FT8 RX/TX, CW, RBN, SSTV, FT4, WSPR, MSK144 e supporto transverter. Interfaccia touch locale e pannello web per PC, tablet e smartphone.
+
+## V1.3.0 · AI CW e MARINE RX
+
+- **Rotellina sul VFO web.** Punta la cifra da regolare. Si colora di blu e compare il passo. Punta la prima cifra dopo il secondo punto per spostarti di **100 Hz** a scatto. Sui MHz e sui punti la rotellina usa il valore di **Passo**, come i pulsanti **+** e **−**.
+- **AI CW** affianca il decoder classico con DeepCW Narrow. Premi il pulsante blu per tornare al decoder standard. Con AFC attivo, scegli un picco audio senza spostare il VFO. Lo Skimmer segue due tracce manuali oppure fino a quattro in Auto, con testo e nominativi distinti. La scheda QRZ mantiene il nominativo già confermato se il CQ successivo arriva disturbato. [Guida a DeepCW](docs/DeepCW-Narrow.md)
+- **MARINE RX** si apre dal menu **Modo** sul web e sui display da 3,5″ e 10″. Segui il conto alla rovescia NAVTEX, leggi le chiamate DSC con controllo ECC e salva dal web le carte WXFAX complete. **Stop** ripristina la sintonia di partenza se non hai cambiato il VFO manualmente. [Guida alla ricezione marittima](docs/MARINE-RX.md)
+- **Installazione e aggiornamento** verificano ONNX Runtime. Se manca e il sistema è compatibile, scaricano circa 11 MB da Debian. Se il download fallisce, il CW classico continua a funzionare. Riconnetti il Raspberry a Internet e premi **AI CW** per riprovare.
+
+![AI CW su due canali con dati dimostrativi](docs/screenshots/cw-ai-130-it.png)
+
+*Esempio sul touch da 10″ con segnali simulati e nominativi di fantasia. [Menu Modo con MARINE RX sul touch da 3,5″](docs/screenshots/modo-130-it.png)*
+
+MARINE RX è sperimentale. Non usarlo per la sicurezza della navigazione o per le emergenze.
 
 ## V1.2.2 · CW, spot RBN e aggiornamenti via web
 
@@ -70,7 +83,7 @@ Apri **Mappamondo** e trascina il globo per ruotarlo. Per lo zoom da **1× a 8×
 - **RBN e DX Cluster** sul web e sul touch da 10 pollici. Con **⇄** scambi il pannello e lo spettro audio. **Full** apre la vista a tutto schermo e la **X** in alto a destra ripristina la disposizione precedente.
 - **Menu bande dell’IC-7300**. Il controller interrompe le richieste dello spettro RF quando chiudi il panorama. Per usare il menu MHz della radio, torna allo spettro audio sul touch e chiudi il panorama in tutte le schede web.
 
-Dopo il riavvio aggiorna il browser con **Ctrl+F5**. L’[installer V1.2.2](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.2/IC-7300_DYE_Controller.run) è disponibile solo nelle Release GitHub.
+Dopo il riavvio aggiorna il browser con **Ctrl+F5**. L’[installer V1.3.0](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/latest/download/IC-7300_DYE_Controller.run) è disponibile solo nelle Release GitHub.
 
 <a href="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg"><img src="docs/screenshots/physical-touch-cw-rbn-v1.0.jpg" alt="Foto reale del prototipo DYE Controller con IC-7300, decoder CW e RBN" width="520"></a>
 

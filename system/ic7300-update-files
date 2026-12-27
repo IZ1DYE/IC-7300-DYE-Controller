@@ -49,6 +49,8 @@ def state():
 
 def require_rx():
     s = state()
+    if s.get("marineRx"):
+        raise RuntimeError("Stop MARINE RX and restore VFO before updating")
     if s.get("transmitting") is not False or any(s.get(k) for k in BUSY) or (s.get("swrScan") or {}).get("running"):
         raise RuntimeError("Stop TX, tuner and SWR operations before updating")
     # An armed transmitter can schedule a slot during the update. Disarm it explicitly first.

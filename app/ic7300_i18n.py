@@ -73,6 +73,7 @@ Selezione banda|Band selection|Sélection de bande|Bandauswahl|Selección de ban
 Selezione banda FT8|FT8 band selection|Sélection de bande FT8|FT8-Bandauswahl|Selección de banda FT8
 Stato radio|Radio status|État de la radio|Funkgerätstatus|Estado de la radio
 In attesa di un segnale CW|Waiting for a CW signal|En attente d’un signal CW|Warte auf ein CW-Signal|Esperando una señal CW
+Seleziona il picco da seguire senza spostare il VFO.|Select a peak to track it without moving the VFO.|Sélectionnez un pic à suivre sans déplacer le VFO.|Wähle ein Signal zum Verfolgen, ohne den VFO zu verstellen.|Selecciona el pico a seguir sin mover el VFO.
 Clicca sul picco per portarlo sulla linea gialla.|Click the peak to move it to the yellow line.|Cliquez sur le pic pour le déplacer sur la ligne jaune.|Klicke auf die Spitze, um sie zur gelben Linie zu verschieben.|Haz clic en el pico para moverlo a la línea amarilla.
 Centratura CW non disponibile in TRV|CW centering unavailable in TRV|Centrage CW indisponible en TRV|CW-Zentrierung in TRV nicht verfügbar|Centrado CW no disponible en TRV
 Tocca il picco → 600 Hz|Tap peak → 600 Hz|Touchez le pic → 600 Hz|Spitze antippen → 600 Hz|Toca el pico → 600 Hz

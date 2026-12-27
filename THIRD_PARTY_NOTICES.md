@@ -48,3 +48,24 @@ For V1.1.6, see the [release-specific inventory and source mapping](docs/LICENSE
 The Spotpear touchscreen uses [libqrencode4](https://packages.debian.org/trixie/libqrencode4) from the operating system to render QR codes. The installer requests the package through APT for display installations. No copy of this library, QRZ credentials, profile database or operator photos is bundled. See the [package copyright file](https://metadata.ftp-master.debian.org/changelogs/main/q/qrencode/trixie_copyright) for credits and licence terms.
 
 Il touch Spotpear genera i codici QR tramite la libreria di sistema libqrencode4. L'installazione con display richiede il pacchetto tramite APT. L'installer non contiene la libreria, credenziali QRZ, archivi di profili o fotografie degli operatori. La figura con due QSO nella documentazione usa segnali simulati, nominativi di fantasia e avatar illustrati.
+
+## DeepCW Narrow
+
+The optional receiver uses the Narrow ONNX model, its metadata and the
+streaming decoder from [e04/deepcw-engine](https://github.com/e04/deepcw-engine),
+revision a0ec8524a6594ce563fe20bfad0f62eaf938e523. Copyright 2026 e04, MIT.
+See [ic7300_deepcw_LICENSE.txt](app/ic7300_deepcw_LICENSE.txt).
+ONNX Runtime is loaded separately, outside the audio capture process.
+
+The installer includes the DeepCW model and metadata. It checks for an existing
+ONNX Runtime and can fetch Debian trixie armhf packages separately. The filenames,
+sizes and SHA-256 values are pinned in [the runtime helper](app/ic7300_deepcw_runtime.py).
+The [Debian packages](https://packages.debian.org/trixie/python3-onnxruntime) retain
+their individual copyright notices in the private runtime under `usr/share/doc`.
+They are not bundled in the installer.
+
+## MARINE RX
+
+The embedded coastline is derived from [Natural Earth 1:110m land](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/) (public domain).
+The [receiver guide](docs/MARINE-RX.md) lists references for stations, schedules,
+protocols and external test recordings. No test audio or received messages are bundled.

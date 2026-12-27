@@ -1539,6 +1539,7 @@ class SpotpearPanel:
             area, out = out.rect(area), out.draw
         self.regions.append((area, action))
         fill, edge = {
+            "ai-active": ("#166abb", "#64b7ff"),
             "mode": ("#234565", "#65b9ff"),
             "filter": ("#213d55", "#63b0d1"),
             "band": ("#2c3c63", "#8ea6ee"),
@@ -1627,7 +1628,9 @@ class SpotpearPanel:
         out.rounded_rectangle((29,77,631,285),radius=10,fill="#070e16",outline=LINE)
         mode = "SSTV" if state.get("sstv") else state.get("digitalMode") or state.get("mode") or "—"
         filter_num, width = state.get("filter"), state.get("filterHz")
-        self.control(out, (35, 83, 133, 118), "RTTY-R" if mode == "RTTYR" else mode, n["MODE_BUTTON"], tone="mode")
+        marine_mode = (state.get("marineRx") or {}).get("mode")
+        label = marine_mode or ("RTTY-R" if mode == "RTTYR" else mode)
+        self.control(out, (35, 83, 133, 118), label, n["MODE_BUTTON"], tone="ai-active" if marine_mode else "mode")
         self.control(out, (145, 83, 309, 118), f"FIL{filter_num or '—'} · {width or '—'} Hz", n["FILTER_BUTTON"], tone="filter")
         self.control(out, (321, 83, 429, 118), "Banda", n["BAND_BUTTON"], tone="band")
         swr = state.get("antennaSwr")
@@ -1986,13 +1989,22 @@ class SpotpearPanel:
         elif not contacts:
             out.text((right-8,y+4),bounded(message[-16:],SMALL,138),fill=TEXT,font=SMALL,anchor="ra")
 
+    def cw_ai_button(self, out, state, box):
+        on = bool(state.get("cwAi"))
+        label = "AI CW …" if state.get("cwAiStatus") == "preparing" else ("AI CW ON" if on else "AI CW OFF")
+        self.control(out,box,label,
+                     self.native["CW_AI_BUTTON"],accent=on,
+                     tone="off" if state.get("cwAiStatus") == "error" else ("ai-active" if on else None))
+
     def cw_body(self, image, out, state, box, *, wide=False):
         x, y, right, bottom = box
         if not state.get("cwSkimmer"):
             speed = state.get("cwWpm")
             message = (state.get("cwText") or "").strip() or tr("In attesa di un segnale CW")
-            self.cw_stream(image,out,box,state.get("cwContacts"),message,
-                           caption=f"{speed} WPM" if speed and not wide else None)
+            caption = f"{speed} WPM" if speed else ""
+            if wide and state.get("cwAiActive"):
+                caption = ("DeepCW Narrow · " + caption) if speed else "DeepCW Narrow"
+            self.cw_stream(image,out,box,state.get("cwContacts"),message,caption=caption)
             return
         rows = (state.get("cwSkimmerRows", []) + state.get("cwSkimmerHeld", []))[:4]
         if not rows:
@@ -2005,7 +2017,7 @@ class SpotpearPanel:
             channel = row.get("channel", i+1)
             left, top = x+(i%cols)*width, y+(i//cols)*height
             info = tr("Storico locale") if row.get("held") else f"{row['hz']} Hz · {row['wpm'] or '—'} WPM"
-            caption = f"CW{channel}  {info}"
+            caption = f"CW{channel}  {info}" + (" · AI" if row.get("cwAiActive") else "")
             message = (row.get("transcript") or row.get("text") or "").strip() or "…"
             self.cw_stream(image,out,(left,top,left+width-6,top+height-6),
                            row.get("contacts"),message,channel,caption)
@@ -2015,9 +2027,7 @@ class SpotpearPanel:
         out.text((34,332),"CW RX",fill=MINT,font=TITLE,anchor="lm")
         self.cw_swap_button(out)
         skim = bool(state.get("cwSkimmer"))
-        speed = state.get("cwWpm")
-        if speed and not skim:
-            out.text((184,332),f"{speed} WPM",fill=MINT,font=LABEL,anchor="lm")
+        self.cw_ai_button(out,state,(182,313,295,351))
         self.control(out,(305,313,380,351),"CLR",self.native["CW_CLEAR_BUTTON"],tone="band")
         self.control(out,(392,313,493,351),"Skimmer",self.native["CW_SKIMMER_BUTTON"],accent=skim)
         if skim:
@@ -2174,7 +2184,18 @@ class SpotpearPanel:
             split = (self.rbn is not None or (self.ft8_cluster is not None and self.swap_audio)) and self.main_active
             self.card(out,(654,68,1004,245 if split else panel_bottom))
             swap = self.can_swap_cw(state)
-            out.text((666 if swap else 672,97),"CW RX",fill=MINT,font=TITLE,anchor="lm")
+            if split:
+                self.cw_ai_button(out,state,(660,79,747,115))
+            else:
+                out.text((666 if swap else 672,97),"CW RX",fill=MINT,font=TITLE,anchor="lm")
+                self.cw_ai_button(out,state,(665,120,771,152))
+                status = state.get("cwAiStatus","off")
+                detail = {"running":"DeepCW Narrow · RX","listening":"DeepCW Narrow …",
+                          "starting":"DeepCW Narrow …","paused":"DeepCW Narrow · ‖",
+                          "preparing":"ONNX … · CW standard",
+                          "error":"AI CW ERR · CW standard"}.get(status,"CW standard")
+                out.text((783,136),detail,fill=CYAN if state.get("cwAi") else MUTED,
+                         font=LABEL,anchor="lm")
             if swap:
                 self.cw_swap_button(out)
             skim = bool(state.get("cwSkimmer"))
@@ -2187,7 +2208,7 @@ class SpotpearPanel:
                          accent=bool(skim and state.get("cwSkimmerPick")==2))
             self.control(out,(946,79,995,115),"CLR",n["CW_CLEAR_BUTTON"],tone="band")
             bottom = 236 if split else 376 if split_dx else 562
-            self.cw_body(image,out,state,(670,123,988,bottom))
+            self.cw_body(image,out,state,(670,123 if split else 158,988,bottom))
             return
         if not digital:
             self.telemetry(out, state, (654,68,1004,377))
@@ -2414,11 +2435,11 @@ class SpotpearPanel:
         self.main_active = page == "main"
         self.cw_layout = self.main_active and state.get("mode") in ("CW","CWR")
         self.qrz_regions = []
-        status = state.get("cwQrzXml")
-        if status in ("off", "config") and status != self.qrz_status:
+        qrz_status = state.get("cwQrzXml")
+        if qrz_status in ("off", "config") and qrz_status != self.qrz_status:
             self.qrz_photos.clear()
             self.qrz_open = None
-        self.qrz_status = status
+        self.qrz_status = qrz_status
         revision = state.get("cwClearRevision", 0)
         if revision != getattr(self, "cw_clear_revision", 0):
             self.cw_clear_revision = revision
@@ -2535,21 +2556,25 @@ class SpotpearPanel:
             self.card(out,(20,68,640,580))
             self.telemetry(out,state,(654,68,1004,377))
             self.control(out,(498,83,619,120),"Chiudi",self.native["MENU_CLOSE"])
-            mode_groups = self.native["MODE_GROUPS"]
             if page == "Modo":
-                for row,(title,_) in enumerate(mode_groups):
-                    out.text((39,137+row*112),tr(title),fill=CYAN,font=LABEL)
-            for index,(target,(label,path,payload)) in enumerate(self.native["menu_grid"](page,digital)):
-                if page == "Modo":
-                    row = (target[1]-71)//75
-                    step = 582//len(mode_groups[row][1])
-                    col = (target[0]-14)//(452//len(mode_groups[row][1]))
-                    x,y = 39+col*step,160+row*112
-                    self.control(out,(x,y,x+step-9,y+62),label,target,tone="mode" if row==2 else None)
-                    continue
-                x,y=39+index%4*146,150+index//4*82
-                detail=f"{display_mhz(payload['hz'])} MHz" if page=="Banda" and digital and path=="/tune" else None
-                self.control(out,(x,y,x+132,y+67),label,target,detail=detail)
+                y = 104
+                marine_mode = (state.get("marineRx") or {}).get("mode")
+                for title,cells in self.native["mode_rows"]():
+                    out.text((39,y),tr(title),fill=CYAN,font=LABEL)
+                    columns = len(cells) if len(cells)<=5 else 4
+                    step = 590//columns
+                    for i,(target,(label,path,payload)) in enumerate(cells):
+                        x,top = 39+(i%columns)*step,y+23+(i//columns)*61
+                        tone = "mode" if title=="Decoder digitali" else None
+                        if path is None and payload["mode"]==marine_mode:
+                            tone = "ai-active"
+                        self.control(out,(x,top,x+step-9,top+53),label,target,tone=tone)
+                    y += 92+((len(cells)-1)//columns)*61
+            else:
+                for index,(target,(label,path,payload)) in enumerate(self.native["menu_grid"](page,digital)):
+                    x,y=39+index%4*146,150+index//4*82
+                    detail=f"{display_mhz(payload['hz'])} MHz" if page=="Banda" and digital and path=="/tune" else None
+                    self.control(out,(x,y,x+132,y+67),label,target,detail=detail)
             if status:
                 out.text((39,526),bounded(status,LABEL,570),fill=RED,font=LABEL)
         elif page in ("reply", "callsign", "locator", "F-INP", "GENE", "wifi"):

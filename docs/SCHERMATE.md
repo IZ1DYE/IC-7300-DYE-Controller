@@ -2,6 +2,16 @@
 
 [English screenshots](SCREENSHOTS.md) · [README](../README.md)
 
+## V1.3.0 · AI CW e MARINE RX
+
+Il tasto blu **AI CW ON** indica che è selezionato DeepCW Narrow. Sul touch da 10 pollici, CW1 e CW2 mostrano testo e schede QRZ separati. I due segnali sono simulati e i nominativi sono di fantasia. [Guida ad AI CW](DeepCW-Narrow.md)
+
+![Skimmer con due QSO simulati](screenshots/cw-ai-130-it.png)
+
+Sul touch da 3,5 pollici, tocca il modo corrente per aprire il menu **Modo**. Nella sezione **MARINE RX** puoi scegliere NAVTEX, DSC o WXFAX. Il menu è disponibile anche sul web e sul touch da 10 pollici. [Guida a MARINE RX](MARINE-RX.md)
+
+![Menu Modo sul touch da 3,5 pollici](screenshots/modo-130-it.png)
+
 ## V1.2.2 · CW RX e RBN compatto
 
 Pannello Spotpear 1024 × 600 con dati simulati. [CLR in CW RX](CW-QRZ-XML.md) cancella il testo e le schede dei canali. [RBN](RBN.md) mostra 7 spot in vista divisa e 10 in **Full**.

@@ -2,6 +2,12 @@
 
 [English](CW-QRZ-XML.en.md) · [README](../README.md) · [Schermate](SCHERMATE.md#cw-rx)
 
+## V1.3.0 · AI CW e nominativi confermati
+
+Puoi attivare **AI CW** sia in CW singolo sia nello Skimmer. Se il decoder ha confermato il nominativo tramite più ripetizioni sulla stessa traccia, un CQ disturbato può lasciare visibile per breve tempo la scheda corretta. Il testo ricevuto resta consultabile. Prima di registrare il QSO controlla il nominativo e confrontalo con il segnale che stai ascoltando.
+
+Le schede restano separate per canale. **AI CW** elabora il segnale sul Raspberry. La consultazione di QRZ richiede una connessione a Internet. [AFC, Skimmer e configurazione di DeepCW Narrow](DeepCW-Narrow.md)
+
 ## V1.2.2 · Mantieni il testo durante la sintonia
 
 In CW e CW-R il controller conserva in memoria fino a 480 caratteri già decodificati per canale. Puoi regolare il VFO, cambiare tono o selezionare un picco senza perdere il testo e le schede QRZ. Anche una breve interruzione CI-V lascia visibile quanto ricevuto. Dopo un cambio di frequenza, verifica che il nominativo corrisponda ancora alla stazione che stai ascoltando.

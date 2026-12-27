@@ -12,7 +12,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 
-VERSION = "1.2.2"
+VERSION = "1.3.0"
 REPO = "IZ1DYE/IC-7300-DYE-Controller"
 API = f"https://api.github.com/repos/{REPO}"
 ASSET = "IC-7300_DYE_Controller.run"
@@ -49,7 +49,7 @@ def rx_ready(station):
         return (state.get("transmitting") is False and not station.transmitter.enabled
                 and not station.transmitter.lock.locked() and not station.msk_tx.running
                 and not station.msk_tx.armed and not any(state.get(k) for k in (
-                    "js8TxBusy", "js8TxArmed", "antennaMeasuring", "antennaComparing"))
+                    "js8TxBusy", "js8TxArmed", "antennaMeasuring", "antennaComparing", "marineRx"))
                 and not (state.get("swrScan") or {}).get("running"))
 
 

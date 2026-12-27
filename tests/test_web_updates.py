@@ -201,6 +201,17 @@ class UpdateTests(unittest.TestCase):
         with s.transmitter.lock:
             self.assertFalse(updates.rx_ready(s))
 
+    def test_marine_blocks_update_until_stop(self):
+        station = SimpleNamespace(lock=updates.threading.Lock(), state={"transmitting": False},
+                                  transmitter=SimpleNamespace(enabled=False, lock=updates.threading.Lock()),
+                                  msk_tx=SimpleNamespace(armed=False, running=False))
+        for mode in ("NAVTEX", "DSC", "WXFAX"):
+            with self.subTest(mode=mode):
+                station.state["marineRx"] = {"mode": mode}
+                self.assertFalse(updates.rx_ready(station))
+                station.state["marineRx"] = None
+                self.assertTrue(updates.rx_ready(station))
+
     def test_staged_file_integrity(self):
         good = b"installer"
         meta = dict(id=1, size=len(good), sha256=hashlib.sha256(good).hexdigest())

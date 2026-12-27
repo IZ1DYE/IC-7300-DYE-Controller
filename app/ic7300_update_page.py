@@ -147,7 +147,7 @@ const messages={
  stale:t('Conferma scaduta o pacchetto cambiato. Controlla la versione e riprova.','Approval expired or package changed. Check the version and try again.'),
  denied:t('Accesso negato. Verifica la password dell’account ic7300.','Access denied. Check the ic7300 account password.'),
  limit:t('Troppi tentativi. Attendi un minuto.','Too many attempts. Wait one minute.'),
- rx:t('Disattiva TX automatico, termina le misure e attendi RX.','Disarm automatic TX, stop measurements and wait for RX.'),
+ rx:t('Disattiva TX automatico, ferma MARINE RX, termina le misure e attendi RX.','Disarm automatic TX, stop MARINE RX and measurements, then wait for RX.'),
  unavailable:t('Verifica servizio HTTPS e permessi amministrativi di ic7300.','Check HTTPS and the administrator permissions of ic7300.'),
  offline:t('Controller non raggiungibile. Nuovo tentativo in corso…','Controller unavailable. Reconnecting…'),
  failed:t('Installazione non riuscita. Controlla la versione installata prima di riprovare.','Installation failed. Check the installed version before retrying.'),

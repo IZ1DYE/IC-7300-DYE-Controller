@@ -2,6 +2,12 @@
 
 [Italiano](CW-QRZ-XML.md) · [README](../README.en.md) · [Screenshots](SCREENSHOTS.md#cw-rx)
 
+## V1.3.0 · AI CW and confirmed callsigns
+
+You can enable **AI CW** in either single-channel CW or Skimmer. Once the decoder confirms a callsign from repeated copies on the same signal, it can briefly keep the QRZ card visible through a noisy CQ. The original decoded text stays available. Before logging a QSO, check the callsign against the signal you hear.
+
+Each channel keeps its own cards. **AI CW** runs locally on the Raspberry Pi. QRZ lookups require internet access. [AFC, Skimmer and DeepCW Narrow setup](DeepCW-Narrow.md#english)
+
 ## V1.2.2 · Keep decoded text while tuning
 
 In CW and CW-R the controller keeps up to 480 decoded characters per channel in memory. Adjust the VFO, change the tone or select an audio peak while keeping decoded text and QRZ cards in view. A brief CI-V interruption also preserves reception history. After retuning, check that the displayed callsign still matches the station you hear.
