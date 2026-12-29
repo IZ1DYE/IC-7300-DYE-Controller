@@ -1,15 +1,15 @@
 # IC-7300 DYE Controller V1.3.0
 
 <!-- traffic:start -->
-**Installer downloads:** 20 · **Stars:** 0
+**Installer downloads:** 21 · **Stars:** 0
 
-**GitHub traffic (last 14 days):** 179 views · 26 unique visitors · updated 2026-12-28 UTC.
+**GitHub traffic (last 14 days):** 189 views · 30 unique visitors · updated 2026-12-29 UTC.
 
 **Downloads by version**
 
 | Version | Date UTC | Installer downloads | Download |
 | --- | --- | ---: | --- |
-| [v1.3.0](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.3.0) | 2026-12-27 | 1 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.3.0/IC-7300_DYE_Controller.run) |
+| [v1.3.0](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.3.0) | 2026-12-27 | 2 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.3.0/IC-7300_DYE_Controller.run) |
 | [v1.2.2](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.2.2) | 2026-12-26 | 4 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.2/IC-7300_DYE_Controller.run) |
 | [v1.2.0](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.2.0) | 2026-12-25 | 4 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.2.0/IC-7300_DYE_Controller.run) |
 | [v1.1.9](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/tag/v1.1.9) | 2026-12-24 | 1 | [Installer](https://github.com/IZ1DYE/IC-7300-DYE-Controller/releases/download/v1.1.9/IC-7300_DYE_Controller.run) |
