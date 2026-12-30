@@ -3,7 +3,7 @@
 <!-- traffic:start -->
 **Download installer:** 21 · **Stelle:** 0
 
-**Traffico GitHub (ultimi 14 giorni):** 189 visualizzazioni · 30 visitatori unici · aggiornato 29/12/2026 UTC.
+**Traffico GitHub (ultimi 14 giorni):** 189 visualizzazioni · 30 visitatori unici · aggiornato 30/12/2026 UTC.
 
 **Download per versione**
 
