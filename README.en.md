@@ -3,7 +3,7 @@
 <!-- traffic:start -->
 **Installer downloads:** 21 · **Stars:** 0
 
-**GitHub traffic (last 14 days):** 189 views · 30 unique visitors · updated 2026-12-30 UTC.
+**GitHub traffic (last 14 days):** 192 views · 31 unique visitors · updated 2026-12-31 UTC.
 
 **Downloads by version**
 
